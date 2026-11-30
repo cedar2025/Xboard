@@ -67,7 +67,11 @@ class PlanSave extends FormRequest
             if (!in_array($period, $validPeriods)) {
                 $validator->errors()->add(
                     "prices.{$period}", 
+<<<<<<< HEAD
                     __('不支持的订阅周期: ') . $period
+=======
+                    "不支持的订阅周期: {$period}"
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                 );
                 continue;
             }
@@ -80,12 +84,20 @@ class PlanSave extends FormRequest
                 if ($numericPrice === null) {
                     $validator->errors()->add(
                         "prices.{$period}", 
+<<<<<<< HEAD
                         __('价格必须是数字格式')
+=======
+                        "价格必须是数字格式"
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                     );
                 } elseif ($numericPrice < 0) {
                     $validator->errors()->add(
                         "prices.{$period}", 
+<<<<<<< HEAD
                         __('价格必须大于等于 0（如不需要此周期请留空）')
+=======
+                        "价格必须大于等于 0（如不需要此周期请留空）"
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                     );
                 }
             }
@@ -122,6 +134,7 @@ class PlanSave extends FormRequest
     public function messages(): array
     {
         return [
+<<<<<<< HEAD
             'name.required' => __('套餐名称不能为空'),
             'name.max' => __('套餐名称不能超过 255 个字符'),
             'transfer_enable.required' => __('流量配额不能为空'),
@@ -138,6 +151,24 @@ class PlanSave extends FormRequest
             'capacity_limit.integer' => __('容量限制必须是整数'),
             'capacity_limit.min' => __('容量限制不能为负数'),
             'tags.array' => __('标签格式必须是数组'),
+=======
+            'name.required' => '套餐名称不能为空',
+            'name.max' => '套餐名称不能超过 255 个字符',
+            'transfer_enable.required' => '流量配额不能为空',
+            'transfer_enable.integer' => '流量配额必须是整数',
+            'transfer_enable.min' => '流量配额必须大于 0',
+            'prices.array' => '价格配置格式错误',
+            'prices.*.numeric' => '价格必须是数字',
+            'prices.*.min' => '价格不能为负数',
+            'group_id.integer' => '权限组ID必须是整数',
+            'speed_limit.integer' => '速度限制必须是整数',
+            'speed_limit.min' => '速度限制不能为负数',
+            'device_limit.integer' => '设备限制必须是整数',
+            'device_limit.min' => '设备限制不能为负数',
+            'capacity_limit.integer' => '容量限制必须是整数',
+            'capacity_limit.min' => '容量限制不能为负数',
+            'tags.array' => '标签格式必须是数组',
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 

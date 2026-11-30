@@ -24,7 +24,11 @@ class OrderController extends Controller
     {
         $order = Order::with(['user', 'plan', 'commission_log', 'invite_user'])->find($request->input('id'));
         if (!$order)
+<<<<<<< HEAD
             return $this->fail([400202, __('订单不存在')]);
+=======
+            return $this->fail([400202, '订单不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         if ($order->surplus_order_ids) {
             $order['surplus_orders'] = Order::whereIn('id', $order->surplus_order_ids)->get();
         }
@@ -145,6 +149,7 @@ class OrderController extends Controller
         $order = Order::where('trade_no', $request->input('trade_no'))
             ->first();
         if (!$order) {
+<<<<<<< HEAD
             return $this->fail([400202, __('订单不存在')]);
         }
         if ($order->status !== 0)
@@ -153,6 +158,16 @@ class OrderController extends Controller
         $orderService = new OrderService($order);
         if (!$orderService->paid('manual_operation')) {
             return $this->fail([500, __('更新失败')]);
+=======
+            return $this->fail([400202, '订单不存在']);
+        }
+        if ($order->status !== 0)
+            return $this->fail([400, '只能对待支付的订单进行操作']);
+
+        $orderService = new OrderService($order);
+        if (!$orderService->paid('manual_operation')) {
+            return $this->fail([500, '更新失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         return $this->success(true);
     }
@@ -162,6 +177,7 @@ class OrderController extends Controller
         $order = Order::where('trade_no', $request->input('trade_no'))
             ->first();
         if (!$order) {
+<<<<<<< HEAD
             return $this->fail([400202, __('订单不存在')]);
         }
         if ($order->status !== 0)
@@ -170,6 +186,16 @@ class OrderController extends Controller
         $orderService = new OrderService($order);
         if (!$orderService->cancel()) {
             return $this->fail([400, __('更新失败')]);
+=======
+            return $this->fail([400202, '订单不存在']);
+        }
+        if ($order->status !== 0)
+            return $this->fail([400, '只能对待支付的订单进行操作']);
+
+        $orderService = new OrderService($order);
+        if (!$orderService->cancel()) {
+            return $this->fail([400, '更新失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         return $this->success(true);
     }
@@ -183,14 +209,22 @@ class OrderController extends Controller
         $order = Order::where('trade_no', $request->input('trade_no'))
             ->first();
         if (!$order) {
+<<<<<<< HEAD
             return $this->fail([400202, __('订单不存在')]);
+=======
+            return $this->fail([400202, '订单不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         try {
             $order->update($params);
         } catch (\Exception $e) {
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('更新失败')]);
+=======
+            return $this->fail([500, '更新失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         return $this->success(true);
@@ -202,16 +236,28 @@ class OrderController extends Controller
         $user = User::byEmail($request->input('email'))->first();
 
         if (!$user) {
+<<<<<<< HEAD
             return $this->fail([400202, __('该用户不存在')]);
         }
 
         if (!$plan) {
             return $this->fail([400202, __('该订阅不存在')]);
+=======
+            return $this->fail([400202, '该用户不存在']);
+        }
+
+        if (!$plan) {
+            return $this->fail([400202, '该订阅不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         $userService = new UserService();
         if ($userService->isNotCompleteOrderByUserId($user->id)) {
+<<<<<<< HEAD
             return $this->fail([400, __('该用户还有待支付的订单，无法分配')]);
+=======
+            return $this->fail([400, '该用户还有待支付的订单，无法分配']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         try {
@@ -239,7 +285,11 @@ class OrderController extends Controller
 
             if (!$order->save()) {
                 DB::rollBack();
+<<<<<<< HEAD
                 return $this->fail([500, __('订单创建失败')]);
+=======
+                return $this->fail([500, '订单创建失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
             DB::commit();
         } catch (\Exception $e) {

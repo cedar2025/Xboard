@@ -26,11 +26,19 @@ class OrderAssign extends FormRequest
     public function messages()
     {
         return [
+<<<<<<< HEAD
             'plan_id.required' => __('订阅不能为空'),
             'email.required' => __('邮箱不能为空'),
             'total_amount.required' => __('支付金额不能为空'),
             'period.required' => __('订阅周期不能为空'),
             'period.in' => __('订阅周期格式有误')
+=======
+            'plan_id.required' => '订阅不能为空',
+            'email.required' => '邮箱不能为空',
+            'total_amount.required' => '支付金额不能为空',
+            'period.required' => '订阅周期不能为空',
+            'period.in' => '订阅周期格式有误'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }

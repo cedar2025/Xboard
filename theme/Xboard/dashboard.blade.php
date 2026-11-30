@@ -1,10 +1,15 @@
 <!doctype html>
+<<<<<<< HEAD
 <html lang="vi-VN">
+=======
+<html lang="zh-CN">
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no" />
   <title>{{$title}}</title>
+<<<<<<< HEAD
   <script>
     try {
       if (localStorage.getItem('VUE_NAIVE_LOCALE') === null) {
@@ -18,6 +23,8 @@
       // Let the application handle browsers where storage is unavailable.
     }
   </script>
+=======
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
   <script type="module" crossorigin src="/theme/{{$theme}}/assets/umi.js"></script>
 </head>
 

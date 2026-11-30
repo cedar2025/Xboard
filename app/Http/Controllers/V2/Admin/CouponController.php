@@ -55,8 +55,13 @@ class CouponController extends Controller
             'id' => 'required|numeric',
             'show' => 'nullable|boolean'
         ], [
+<<<<<<< HEAD
             'id.required' => __('优惠券ID不能为空'),
             'id.numeric' => __('优惠券ID必须为数字')
+=======
+            'id.required' => '优惠券ID不能为空',
+            'id.numeric' => '优惠券ID必须为数字'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ]);
         try {
             DB::beginTransaction();
@@ -68,7 +73,11 @@ class CouponController extends Controller
             DB::commit();
         } catch (\Exception $e) {
             \Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('保存失败')]);
+=======
+            return $this->fail([500, '保存失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -77,6 +86,7 @@ class CouponController extends Controller
         $request->validate([
             'id' => 'required|numeric'
         ], [
+<<<<<<< HEAD
             'id.required' => __('优惠券ID不能为空'),
             'id.numeric' => __('优惠券ID必须为数字')
         ]);
@@ -87,6 +97,18 @@ class CouponController extends Controller
         $coupon->show = !$coupon->show;
         if (!$coupon->save()) {
             return $this->fail([500, __('保存失败')]);
+=======
+            'id.required' => '优惠券ID不能为空',
+            'id.numeric' => '优惠券ID必须为数字'
+        ]);
+        $coupon = Coupon::find($request->input('id'));
+        if (!$coupon) {
+            return $this->fail([400202, '优惠券不存在']);
+        }
+        $coupon->show = !$coupon->show;
+        if (!$coupon->save()) {
+            return $this->fail([500, '保存失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         return $this->success(true);
     }
@@ -104,14 +126,22 @@ class CouponController extends Controller
                 $params['code'] = Helper::randomChar(8);
             }
             if (!Coupon::create($params)) {
+<<<<<<< HEAD
                 return $this->fail([500, __('创建失败')]);
+=======
+                return $this->fail([500, '创建失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
         } else {
             try {
                 Coupon::find($request->input('id'))->update($params);
             } catch (\Exception $e) {
                 \Log::error($e);
+<<<<<<< HEAD
                 return $this->fail([500, __('保存失败')]);
+=======
+                return $this->fail([500, '保存失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
         }
 
@@ -148,7 +178,11 @@ class CouponController extends Controller
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
+<<<<<<< HEAD
             return $this->fail([500, __('生成失败')]);
+=======
+            return $this->fail([500, '生成失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         $data = "名称,类型,金额或比例,开始时间,结束时间,可用次数,可用于订阅,券码,生成时间\r\n";
@@ -170,6 +204,7 @@ class CouponController extends Controller
         $request->validate([
             'id' => 'required|numeric'
         ], [
+<<<<<<< HEAD
             'id.required' => __('优惠券ID不能为空'),
             'id.numeric' => __('优惠券ID必须为数字')
         ]);
@@ -179,6 +214,17 @@ class CouponController extends Controller
         }
         if (!$coupon->delete()) {
             return $this->fail([500, __('删除失败')]);
+=======
+            'id.required' => '优惠券ID不能为空',
+            'id.numeric' => '优惠券ID必须为数字'
+        ]);
+        $coupon = Coupon::find($request->input('id'));
+        if (!$coupon) {
+            return $this->fail([400202, '优惠券不存在']);
+        }
+        if (!$coupon->delete()) {
+            return $this->fail([500, '删除失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         return $this->success(true);

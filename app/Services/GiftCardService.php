@@ -22,7 +22,11 @@ class GiftCardService
     public function __construct(string $code)
     {
         $this->code = GiftCardCode::where('code', $code)->first()
+<<<<<<< HEAD
             ?? throw new ApiException(__('兑换码不存在'));
+=======
+            ?? throw new ApiException('兑换码不存在');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
 
         $this->template = $this->code->template;
     }
@@ -58,11 +62,19 @@ class GiftCardService
     public function validateIsActive(): self
     {
         if (!$this->template->isAvailable()) {
+<<<<<<< HEAD
             throw new ApiException(__('该礼品卡类型已停用'));
         }
 
         if (!$this->code->isAvailable()) {
             throw new ApiException(__('兑换码不可用：') . __($this->code->status_name));
+=======
+            throw new ApiException('该礼品卡类型已停用');
+        }
+
+        if (!$this->code->isAvailable()) {
+            throw new ApiException('兑换码不可用：' . $this->code->status_name);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         return $this;
     }
@@ -75,21 +87,33 @@ class GiftCardService
         if (!$this->user) {
             return [
                 'can_redeem' => false,
+<<<<<<< HEAD
                 'reason' => __('用户信息未提供')
+=======
+                'reason' => '用户信息未提供'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             ];
         }
 
         if (!$this->template->checkUserConditions($this->user)) {
             return [
                 'can_redeem' => false,
+<<<<<<< HEAD
                 'reason' => __('您不满足此礼品卡的使用条件')
+=======
+                'reason' => '您不满足此礼品卡的使用条件'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             ];
         }
 
         if (!$this->template->checkUsageLimit($this->user)) {
             return [
                 'can_redeem' => false,
+<<<<<<< HEAD
                 'reason' => __('您已达到此礼品卡的使用限制')
+=======
+                'reason' => '您已达到此礼品卡的使用限制'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             ];
         }
 
@@ -102,24 +126,40 @@ class GiftCardService
     public function redeem(array $options = []): array
     {
         if (!$this->user) {
+<<<<<<< HEAD
             throw new ApiException(__('未设置使用用户'));
+=======
+            throw new ApiException('未设置使用用户');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         return DB::transaction(function () use ($options) {
             $this->code = GiftCardCode::whereKey($this->code->id)
                 ->lockForUpdate()
                 ->first()
+<<<<<<< HEAD
                 ?? throw new ApiException(__('兑换码不存在'));
+=======
+                ?? throw new ApiException('兑换码不存在');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
 
             $this->template = GiftCardTemplate::whereKey($this->code->template_id)
                 ->lockForUpdate()
                 ->first()
+<<<<<<< HEAD
                 ?? throw new ApiException(__('该礼品卡类型不存在'));
+=======
+                ?? throw new ApiException('该礼品卡类型不存在');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
 
             $this->user = User::whereKey($this->user->id)
                 ->lockForUpdate()
                 ->first()
+<<<<<<< HEAD
                 ?? throw new ApiException(__('用户信息未提供'));
+=======
+                ?? throw new ApiException('用户信息未提供');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
 
             $this->validate();
 
@@ -166,7 +206,11 @@ class GiftCardService
 
         if (isset($rewards['balance']) && $rewards['balance'] > 0) {
             if (!$userService->addBalance($this->user->id, $rewards['balance'])) {
+<<<<<<< HEAD
                 throw new ApiException(__('余额发放失败'));
+=======
+                throw new ApiException('余额发放失败');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
         }
 
@@ -202,7 +246,11 @@ class GiftCardService
 
         // 保存用户更改
         if (!$this->user->save()) {
+<<<<<<< HEAD
             throw new ApiException(__('用户信息更新失败'));
+=======
+            throw new ApiException('用户信息更新失败');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -230,7 +278,11 @@ class GiftCardService
             $inviteBalance = intval($rewards['balance'] * $rate);
             if ($inviteBalance > 0) {
                 if (!$userService->addBalance($inviteUser->id, $inviteBalance)) {
+<<<<<<< HEAD
                     throw new ApiException(__('邀请人余额发放失败'));
+=======
+                    throw new ApiException('邀请人余额发放失败');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                 }
                 $inviteRewards['balance'] = $inviteBalance;
             }
@@ -313,7 +365,11 @@ class GiftCardService
     public function previewRewards(): array
     {
         if (!$this->user) {
+<<<<<<< HEAD
             throw new ApiException(__('未设置使用用户'));
+=======
+            throw new ApiException('未设置使用用户');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         return $this->template->calculateActualRewards($this->user);

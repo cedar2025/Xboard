@@ -40,7 +40,11 @@ class UserGenerate extends FormRequest
 
             $email = User::normalizeEmail($prefix . '@' . $this->input('email_suffix'));
             if (Validator::make(['email' => $email], ['email' => 'required|email:strict|max:64'])->fails()) {
+<<<<<<< HEAD
                 $validator->errors()->add('email_suffix', __('生成邮箱格式无效或规范化后长度超过64个字符'));
+=======
+                $validator->errors()->add('email_suffix', '生成邮箱格式无效或规范化后长度超过64个字符');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
         });
     }
@@ -48,8 +52,13 @@ class UserGenerate extends FormRequest
     public function messages()
     {
         return [
+<<<<<<< HEAD
             'generate_count.integer' => __('生成数量必须为数字'),
             'generate_count.max' => __('生成数量最大为500个')
+=======
+            'generate_count.integer' => '生成数量必须为数字',
+            'generate_count.max' => '生成数量最大为500个'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }

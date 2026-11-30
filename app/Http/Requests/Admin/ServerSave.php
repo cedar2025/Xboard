@@ -242,6 +242,7 @@ class ServerSave extends FormRequest
     public function attributes(): array
     {
         return [
+<<<<<<< HEAD
             'protocol_settings.cipher' => __('加密方式'),
             'protocol_settings.obfs' => __('混淆类型'),
             'protocol_settings.network' => __('传输协议'),
@@ -271,12 +272,44 @@ class ServerSave extends FormRequest
             'protocol_settings.tls.ech.config' => __('ECH配置'),
             'protocol_settings.tls.ech.query_server_name' => __('ECH查询域名'),
             'protocol_settings.tls.ech.key' => __('ECH密钥'),
+=======
+            'protocol_settings.cipher' => '加密方式',
+            'protocol_settings.obfs' => '混淆类型',
+            'protocol_settings.network' => '传输协议',
+            'protocol_settings.port_range' => '端口范围',
+            'protocol_settings.traffic_pattern' => 'Traffic Pattern',
+            'protocol_settings.transport' => '传输方式',
+            'protocol_settings.version' => '协议版本',
+            'protocol_settings.password' => '密码',
+            'protocol_settings.handshake.server' => '握手服务器',
+            'protocol_settings.handshake.server_port' => '握手端口',
+            'protocol_settings.multiplex.enabled' => '多路复用',
+            'protocol_settings.multiplex.protocol' => '复用协议',
+            'protocol_settings.multiplex.max_connections' => '最大连接数',
+            'protocol_settings.multiplex.min_streams' => '最小流数',
+            'protocol_settings.multiplex.max_streams' => '最大流数',
+            'protocol_settings.multiplex.padding' => '复用填充',
+            'protocol_settings.multiplex.brutal.enabled' => 'Brutal加速',
+            'protocol_settings.multiplex.brutal.up_mbps' => 'Brutal上行速率',
+            'protocol_settings.multiplex.brutal.down_mbps' => 'Brutal下行速率',
+            'protocol_settings.utls.enabled' => 'uTLS',
+            'protocol_settings.utls.fingerprint' => 'uTLS指纹',
+            'protocol_settings.tls_settings.ech.enabled' => 'ECH',
+            'protocol_settings.tls_settings.ech.config' => 'ECH配置',
+            'protocol_settings.tls_settings.ech.query_server_name' => 'ECH查询域名',
+            'protocol_settings.tls_settings.ech.key' => 'ECH密钥',
+            'protocol_settings.tls.ech.enabled' => 'ECH',
+            'protocol_settings.tls.ech.config' => 'ECH配置',
+            'protocol_settings.tls.ech.query_server_name' => 'ECH查询域名',
+            'protocol_settings.tls.ech.key' => 'ECH密钥',
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 
     public function messages()
     {
         return [
+<<<<<<< HEAD
             'name.required' => __('节点名称不能为空'),
             'group_ids.required' => __('权限组不能为空'),
             'group_ids.array' => __('权限组格式不正确'),
@@ -302,6 +335,33 @@ class ServerSave extends FormRequest
             'protocol_settings.*.in' => __(':attribute 的值不合法'),
             'transfer_enable.integer' => __('流量上限必须是整数'),
             'transfer_enable.min' => __('流量上限不能小于0'),
+=======
+            'name.required' => '节点名称不能为空',
+            'group_ids.required' => '权限组不能为空',
+            'group_ids.array' => '权限组格式不正确',
+            'route_ids.array' => '路由组格式不正确',
+            'parent_id.integer' => '父ID格式不正确',
+            'host.required' => '节点地址不能为空',
+            'port.required' => '连接端口不能为空',
+            'server_port.required' => '后端服务端口不能为空',
+            'tls.required' => 'TLS不能为空',
+            'tags.array' => '标签格式不正确',
+            'rate.required' => '倍率不能为空',
+            'rate.numeric' => '倍率格式不正确',
+            'network.required' => '传输协议不能为空',
+            'network.in' => '传输协议格式不正确',
+            'networkSettings.array' => '传输协议配置有误',
+            'ruleSettings.array' => '规则配置有误',
+            'tlsSettings.array' => 'tls配置有误',
+            'dnsSettings.array' => 'dns配置有误',
+            'protocol_settings.*.required' => ':attribute 不能为空',
+            'protocol_settings.*.required_if' => ':attribute 不能为空',
+            'protocol_settings.*.string' => ':attribute 必须是字符串',
+            'protocol_settings.*.integer' => ':attribute 必须是整数',
+            'protocol_settings.*.in' => ':attribute 的值不合法',
+            'transfer_enable.integer' => '流量上限必须是整数',
+            'transfer_enable.min' => '流量上限不能小于0',
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }

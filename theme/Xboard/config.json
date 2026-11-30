@@ -5,6 +5,7 @@
   "images": "",
   "configs": [
     {
+<<<<<<< HEAD
       "label": "Màu giao diện",
       "placeholder": "Vui lòng chọn màu giao diện",
       "field_name": "theme_color",
@@ -14,18 +15,39 @@
         "blue": "Xanh dương",
         "black": "Đen",
         "darkblue": "Xanh dương đậm"
+=======
+      "label": "主题色",
+      "placeholder": "请选择主题颜色",
+      "field_name": "theme_color",
+      "field_type": "select",
+      "select_options": {
+        "default": "默认(绿色)",
+        "blue": "蓝色",
+        "black": "黑色",
+        "darkblue": "暗蓝色"
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
       },
       "default_value": "default"
     },
     {
+<<<<<<< HEAD
       "label": "Hình nền",
       "placeholder": "Vui lòng nhập URL hình nền",
+=======
+      "label": "背景",
+      "placeholder": "请输入背景图片URL",
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
       "field_name": "background_url",
       "field_type": "input"
     },
     {
+<<<<<<< HEAD
       "label": "HTML chân trang tùy chỉnh",
       "placeholder": "Có thể thêm mã JavaScript hỗ trợ khách hàng, v.v.",
+=======
+      "label": "自定义页脚HTML",
+      "placeholder": "可以实现客服JS代码的加入等",
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
       "field_name": "custom_html",
       "field_type": "textarea"
     }

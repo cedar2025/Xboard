@@ -40,7 +40,11 @@ class PlanController extends Controller
         if ($request->input('id')) {
             $plan = Plan::find($request->input('id'));
             if (!$plan) {
+<<<<<<< HEAD
                 return $this->fail([400202, __('该订阅不存在')]);
+=======
+                return $this->fail([400202, '该订阅不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
             
             DB::beginTransaction();
@@ -59,11 +63,19 @@ class PlanController extends Controller
             } catch (\Exception $e) {
                 DB::rollBack();
                 Log::error($e);
+<<<<<<< HEAD
                 return $this->fail([500, __('保存失败')]);
             }
         }
         if (!Plan::create($params)) {
             return $this->fail([500, __('创建失败')]);
+=======
+                return $this->fail([500, '保存失败']);
+            }
+        }
+        if (!Plan::create($params)) {
+            return $this->fail([500, '创建失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         return $this->success(true);
     }
@@ -71,15 +83,26 @@ class PlanController extends Controller
     public function drop(Request $request)
     {
         if (Order::where('plan_id', $request->input('id'))->first()) {
+<<<<<<< HEAD
             return $this->fail([400201, __('该订阅下存在订单无法删除')]);
         }
         if (User::where('plan_id', $request->input('id'))->first()) {
             return $this->fail([400201, __('该订阅下存在用户无法删除')]);
+=======
+            return $this->fail([400201, '该订阅下存在订单无法删除']);
+        }
+        if (User::where('plan_id', $request->input('id'))->first()) {
+            return $this->fail([400201, '该订阅下存在用户无法删除']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         
         $plan = Plan::find($request->input('id'));
         if (!$plan) {
+<<<<<<< HEAD
             return $this->fail([400202, __('该订阅不存在')]);
+=======
+            return $this->fail([400202, '该订阅不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         
         return $this->success($plan->delete());
@@ -95,14 +118,22 @@ class PlanController extends Controller
 
         $plan = Plan::find($request->input('id'));
         if (!$plan) {
+<<<<<<< HEAD
             return $this->fail([400202, __('该订阅不存在')]);
+=======
+            return $this->fail([400202, '该订阅不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         try {
             $plan->update($updateData);
         } catch (\Exception $e) {
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('保存失败')]);
+=======
+            return $this->fail([500, '保存失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         return $this->success(true);
@@ -125,7 +156,11 @@ class PlanController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('保存失败')]);
+=======
+            return $this->fail([500, '保存失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         return $this->success(true);
     }

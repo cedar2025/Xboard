@@ -54,7 +54,11 @@ class TicketController extends Controller
         $ticket = Ticket::with('messages', 'user')->find($request->input('id'));
 
         if (!$ticket) {
+<<<<<<< HEAD
             return $this->fail([400202, __('工单不存在')]);
+=======
+            return $this->fail([400202, '工单不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         $ticket->messages->each(fn($msg) => $msg->setRelation('ticket', $ticket));
         $result = $ticket->toArray();
@@ -110,8 +114,13 @@ class TicketController extends Controller
             'id' => 'required|numeric',
             'message' => 'required|string'
         ], [
+<<<<<<< HEAD
             'id.required' => __('工单ID不能为空'),
             'message.required' => __('消息不能为空')
+=======
+            'id.required' => '工单ID不能为空',
+            'message.required' => '消息不能为空'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ]);
         $ticketService = new TicketService();
         $ticketService->replyByAdmin(
@@ -127,7 +136,11 @@ class TicketController extends Controller
         $request->validate([
             'id' => 'required|numeric'
         ], [
+<<<<<<< HEAD
             'id.required' => __('工单ID不能为空')
+=======
+            'id.required' => '工单ID不能为空'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ]);
         try {
             $ticket = Ticket::findOrFail($request->input('id'));
@@ -135,9 +148,15 @@ class TicketController extends Controller
             $ticket->save();
             return $this->success(true);
         } catch (ModelNotFoundException $e) {
+<<<<<<< HEAD
             return $this->fail([400202, __('工单不存在')]);
         } catch (\Exception $e) {
             return $this->fail([500101, __('关闭失败')]);
+=======
+            return $this->fail([400202, '工单不存在']);
+        } catch (\Exception $e) {
+            return $this->fail([500101, '关闭失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 

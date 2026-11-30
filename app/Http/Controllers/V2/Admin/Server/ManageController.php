@@ -43,7 +43,11 @@ class ManageController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('保存失败')]);
+=======
+            return $this->fail([500, '保存失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
 
         }
         return $this->success(true);
@@ -55,14 +59,22 @@ class ManageController extends Controller
         if ($request->input('id')) {
             $server = Server::find($request->input('id'));
             if (!$server) {
+<<<<<<< HEAD
                 return $this->fail([400202, __('服务器不存在')]);
+=======
+                return $this->fail([400202, '服务器不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
             try {
                 $server->update($params);
                 return $this->success(true);
             } catch (\Exception $e) {
                 Log::error($e);
+<<<<<<< HEAD
                 return $this->fail([500, __('保存失败')]);
+=======
+                return $this->fail([500, '保存失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
         }
 
@@ -71,7 +83,11 @@ class ManageController extends Controller
             return $this->success(true);
         } catch (\Exception $e) {
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('创建失败')]);
+=======
+            return $this->fail([500, '创建失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -86,7 +102,11 @@ class ManageController extends Controller
 
         $server = Server::find($request->id);
         if (!$server) {
+<<<<<<< HEAD
             return $this->fail([400202, __('服务器不存在')]);
+=======
+            return $this->fail([400202, '服务器不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         if (array_key_exists('show', $params)) {
@@ -100,7 +120,11 @@ class ManageController extends Controller
         }
 
         if (!$server->save()) {
+<<<<<<< HEAD
             return $this->fail([500, __('保存失败')]);
+=======
+            return $this->fail([500, '保存失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         return $this->success(true);
@@ -118,10 +142,17 @@ class ManageController extends Controller
         ]);
         $server = Server::find($request->id);
         if (!$server) {
+<<<<<<< HEAD
             return $this->fail([400202, __('服务器不存在')]);
         }
         if ($server->delete() === false) {
             return $this->fail([500, __('删除失败')]);
+=======
+            return $this->fail([400202, '服务器不存在']);
+        }
+        if ($server->delete() === false) {
+            return $this->fail([500, '删除失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         return $this->success(true);
@@ -141,18 +172,30 @@ class ManageController extends Controller
 
         $ids = $request->input('ids');
         if (empty($ids)) {
+<<<<<<< HEAD
             return $this->fail([400, __('请选择要删除的节点')]);
+=======
+            return $this->fail([400, '请选择要删除的节点']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         try {
             $deleted = Server::whereIn('id', $ids)->delete();
             if ($deleted === false) {
+<<<<<<< HEAD
                 return $this->fail([500, __('批量删除失败')]);
+=======
+                return $this->fail([500, '批量删除失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
             return $this->success(true);
         } catch (\Exception $e) {
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('批量删除失败')]);
+=======
+            return $this->fail([500, '批量删除失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -169,7 +212,11 @@ class ManageController extends Controller
 
         $server = Server::find($request->id);
         if (!$server) {
+<<<<<<< HEAD
             return $this->fail([400202, __('服务器不存在')]);
+=======
+            return $this->fail([400202, '服务器不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         try {
@@ -181,7 +228,11 @@ class ManageController extends Controller
             return $this->success(true);
         } catch (\Exception $e) {
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('重置失败')]);
+=======
+            return $this->fail([500, '重置失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -199,7 +250,11 @@ class ManageController extends Controller
 
         $ids = $request->input('ids');
         if (empty($ids)) {
+<<<<<<< HEAD
             return $this->fail([400, __('请选择要重置的节点')]);
+=======
+            return $this->fail([400, '请选择要重置的节点']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         try {
@@ -212,7 +267,11 @@ class ManageController extends Controller
             return $this->success(true);
         } catch (\Exception $e) {
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('批量重置失败')]);
+=======
+            return $this->fail([500, '批量重置失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -231,7 +290,11 @@ class ManageController extends Controller
 
         $ids = $params['ids'];
         if (empty($ids)) {
+<<<<<<< HEAD
             return $this->fail([400, __('请选择要更新的节点')]);
+=======
+            return $this->fail([400, '请选择要更新的节点']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         $update = [];
@@ -246,7 +309,11 @@ class ManageController extends Controller
         }
 
         if (empty($update)) {
+<<<<<<< HEAD
             return $this->fail([400, __('没有可更新的字段')]);
+=======
+            return $this->fail([400, '没有可更新的字段']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         try {
@@ -260,7 +327,11 @@ class ManageController extends Controller
             return $this->success(true);
         } catch (\Exception $e) {
             Log::error($e);
+<<<<<<< HEAD
             return $this->fail([500, __('批量更新失败')]);
+=======
+            return $this->fail([500, '批量更新失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -273,7 +344,11 @@ class ManageController extends Controller
     {
         $server = Server::find($request->input('id'));
         if (!$server) {
+<<<<<<< HEAD
             return $this->fail([400202, __('服务器不存在')]);
+=======
+            return $this->fail([400202, '服务器不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         $copiedServer = $server->replicate();

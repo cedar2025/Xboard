@@ -23,10 +23,17 @@ class OrderFetch extends FormRequest
     public function messages()
     {
         return [
+<<<<<<< HEAD
             'filter.*.key.required' => __('过滤键不能为空'),
             'filter.*.key.in' => __('过滤键参数有误'),
             'filter.*.condition.required' => __('过滤条件不能为空'),
             'filter.*.condition.in' => __('过滤条件参数有误'),
+=======
+            'filter.*.key.required' => '过滤键不能为空',
+            'filter.*.key.in' => '过滤键参数有误',
+            'filter.*.condition.required' => '过滤条件不能为空',
+            'filter.*.condition.in' => '过滤条件参数有误',
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }

@@ -22,8 +22,13 @@ class UserSendMail extends FormRequest
     public function messages()
     {
         return [
+<<<<<<< HEAD
             'subject.required' => __('主题不能为空'),
             'content.required' => __('发送内容不能为空')
+=======
+            'subject.required' => '主题不能为空',
+            'content.required' => '发送内容不能为空'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }

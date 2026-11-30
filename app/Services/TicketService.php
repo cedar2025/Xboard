@@ -42,11 +42,19 @@ class TicketService
     {
         $ticket = Ticket::where('id', $ticketId)->first();
         if (!$ticket) {
+<<<<<<< HEAD
             throw new ApiException(__('工单不存在'));
         }
         $ticketMessage = $this->reply($ticket, $message, $userId);
         if (!$ticketMessage) {
             throw new ApiException(__('工单回复失败'));
+=======
+            throw new ApiException('工单不存在');
+        }
+        $ticketMessage = $this->reply($ticket, $message, $userId);
+        if (!$ticketMessage) {
+            throw new ApiException('工单回复失败');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
         HookManager::call('ticket.reply.admin.after', [$ticket, $ticketMessage]);
         $this->sendEmailNotify($ticket, $ticketMessage);
@@ -58,7 +66,11 @@ class TicketService
             DB::beginTransaction();
             if (Ticket::where('status', 0)->where('user_id', $userId)->lockForUpdate()->first()) {
                 DB::rollBack();
+<<<<<<< HEAD
                 throw new ApiException(__('存在未关闭的工单'));
+=======
+                throw new ApiException('存在未关闭的工单');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
             $ticket = Ticket::create([
                 'user_id' => $userId,
@@ -68,7 +80,11 @@ class TicketService
                 'last_reply_user_id' => $userId,
             ]);
             if (!$ticket) {
+<<<<<<< HEAD
                 throw new ApiException(__('工单创建失败'));
+=======
+                throw new ApiException('工单创建失败');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
             $ticketMessage = TicketMessage::create([
                 'user_id' => $userId,
@@ -77,7 +93,11 @@ class TicketService
             ]);
             if (!$ticketMessage) {
                 DB::rollBack();
+<<<<<<< HEAD
                 throw new ApiException(__('工单消息创建失败'));
+=======
+                throw new ApiException('工单消息创建失败');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             }
             DB::commit();
             return $ticket;

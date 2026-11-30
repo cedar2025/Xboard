@@ -21,8 +21,13 @@ class KnowledgeCategorySort extends FormRequest
     public function messages()
     {
         return [
+<<<<<<< HEAD
             'knowledge_category_ids.required' => __('分类不能为空'),
             'knowledge_category_ids.array' => __('分类格式有误')
+=======
+            'knowledge_category_ids.required' => '分类不能为空',
+            'knowledge_category_ids.array' => '分类格式有误'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }
