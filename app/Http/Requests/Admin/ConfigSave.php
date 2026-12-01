@@ -127,6 +127,21 @@ class ConfigSave extends FormRequest
     {
         // illiteracy prompt
         return [
+<<<<<<< HEAD
+            'app_url.url' => __('站点URL格式不正确，必须携带http(s)://'),
+            'subscribe_url.url' => __('订阅URL格式不正确，必须携带http(s)://'),
+            'server_token.min' => __('通讯密钥长度必须大于16位'),
+            'tos_url.url' => __('服务条款URL格式不正确，必须携带http(s)://'),
+            'telegram_webhook_url.url' => __('Telegram Webhook地址格式不正确，必须携带http(s)://'),
+            'telegram_discuss_link.url' => __('Telegram群组地址必须为URL格式，必须携带http(s)://'),
+            'logo.url' => __('LOGO URL格式不正确，必须携带https(s)://'),
+            'secure_path.min' => __('后台路径长度最小为8位'),
+            'secure_path.regex' => __('后台路径只能为字母或数字'),
+            'captcha_type.in' => __('人机验证类型只能选择 recaptcha、turnstile 或 recaptcha-v3'),
+            'recaptcha_v3_score_threshold.numeric' => __('reCAPTCHA v3 分数阈值必须为数字'),
+            'recaptcha_v3_score_threshold.min' => __('reCAPTCHA v3 分数阈值不能小于0'),
+            'recaptcha_v3_score_threshold.max' => __('reCAPTCHA v3 分数阈值不能大于1')
+=======
             'app_url.url' => '站点URL格式不正确，必须携带http(s)://',
             'subscribe_url.url' => '订阅URL格式不正确，必须携带http(s)://',
             'server_token.min' => '通讯密钥长度必须大于16位',
@@ -140,6 +155,7 @@ class ConfigSave extends FormRequest
             'recaptcha_v3_score_threshold.numeric' => 'reCAPTCHA v3 分数阈值必须为数字',
             'recaptcha_v3_score_threshold.min' => 'reCAPTCHA v3 分数阈值不能小于0',
             'recaptcha_v3_score_threshold.max' => 'reCAPTCHA v3 分数阈值不能大于1'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }

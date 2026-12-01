@@ -48,7 +48,11 @@ class GiftCardController extends Controller
                 'user_id' => $request->user()->id,
                 'error' => $e->getMessage(),
             ]);
+<<<<<<< HEAD
+            return $this->fail([500, __('查询失败，请稍后重试')]);
+=======
             return $this->fail([500, '查询失败，请稍后重试']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -75,7 +79,11 @@ class GiftCardController extends Controller
             ]);
 
             return $this->success([
+<<<<<<< HEAD
+                'message' => __('兑换成功！'),
+=======
                 'message' => '兑换成功！',
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                 'rewards' => $result['rewards'],
                 'invite_rewards' => $result['invite_rewards'],
                 'template_name' => $result['template_name'],
@@ -90,7 +98,11 @@ class GiftCardController extends Controller
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
+<<<<<<< HEAD
+            return $this->fail([500, __('兑换失败，请稍后重试')]);
+=======
             return $this->fail([500, '兑换失败，请稍后重试']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
     }
 
@@ -152,7 +164,11 @@ class GiftCardController extends Controller
             ->first();
 
         if (!$usage) {
+<<<<<<< HEAD
+            return $this->fail([404, __('记录不存在')]);
+=======
             return $this->fail([404, '记录不存在']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         }
 
         return $this->success([

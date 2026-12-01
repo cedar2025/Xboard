@@ -1,9 +1,17 @@
 <!DOCTYPE html>
+<<<<<<< HEAD
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>{{ __('流量提示') }}</title>
+=======
 <html lang="zh-CN">
 
 <head>
     <meta charset="UTF-8">
     <title>流量提示</title>
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
     <style type="text/css">
         img {
             max-width: 100%;
@@ -102,7 +110,11 @@
                             <td class="alert alert-warning"
                                 style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 22px; font-weight: bold; vertical-align: top; color: #fff; font-weight: 500; text-align: center; border-radius: 3px 3px 0 0; background-color: #0073ba; margin: 0; padding: 20px;"
                                 align="center" bgcolor="#0073ba" valign="top">
+<<<<<<< HEAD
+                                {{ __('流量提示') }}
+=======
                                 流量提示
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                             </td>
                         </tr>
                         <tr
@@ -117,7 +129,11 @@
                                         <td class="content-block"
                                             style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 34px; vertical-align: top; line-height: 1em; margin: 0; padding: 20px 0 30px;"
                                             valign="top">
+<<<<<<< HEAD
+                                            {{ __('Dear Customer') }}
+=======
                                             Dear Customer
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                                         </td>
                                     </tr>
                                     <tr
@@ -125,7 +141,11 @@
                                         <td class="content-block"
                                             style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 16px; color: #4a4a4a; vertical-align: top; margin: 0; padding: 0 0 20px;"
                                             valign="top">
+<<<<<<< HEAD
+                                            {{ __('您本月的套餐流量已使用') }} <strong>80%</strong>{{ __('，请合理安排使用，避免提前耗尽') }}
+=======
                                             您本月的套餐流量已使用 <strong>80%</strong>，请合理安排使用，避免提前耗尽
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                                         </td>
                                     </tr>
                                     <tr
@@ -133,7 +153,11 @@
                                         <td class="content-block"
                                             style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 12px; color: #757575; vertical-align: top; margin: 0; padding: 0 0 20px;"
                                             valign="top">
+<<<<<<< HEAD
+                                            {{ __('(本邮件由系统自动发出，请勿直接回复)') }}
+=======
                                             (本邮件由系统自动发出，请勿直接回复)
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                                         </td>
                                     </tr>
                                     <tr
@@ -143,7 +167,11 @@
                                             valign="top">
                                             <a href="{{$url}}"
                                                 class="btn-primary"
+<<<<<<< HEAD
+                                                style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; color: #fff; text-decoration: none; line-height: 2em; font-weight: bold; text-align: center; cursor: pointer; display: inline-block; border-radius: 5px; text-transform: capitalize; background-color: #0073ba; margin: 0; border-color: #0073ba; border-style: solid; border-width: 8px 20px;">{{ __('登录') }} {{$name}}</a>
+=======
                                                 style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; color: #fff; text-decoration: none; line-height: 2em; font-weight: bold; text-align: center; cursor: pointer; display: inline-block; border-radius: 5px; text-transform: capitalize; background-color: #0073ba; margin: 0; border-color: #0073ba; border-style: solid; border-width: 8px 20px;">登录 {{$name}}</a>
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                                         </td>
                                     </tr>
                                 </table>
@@ -159,7 +187,11 @@
                                 <td class="aligncenter content-block"
                                     style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 12px; vertical-align: top; color: #999; text-align: center; margin: 0; padding: 0;"
                                     align="center" valign="top">
+<<<<<<< HEAD
+                                    &copy; {{$name}}. {{ __('All Rights Reserved.') }}
+=======
                                     &copy; {{$name}}. All Rights Reserved.
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                                 </td>
                             </tr>
                             <tr
@@ -168,9 +200,15 @@
                                     style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 12px; vertical-align: top; color: #999; text-align: center; margin: 0; padding: 0 0 20px;"
                                     align="center" valign="top">
                                     <a href="{{$url}}/#/subscribe"
+<<<<<<< HEAD
+                                        style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 12px; color: #999; text-decoration: none; margin: 0;">{{ __('我的订阅') }}</a> |
+                                    <a href="{{$url}}/#/knowledge"
+                                        style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 12px; color: #999; text-decoration: none; margin: 0;">{{ __('使用教程') }}</a>
+=======
                                         style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 12px; color: #999; text-decoration: none; margin: 0;">我的订阅</a> |
                                     <a href="{{$url}}/#/knowledge"
                                         style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 12px; color: #999; text-decoration: none; margin: 0;">使用教程</a>
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
                                 </td>
                             </tr>
                         </table>

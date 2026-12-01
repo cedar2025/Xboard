@@ -193,7 +193,11 @@ class OrderService
             $order->type = Order::TYPE_RESET_TRAFFIC;
         } else if ($user->plan_id !== NULL && $order->plan_id !== $user->plan_id && ($user->expired_at > time() || $user->expired_at === NULL)) {
             if (!(int) admin_setting('plan_change_enable', 1))
+<<<<<<< HEAD
+                throw new ApiException(__('目前不允许更改订阅，请联系客服或提交工单操作'));
+=======
                 throw new ApiException('目前不允许更改订阅，请联系客服或提交工单操作');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             $order->type = Order::TYPE_UPGRADE;
             if ((int) admin_setting('surplus_enable', 1))
                 $this->getSurplusValue($user, $order);
@@ -446,7 +450,11 @@ class OrderService
             return Carbon::createFromTimestamp($timestamp)->addMonths($months)->timestamp;
         }
 
+<<<<<<< HEAD
+        throw new ApiException(__('无效的套餐周期'));
+=======
         throw new ApiException('无效的套餐周期');
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
     }
 
     private function openEvent($eventId)

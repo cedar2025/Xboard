@@ -36,9 +36,15 @@ class GiftCardRedeemRequest extends FormRequest
     public function messages()
     {
         return [
+<<<<<<< HEAD
+            'code.required' => __('请输入兑换码'),
+            'code.min' => __('兑换码长度不能少于8位'),
+            'code.max' => __('兑换码长度不能超过32位'),
+=======
             'code.required' => '请输入兑换码',
             'code.min' => '兑换码长度不能少于8位',
             'code.max' => '兑换码长度不能超过32位',
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }

@@ -22,8 +22,13 @@ class KnowledgeCategorySave extends FormRequest
     public function messages()
     {
         return [
+<<<<<<< HEAD
+            'name.required' => __('分类名称不能为空'),
+            'language.required' => __('分类语言不能为空')
+=======
             'name.required' => '分类名称不能为空',
             'language.required' => '分类语言不能为空'
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
         ];
     }
 }

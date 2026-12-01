@@ -133,7 +133,11 @@ class OrderController extends Controller
         if ($order->total_amount <= 0) {
             $orderService = new OrderService($order);
             if (!$orderService->paid($order->trade_no))
+<<<<<<< HEAD
+                return $this->fail([400, __('支付失败')]);
+=======
                 return $this->fail([400, '支付失败']);
+>>>>>>> d826a3b32f73bde24acce2a3ab033c6538ce121d
             return response([
                 'type' => -1,
                 'data' => true
