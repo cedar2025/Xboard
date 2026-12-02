@@ -439,6 +439,9 @@ class ClashMeta extends AbstractProtocol
                     'public-key' => data_get($protocol_settings, 'reality_settings.public_key'),
                     'short-id' => data_get($protocol_settings, 'reality_settings.short_id')
                 ];
+                if ((bool) data_get($protocol_settings, 'reality_settings.support_x25519mlkem768', false)) {
+                    $array['reality-opts']['support-x25519mlkem768'] = true;
+                }
                 self::appendUtls($array, $protocol_settings);
                 break;
             default:
@@ -533,6 +536,9 @@ class ClashMeta extends AbstractProtocol
                     'public-key' => data_get($protocol_settings, 'reality_settings.public_key'),
                     'short-id' => data_get($protocol_settings, 'reality_settings.short_id'),
                 ];
+                if ((bool) data_get($protocol_settings, 'reality_settings.support_x25519mlkem768', false)) {
+                    $array['reality-opts']['support-x25519mlkem768'] = true;
+                }
                 break;
             default: // Standard TLS
                 $array['skip-cert-verify'] = (bool) data_get($protocol_settings, 'tls_settings.allow_insecure', false);
