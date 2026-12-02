@@ -7,6 +7,7 @@ use App\Utils\Helper;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Yaml\Yaml;
 use App\Support\AbstractProtocol;
+use App\Support\CertificatePin;
 
 class ClashMeta extends AbstractProtocol
 {
@@ -141,6 +142,20 @@ class ClashMeta extends AbstractProtocol
         ],
     ];
 
+    protected function supportsCertificatePin(array $server): bool
+    {
+        if (CertificatePin::forServer($server) === null) {
+            return false;
+        }
+
+        $minimum = $server['type'] === Server::TYPE_VLESS
+            && data_get($server, 'protocol_settings.network') === 'xhttp'
+            ? '1.19.22' : '1.19.20';
+
+        return preg_match('~(?:\A|\s)(?:mihomo|clash\.meta)/v?(\d+\.\d+\.\d+)(?:\s|\z)~i', (string) $this->userAgent, $matches) === 1
+            && version_compare($matches[1], $minimum, '>=');
+    }
+
     public function handle()
     {
         $servers = $this->servers;
@@ -154,46 +169,30 @@ class ClashMeta extends AbstractProtocol
         $proxies = [];
 
         foreach ($servers as $item) {
-            if ($item['type'] === Server::TYPE_SHADOWSOCKS) {
-                array_push($proxy, self::buildShadowsocks($item['password'], $item));
-                array_push($proxies, $item['name']);
+            $node = match ($item['type']) {
+                Server::TYPE_SHADOWSOCKS => self::buildShadowsocks($item['password'], $item),
+                Server::TYPE_VMESS => self::buildVmess($item['password'], $item),
+                Server::TYPE_TROJAN => self::buildTrojan($item['password'], $item),
+                Server::TYPE_VLESS => self::buildVless($item['password'], $item),
+                Server::TYPE_HYSTERIA => self::buildHysteria($item['password'], $item, $user),
+                Server::TYPE_TUIC => self::buildTuic($item['password'], $item),
+                Server::TYPE_ANYTLS => self::buildAnyTLS($item['password'], $item),
+                Server::TYPE_SOCKS => self::buildSocks5($item['password'], $item),
+                Server::TYPE_HTTP => self::buildHttp($item['password'], $item),
+                Server::TYPE_MIERU => self::buildMieru($item['password'], $item),
+                default => null,
+            };
+            if ($node === null) {
+                continue;
             }
-            if ($item['type'] === Server::TYPE_VMESS) {
-                array_push($proxy, self::buildVmess($item['password'], $item));
-                array_push($proxies, $item['name']);
+
+            if ($pin = CertificatePin::forServer($item)) {
+                $node['fingerprint'] = $pin;
+                $node['skip-cert-verify'] = false;
             }
-            if ($item['type'] === Server::TYPE_TROJAN) {
-                array_push($proxy, self::buildTrojan($item['password'], $item));
-                array_push($proxies, $item['name']);
-            }
-            if ($item['type'] === Server::TYPE_VLESS) {
-                array_push($proxy, self::buildVless($item['password'], $item));
-                array_push($proxies, $item['name']);
-            }
-            if ($item['type'] === Server::TYPE_HYSTERIA) {
-                array_push($proxy, self::buildHysteria($item['password'], $item, $user));
-                array_push($proxies, $item['name']);
-            }
-            if ($item['type'] === Server::TYPE_TUIC) {
-                array_push($proxy, self::buildTuic($item['password'], $item));
-                array_push($proxies, $item['name']);
-            }
-            if ($item['type'] === Server::TYPE_ANYTLS) {
-                array_push($proxy, self::buildAnyTLS($item['password'], $item));
-                array_push($proxies, $item['name']);
-            }
-            if ($item['type'] === Server::TYPE_SOCKS) {
-                array_push($proxy, self::buildSocks5($item['password'], $item));
-                array_push($proxies, $item['name']);
-            }
-            if ($item['type'] === Server::TYPE_HTTP) {
-                array_push($proxy, self::buildHttp($item['password'], $item));
-                array_push($proxies, $item['name']);
-            }
-            if ($item['type'] === Server::TYPE_MIERU) {
-                array_push($proxy, self::buildMieru($item['password'], $item));
-                array_push($proxies, $item['name']);
-            }
+
+            $proxy[] = $node;
+            $proxies[] = $item['name'];
         }
 
         $config['proxies'] = array_merge($config['proxies'] ? $config['proxies'] : [], $proxy);
@@ -604,7 +603,7 @@ class ClashMeta extends AbstractProtocol
         if ($hopInterval = data_get($protocol_settings, 'hop_interval')) {
             $array['hop-interval'] = (int) $hopInterval;
         }
-        switch (data_get($protocol_settings, 'version')) {
+        switch ($protocol_settings['version'] ?? 2) {
             case 1:
                 $array['type'] = 'hysteria';
                 $array['auth_str'] = $password;
@@ -639,7 +638,7 @@ class ClashMeta extends AbstractProtocol
             'udp' => true,
         ];
 
-        if (data_get($protocol_settings, 'version') === 4) {
+        if (in_array(data_get($protocol_settings, 'version'), [4, '4'], true)) {
             $array['token'] = $password;
         } else {
             $array['uuid'] = $password;

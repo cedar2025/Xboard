@@ -4,6 +4,8 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Server;
+use App\Support\CertificatePin;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ServerSave extends FormRequest
@@ -230,12 +232,24 @@ class ServerSave extends FormRequest
     public function rules(): array
     {
         $type = $this->input('type');
+        $type = is_string($type) ? $type : '';
         $rules = $this->getBaseRules();
         $protocolRules = $this->getProtocolRules($type);
 
         foreach ($protocolRules as $field => $rule) {
             $rules['protocol_settings.' . $field] = $rule;
         }
+
+        $rules['protocol_settings.' . CertificatePin::FIELD] = [
+            'nullable',
+            function (string $attribute, mixed $value, Closure $fail) use ($type): void {
+                if (CertificatePin::normalize($value) === null) {
+                    $fail('证书 SHA-256 指纹必须是 64 位十六进制字符，或以冒号分隔的 32 个十六进制字节。');
+                } elseif (!CertificatePin::supportsTls($type, (array) $this->input('protocol_settings'))) {
+                    $fail('证书 SHA-256 指纹仅适用于支持证书固定的 TLS 协议。');
+                }
+            },
+        ];
 
         return $rules;
     }

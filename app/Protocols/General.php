@@ -6,6 +6,7 @@ use App\Models\Server;
 use App\Utils\Helper;
 use Illuminate\Support\Arr;
 use App\Support\AbstractProtocol;
+use App\Support\CertificatePin;
 
 class General extends AbstractProtocol
 {
@@ -27,6 +28,18 @@ class General extends AbstractProtocol
         'v2rayng.hysteria.protocol_settings.version' => [2 => '1.9.5'],
         'v2rayn.hysteria.protocol_settings.version' => [2 => '6.31'],
     ];
+
+    protected function supportsCertificatePin(array $server): bool
+    {
+        if ($server['type'] !== Server::TYPE_HYSTERIA
+            || !in_array(data_get($server, 'protocol_settings.version', 2), [2, '2'], true)
+            || CertificatePin::forServer($server) === null) {
+            return false;
+        }
+
+        return preg_match('~\Ahysteria/v?(\d+\.\d+\.\d+)(?:\s|\z)~i', (string) $this->userAgent, $matches) === 1
+            && version_compare($matches[1], '2.6.4', '>=');
+    }
 
     public function handle()
     {
@@ -326,6 +339,11 @@ class General extends AbstractProtocol
         $protocol_settings = $server['protocol_settings'];
         $params = [];
         $version = data_get($protocol_settings, 'version', 2);
+        $isHysteria2 = in_array($version, [2, '2'], true);
+        $pin = CertificatePin::forServer($server);
+        if (CertificatePin::has($server) && (!$isHysteria2 || $pin === null)) {
+            return '';
+        }
 
         if ($serverName = data_get($protocol_settings, 'tls.server_name')) {
             $params['sni'] = $serverName;
@@ -335,7 +353,10 @@ class General extends AbstractProtocol
         $name = rawurlencode($server['name']);
         $addr = Helper::wrapIPv6($server['host']);
 
-        if ($version === 2) {
+        if ($isHysteria2) {
+            if ($pin !== null) {
+                $params['pinSHA256'] = $pin;
+            }
             if (data_get($protocol_settings, 'obfs.open')) {
                 $params['obfs'] = 'salamander';
                 $params['obfs-password'] = data_get($protocol_settings, 'obfs.password');
