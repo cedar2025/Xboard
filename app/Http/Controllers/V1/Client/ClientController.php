@@ -81,7 +81,9 @@ class ClientController extends Controller
             'servers' => $serversFiltered,
             'clientName' => $clientInfo['name'] ?? null,
             'clientVersion' => $clientInfo['version'] ?? null,
-            'userAgent' => $clientInfo['flag'] ?? null
+            'userAgent' => in_array($clientInfo['flag'], ['general', 'meta', 'mihomo'], true)
+                ? strtolower($request->header('User-Agent', ''))
+                : $clientInfo['flag'],
         ]);
 
         return $protocolInstance->handle();

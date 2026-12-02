@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature\Server;
+
+use App\Models\Server;
+use App\Models\User;
+use App\Utils\Helper;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Yaml\Yaml;
+use Tests\TestCase;
+
+class PinnedSubscriptionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $subscriber;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->subscriber = User::create([
+            'email' => 'subscriber@example.test',
+            'password' => 'unused',
+            'uuid' => Helper::guid(true),
+            'token' => Helper::guid(),
+            'group_id' => 1,
+            'transfer_enable' => 1024,
+            'expired_at' => null,
+        ]);
+
+        foreach (['ordinary', 'pinned'] as $name) {
+            $settings = ['tls' => 1, 'network' => 'tcp'];
+            if ($name === 'pinned') {
+                $settings['certificate_sha256'] = str_repeat('ab', 32);
+            }
+            Server::create([
+                'name' => $name,
+                'type' => Server::TYPE_TROJAN,
+                'group_ids' => ['1'],
+                'show' => true,
+                'host' => 'proxy.example.test',
+                'port' => '443',
+                'server_port' => 443,
+                'rate' => 1,
+                'protocol_settings' => $settings,
+            ]);
+        }
+    }
+
+    public function test_legacy_app_excludes_pinned_nodes_from_proxies_and_groups(): void
+    {
+        $url = '/api/v1/client/app/getConfig?token=' . $this->subscriber->token;
+        $config = Yaml::parse($this->get($url)->assertOk()->getContent());
+
+        $this->assertContains('ordinary', array_column($config['proxies'], 'name'));
+        $this->assertNotContains('pinned', array_column($config['proxies'], 'name'));
+        foreach ($config['proxy-groups'] as $group) {
+            $this->assertNotContains('pinned', $group['proxies']);
+        }
+    }
+
+    public static function mihomoRequests(): iterable
+    {
+        yield 'Mihomo core' => ['mihomo/1.19.34', null, true];
+        yield 'Clash.Meta core' => ['clash.meta/v1.19.34', null, true];
+        yield 'explicit target' => ['unknown', 'mihomo/1.19.34', true];
+        yield 'format alone' => ['unknown', 'meta', false];
+        yield 'bare format with core UA' => ['mihomo/1.19.34', 'meta', true];
+        yield 'wrapper reporting core' => ['ClashVerge/2.4.0 mihomo/1.19.34', null, true];
+        yield 'old core' => ['mihomo/1.0', null, false];
+        yield 'versionless core' => ['mihomo', null, false];
+        yield 'wrapper version alone' => ['ClashVerge/99.0', null, false];
+        yield 'unrelated version' => ['reader/99.0 mihomo', null, false];
+    }
+
+    #[DataProvider('mihomoRequests')]
+    public function test_pins_follow_the_requested_mihomo_format(string $agent, ?string $flag, bool $expectPin): void
+    {
+        $url = route('client.subscribe', ['token' => $this->subscriber->token, 'flag' => $flag]);
+        $response = $this->get($url, ['User-Agent' => $agent])->assertOk();
+        $this->assertStringContainsString('text/yaml', $response->headers->get('content-type'));
+        $config = Yaml::parse($response->getContent());
+        $nodes = array_column($config['proxies'], null, 'name');
+        $this->assertArrayHasKey('ordinary', $nodes);
+        if ($expectPin) {
+            $this->assertSame(str_repeat('ab', 32), $nodes['pinned']['fingerprint'] ?? null);
+        } else {
+            $this->assertArrayNotHasKey('pinned', $nodes);
+        }
+    }
+
+    public function test_generic_links_use_the_actual_hysteria_client_capability(): void
+    {
+        Server::create([
+            'name' => 'pinned-hy2',
+            'type' => Server::TYPE_HYSTERIA,
+            'group_ids' => ['1'],
+            'show' => true,
+            'host' => 'proxy.example.test',
+            'port' => '443',
+            'server_port' => 443,
+            'rate' => 1,
+            'protocol_settings' => [
+                'version' => 2,
+                'tls' => ['allow_insecure' => true],
+                'certificate_sha256' => str_repeat('cd', 32),
+            ],
+        ]);
+        $url = route('client.subscribe', ['token' => $this->subscriber->token, 'flag' => 'general']);
+        $forNative = $this->get($url, ['User-Agent' => 'hysteria/2.6.4'])->assertOk();
+        $this->assertStringContainsString('pinSHA256=' . str_repeat('cd', 32), base64_decode($forNative->getContent(), true));
+
+        $forImporter = $this->get($url, ['User-Agent' => 'v2rayN/7.25.6'])->assertOk();
+        $links = base64_decode($forImporter->getContent(), true);
+        $this->assertStringContainsString('#ordinary', $links);
+        $this->assertStringNotContainsString('hysteria2://', $links);
+    }
+}

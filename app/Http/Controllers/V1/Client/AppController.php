@@ -5,6 +5,7 @@ namespace App\Http\Controllers\V1\Client;
 use App\Http\Controllers\Controller;
 use App\Services\ServerService;
 use App\Services\UserService;
+use App\Support\CertificatePin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Yaml\Yaml;
@@ -30,6 +31,9 @@ class AppController extends Controller
         $proxies = [];
 
         foreach ($servers as $item) {
+            if (CertificatePin::has($item)) {
+                continue;
+            }
             $protocol_settings = $item['protocol_settings'];
             if ($item['type'] === 'shadowsocks'
                 && in_array(data_get($protocol_settings, 'cipher'), [
