@@ -680,6 +680,7 @@ class ClashMeta extends AbstractProtocol
         if ($allowInsecure = data_get($protocol_settings, 'tls.allow_insecure')) {
             $array['skip-cert-verify'] = (bool) $allowInsecure;
         }
+        self::appendUtls($array, $protocol_settings);
         self::appendEch($array, data_get($protocol_settings, 'tls.ech'));
 
         return $array;

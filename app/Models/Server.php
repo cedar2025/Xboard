@@ -302,7 +302,8 @@ class Server extends Model
                     "7=500-1000"
                 ]
             ],
-            'tls' => self::TLS_CONFIGURATION
+            'tls' => self::TLS_CONFIGURATION,
+            ...self::UTLS_CONFIGURATION,
         ],
         self::TYPE_SOCKS => [
             'tls' => ['type' => 'integer', 'default' => 0],
