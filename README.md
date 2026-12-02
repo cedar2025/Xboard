@@ -45,6 +45,10 @@ docker compose up -d
 ### Development Guides
 - [Plugin Development Guide](./docs/en/development/plugin-development-guide.md) - Complete guide for developing XBoard plugins
 
+### Operations Guides
+
+- [TLS certificate pinning and AnyTLS fingerprints](./docs/en/operations/tls-certificate-pinning.md)
+
 ### Deployment Guides
 
 PHP **8.2.35 or later** is required. Use the latest security patch for your PHP release series. Docker deployments must meet this requirement inside the container.

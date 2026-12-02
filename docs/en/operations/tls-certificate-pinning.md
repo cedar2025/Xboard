@@ -1,0 +1,117 @@
+# TLS certificate pinning and AnyTLS fingerprints
+
+Xboard can store a TLS server certificate pin and export it to supported clients.
+It can also configure the TLS ClientHello fingerprint for AnyTLS. These settings
+are available through the admin API, without changes to bundled admin forms or
+a database migration.
+
+## Configure an AnyTLS server
+
+Authenticate as an administrator and send the login response's `auth_data`
+value in the `Authorization` header. Send a POST request to
+`/api/v2/<admin-path>/server/manage/save` to create a server. Replace the example
+host and group ID with your own values.
+
+```json
+{
+  "name": "AnyTLS",
+  "type": "anytls",
+  "host": "anytls.example.com",
+  "port": 443,
+  "server_port": 443,
+  "rate": 1,
+  "show": true,
+  "group_ids": ["1"],
+  "protocol_settings": {
+    "tls": {
+      "server_name": "anytls.example.com",
+      "allow_insecure": false
+    },
+    "utls": {
+      "enabled": true,
+      "fingerprint": "firefox"
+    }
+  }
+}
+```
+
+Use string group IDs, as in the example, so subscriptions match the server to
+users in that group.
+
+The `utls` setting selects a ClientHello fingerprint. Mihomo-format
+subscriptions emit `client-fingerprint: firefox`, and sing-box-format
+subscriptions emit `tls.utls` with `enabled: true` and `fingerprint:
+"firefox"`. AnyTLS support in sing-box requires version 1.12.0 or later.
+When `utls.enabled` is true and the fingerprint is omitted, Xboard uses
+`chrome`. Disabling or omitting `utls` omits the ClientHello fingerprint.
+
+To update an existing server, retrieve it with a GET request to
+`/api/v2/<admin-path>/server/manage/getNodes`, include its `id` in the save
+request, and send its required server fields and complete `protocol_settings`.
+Saving `protocol_settings` replaces that object, so retain the pin and other
+settings when editing. Existing servers without a pin keep their existing
+subscription behavior.
+
+## Add a server certificate pin
+
+Add the optional `protocol_settings.certificate_sha256` field to the same
+`protocol_settings` object, using the server's actual certificate fingerprint.
+
+```json
+{
+  "certificate_sha256": "<leaf certificate SHA-256>"
+}
+```
+
+The value is one SHA-256 digest of the complete DER-encoded leaf certificate.
+It accepts 64 hexadecimal characters or 32 colon-separated hexadecimal bytes,
+using uppercase or lowercase letters. It is the certificate fingerprint, not
+an SPKI or public-key hash. Set the field to `null` in the full settings object
+to clear a pin.
+
+Run the following command on a PEM file containing the leaf certificate that
+clients actually receive.
+
+```bash
+openssl x509 -in leaf.pem -noout -fingerprint -sha256
+```
+
+Copy the hexadecimal value after `=`. If a proxy or CDN terminates TLS, use
+the certificate presented there. A renewed certificate normally has a new
+fingerprint even if its key stays the same. Xboard stores one pin, so coordinate
+the certificate change, pin update, and subscription refresh.
+
+Pins apply to standard TLS for VMess, VLESS, Trojan, HTTP, SOCKS, and AnyTLS,
+as well as Hysteria 1 and 2 and TUIC 4 and 5. Plaintext and Reality modes do
+not accept a certificate pin.
+
+## Subscription compatibility
+
+Pinned nodes are included only when the requested export can carry the pin and
+the client identifies a compatible version.
+
+- Mihomo 1.19.20 or later receives the pin in the `fingerprint` field. Pinned
+  VLESS XHTTP requires Mihomo 1.19.22 or later. Xboard emits
+  `skip-cert-verify: false` for these nodes. Mihomo's leaf fingerprint verifier
+  authenticates a matching leaf by its hash without ordinary CA-chain or
+  hostname verification. See the
+  [Mihomo verifier](https://github.com/MetaCubeX/mihomo/blob/v1.19.20/component/ca/fingerprint.go)
+  and [TLS configuration](https://github.com/MetaCubeX/mihomo/blob/v1.19.20/component/ca/config.go).
+- Native Hysteria 2.6.4 or later receives Hysteria 2 pins as the `pinSHA256`
+  URI parameter. With `tls.allow_insecure: false`, the client performs normal
+  certificate verification and checks the pin. With `true`, it skips normal
+  verification and still checks the pin. See the
+  [Hysteria client implementation](https://github.com/apernet/hysteria/blob/app/v2.6.4/app/cmd/client.go).
+- The sing-box exporter and other exporters omit pinned nodes because they do
+  not export this full leaf-certificate pin.
+
+An unrecognized, unversioned, or older client omits pinned nodes. A Mihomo
+wrapper can receive them when its request includes the actual core token, such
+as `mihomo/1.19.34`. A wrapper's own version alone does not establish the core
+version.
+
+For a manual format request, append `?flag=mihomo/1.19.34` or
+`?flag=hysteria/2.6.4` to the subscription URL only when the intended client
+actually runs a compatible version. Use `&flag=...` if the URL already has a
+query string. The Hysteria response is a base64-encoded list of URIs.
+`?flag=general` alone does not establish Hysteria compatibility.
