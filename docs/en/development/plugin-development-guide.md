@@ -169,6 +169,29 @@ $this->filter('guest_comm_config', function ($config) {
 });
 ```
 
+#### Subscription config filter
+
+`protocol.config.generated` runs once after the protocol handler assembles the subscription. The callback receives the config, the subscriber, the protocol handler class name, the client name, and the client version, in that order. The client name and version can be `null`. Use `$user['uuid']` for subscriber-specific changes and return the same type you received.
+
+| Handlers | Config passed to the filter |
+| -------- | --------------------------- |
+| Clash, ClashMeta, Stash | Array after proxy groups and rules are built, before YAML serialization |
+| SingBox, Shadowsocks | Array before JSON serialization, including version adaptations for SingBox and SIP008 metadata for Shadowsocks |
+| General, QuantumultX, Shadowrocket | Text before Base64 encoding |
+| Loon, Surfboard, Surge | Rendered text before it is returned |
+
+The YAML handlers expand `$app_name` in the serialized text. The filter can receive that placeholder in group names and rules.
+
+```php
+// In Plugin.php boot() method
+$this->filter('protocol.config.generated', function (array|string $config, $user, string $protocol): array|string {
+    if ($protocol === \App\Protocols\ClashMeta::class) {
+        array_unshift($config['rules'], 'DOMAIN,example.com,DIRECT');
+    }
+    return $config;
+});
+```
+
 ### Action Hooks
 
 Used to execute operations:

@@ -118,8 +118,9 @@ class SingBox extends AbstractProtocol
         $this->adaptConfigForVersion();
         $user = $this->user;
 
+        $config = $this->filterConfig($this->config);
         return response()
-            ->json($this->config)
+            ->json($config)
             ->header('profile-title', 'base64:' . base64_encode($appName))
             ->header('subscription-userinfo', "upload={$user['u']}; download={$user['d']}; total={$user['transfer_enable']}; expire={$user['expired_at']}")
             ->header('profile-update-interval', '24');
