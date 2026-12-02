@@ -784,6 +784,7 @@ class SingBox extends AbstractProtocol
         if ($serverName = data_get($protocol_settings, 'tls.server_name')) {
             $array['tls']['server_name'] = $serverName;
         }
+        $this->appendUtls($array['tls'], $protocol_settings);
         $this->appendEch($array['tls'], data_get($protocol_settings, 'tls.ech'));
 
         return $array;

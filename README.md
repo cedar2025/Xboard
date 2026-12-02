@@ -45,6 +45,10 @@ docker compose up -d
 ### Development Guides
 - [Plugin Development Guide](./docs/en/development/plugin-development-guide.md) - Complete guide for developing XBoard plugins
 
+### Operations Guides
+
+- [TLS certificate pinning and AnyTLS fingerprints](./docs/en/operations/tls-certificate-pinning.md)
+
 ### Deployment Guides
 
 PHP **8.2.35 or later** is required. Use the latest security patch for your PHP release series. Docker deployments must meet this requirement inside the container.
@@ -103,6 +107,19 @@ docker compose restart
 ## 🤝 Contributing
 
 Issues and Pull Requests are welcome to help improve the project.
+
+### Running tests
+
+Run these commands from the repository root. The build installs the Composer
+dependencies from `composer.lock` and includes the current checkout. The test
+container uses in-memory SQLite and runs without network access.
+
+```bash
+docker build -f .docker/test/Dockerfile -t xboard-tests .
+docker run --rm --network none xboard-tests
+```
+
+Rebuild after editing code. To select tests, add PHPUnit arguments to the run command.
 
 ## 📈 Star History
 

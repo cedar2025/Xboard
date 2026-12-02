@@ -66,7 +66,9 @@
       <script src="/assets/admin/{{ $locale }}"></script>
     @endforeach
     @foreach($scripts as $js)
-      <script type="module" crossorigin src="/assets/admin/{{ $js }}"></script>
+      <script type="module" crossorigin src="{{ $js === \App\Http\Controllers\AdminFrontendAssetController::UPSTREAM_ENTRY
+          ? \App\Http\Controllers\AdminFrontendAssetController::ENTRY_URL
+          : '/assets/admin/' . $js }}"></script>
     @endforeach
   @else
     {{-- Fallback: hardcoded paths for backward compatibility --}}

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CertificatePin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -302,7 +303,8 @@ class Server extends Model
                     "7=500-1000"
                 ]
             ],
-            'tls' => self::TLS_CONFIGURATION
+            'tls' => self::TLS_CONFIGURATION,
+            ...self::UTLS_CONFIGURATION,
         ],
         self::TYPE_SOCKS => [
             'tls' => ['type' => 'integer', 'default' => 0],
@@ -351,11 +353,23 @@ class Server extends Model
         return $result;
     }
 
+    private function castProtocolSettings(array $settings): array
+    {
+        $configs = self::PROTOCOL_CONFIGURATIONS[$this->type] ?? [];
+        $castedSettings = $this->castSettingsWithConfig($settings, $configs);
+
+        if (array_key_exists(CertificatePin::FIELD, $settings)) {
+            $pin = $settings[CertificatePin::FIELD];
+            // Preserve malformed stored pins so subscription exports can omit those nodes.
+            $castedSettings[CertificatePin::FIELD] = CertificatePin::normalize($pin) ?? $pin;
+        }
+
+        return $castedSettings;
+    }
+
     public function getProtocolSettingsAttribute($value)
     {
-        $settings = json_decode($value, true) ?? [];
-        $configs = self::PROTOCOL_CONFIGURATIONS[$this->type] ?? [];
-        return $this->castSettingsWithConfig($settings, $configs);
+        return $this->castProtocolSettings(json_decode($value, true) ?? []);
     }
 
     public function setProtocolSettingsAttribute($value)
@@ -364,10 +378,7 @@ class Server extends Model
             $value = json_decode($value, true);
         }
 
-        $configs = self::PROTOCOL_CONFIGURATIONS[$this->type] ?? [];
-        $castedSettings = $this->castSettingsWithConfig($value ?? [], $configs);
-
-        $this->attributes['protocol_settings'] = json_encode($castedSettings);
+        $this->attributes['protocol_settings'] = json_encode($this->castProtocolSettings($value ?? []));
     }
 
     public function generateServerPassword(User $user): string
