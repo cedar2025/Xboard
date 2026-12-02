@@ -104,6 +104,19 @@ docker compose restart
 
 Issues and Pull Requests are welcome to help improve the project.
 
+### Running tests
+
+Run these commands from the repository root. The build installs the Composer
+dependencies from `composer.lock` and includes the current checkout. The test
+container uses in-memory SQLite and runs without network access.
+
+```bash
+docker build -f .docker/test/Dockerfile -t exboard-tests .
+docker run --rm --network none exboard-tests
+```
+
+Rebuild after editing code. To select tests, add PHPUnit arguments to the run command.
+
 ## 📈 Star History
 
 [![Stargazers over time](https://starchart.cc/cedar2025/Xboard.svg)](https://starchart.cc/cedar2025/Xboard)
