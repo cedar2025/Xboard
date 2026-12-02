@@ -8,6 +8,17 @@ final class CertificatePin
 {
     public const FIELD = 'certificate_sha256';
 
+    public const TLS_REQUIREMENTS = [
+        Server::TYPE_VMESS => ['field' => 'tls', 'values' => ['1'], 'default' => 0],
+        Server::TYPE_VLESS => ['field' => 'tls', 'values' => ['1'], 'default' => 0],
+        Server::TYPE_HTTP => ['field' => 'tls', 'values' => ['1'], 'default' => 0],
+        Server::TYPE_SOCKS => ['field' => 'tls', 'values' => ['1'], 'default' => 0],
+        Server::TYPE_TROJAN => ['field' => 'tls', 'values' => ['1'], 'default' => 1],
+        Server::TYPE_ANYTLS => null,
+        Server::TYPE_HYSTERIA => ['field' => 'version', 'values' => ['1', '2'], 'default' => 2],
+        Server::TYPE_TUIC => ['field' => 'version', 'values' => ['4', '5'], 'default' => 5],
+    ];
+
     public static function normalize(mixed $value): ?string
     {
         if (!is_string($value) || !preg_match('/\A(?:[0-9a-f]{64}|(?:[0-9a-f]{2}:){31}[0-9a-f]{2})\z/i', $value)) {
@@ -24,15 +35,18 @@ final class CertificatePin
 
     public static function supportsTls(?string $type, array $settings): bool
     {
-        return match ($type) {
-            Server::TYPE_VMESS, Server::TYPE_VLESS, Server::TYPE_HTTP, Server::TYPE_SOCKS =>
-                in_array($settings['tls'] ?? 0, [1, '1'], true),
-            Server::TYPE_TROJAN => in_array($settings['tls'] ?? 1, [1, '1'], true),
-            Server::TYPE_ANYTLS => true,
-            Server::TYPE_HYSTERIA => in_array($settings['version'] ?? 2, [1, '1', 2, '2'], true),
-            Server::TYPE_TUIC => in_array($settings['version'] ?? 5, [4, '4', 5, '5'], true),
-            default => false,
-        };
+        if ($type === null || !array_key_exists($type, self::TLS_REQUIREMENTS)) {
+            return false;
+        }
+
+        $requirement = self::TLS_REQUIREMENTS[$type];
+        if ($requirement === null) {
+            return true;
+        }
+
+        $value = $settings[$requirement['field']] ?? $requirement['default'];
+
+        return (is_int($value) || is_string($value)) && in_array((string) $value, $requirement['values'], true);
     }
 
     public static function forServer(array $server): ?string

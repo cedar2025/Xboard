@@ -35,11 +35,10 @@ class CertificatePinTest extends TestCase
         });
     }
 
-    public function test_admin_save_stores_canonical_pin_and_accepts_null(): void
+    #[DataProvider('compatibleTls')]
+    public function test_admin_save_stores_canonical_pin_and_accepts_null(string $type, array $settings): void
     {
-        $payload = $this->savePayload(Server::TYPE_VMESS, [
-            'network' => 'tcp',
-            'tls' => 1,
+        $payload = $this->savePayload($type, $settings + [
             'certificate_sha256' => implode(':', str_split(strtoupper(self::PIN), 2)),
         ]);
 
@@ -52,6 +51,20 @@ class CertificatePinTest extends TestCase
         $this->postJson('/test/server-certificate-pin', $payload)
             ->assertOk()
             ->assertJsonPath('stored', null);
+    }
+
+    public static function compatibleTls(): iterable
+    {
+        yield 'VMess TLS' => [Server::TYPE_VMESS, ['network' => 'tcp', 'tls' => 1]];
+        yield 'VLESS TLS' => [Server::TYPE_VLESS, ['network' => 'tcp', 'tls' => 1]];
+        yield 'Trojan default TLS' => [Server::TYPE_TROJAN, ['network' => 'tcp']];
+        yield 'HTTP TLS' => [Server::TYPE_HTTP, ['tls' => 1]];
+        yield 'SOCKS TLS' => [Server::TYPE_SOCKS, ['tls' => '1']];
+        yield 'AnyTLS' => [Server::TYPE_ANYTLS, []];
+        yield 'Hysteria 1' => [Server::TYPE_HYSTERIA, ['version' => 1]];
+        yield 'Hysteria 2' => [Server::TYPE_HYSTERIA, ['version' => 2]];
+        yield 'TUIC 4' => [Server::TYPE_TUIC, ['version' => 4]];
+        yield 'TUIC 5' => [Server::TYPE_TUIC, ['version' => 5]];
     }
 
     #[DataProvider('invalidPins')]
@@ -89,8 +102,10 @@ class CertificatePinTest extends TestCase
         yield 'Trojan REALITY' => [Server::TYPE_TROJAN, ['network' => 'tcp', 'tls' => 2]];
         yield 'plaintext HTTP' => [Server::TYPE_HTTP, ['tls' => 0]];
         yield 'plaintext SOCKS' => [Server::TYPE_SOCKS, []];
+        yield 'unsupported Naive TLS' => [Server::TYPE_NAIVE, ['tls' => 1]];
         yield 'unsupported Shadowsocks' => [Server::TYPE_SHADOWSOCKS, ['cipher' => 'aes-128-gcm']];
         yield 'unsupported Hysteria version' => [Server::TYPE_HYSTERIA, ['version' => 3]];
+        yield 'unsupported TUIC version' => [Server::TYPE_TUIC, ['version' => 3]];
     }
 
     public function test_known_mihomo_core_exports_pins_without_an_insecure_fallback(): void

@@ -1,11 +1,18 @@
 # TLS certificate pinning and AnyTLS fingerprints
 
 Xboard can store a TLS server certificate pin and export it to supported clients.
-It can also configure the TLS ClientHello fingerprint for AnyTLS. These settings
-are available through the admin API, without changes to bundled admin forms or
-a database migration.
+The node editor exposes the pin for standard TLS on VMess, VLESS, Trojan,
+HTTP, SOCKS, and AnyTLS, and for Hysteria 1 and 2 and TUIC 4 and 5. It also
+offers uTLS client fingerprints for VMess, VLESS, Trojan, and AnyTLS.
 
 ## Configure an AnyTLS server
+
+In the admin panel, create or edit an AnyTLS node. Turn on **uTLS** and select
+a client fingerprint. To pin the certificate, enter its SHA-256 fingerprint in
+the **TLS certificate SHA-256** field. Save the node and refresh the client
+subscription.
+
+### Configure through the admin API
 
 Authenticate as an administrator and send the login response's `auth_data`
 value in the `Authorization` header. Send a POST request to
@@ -54,8 +61,13 @@ subscription behavior.
 
 ## Add a server certificate pin
 
-Add the optional `protocol_settings.certificate_sha256` field to the same
-`protocol_settings` object, using the server's actual certificate fingerprint.
+In the node editor, select standard TLS if the protocol offers a TLS mode.
+Enter the server's actual certificate fingerprint in **TLS certificate SHA-256**.
+Clear the input and save to remove the pin. Switching to plaintext or Reality
+clears the pin when you save.
+
+To configure a pin through the API, add the optional `protocol_settings.certificate_sha256`
+field to the same `protocol_settings` object.
 
 ```json
 {
@@ -80,10 +92,6 @@ Copy the hexadecimal value after `=`. If a proxy or CDN terminates TLS, use
 the certificate presented there. A renewed certificate normally has a new
 fingerprint even if its key stays the same. Xboard stores one pin, so coordinate
 the certificate change, pin update, and subscription refresh.
-
-Pins apply to standard TLS for VMess, VLESS, Trojan, HTTP, SOCKS, and AnyTLS,
-as well as Hysteria 1 and 2 and TUIC 4 and 5. Plaintext and Reality modes do
-not accept a certificate pin.
 
 ## Subscription compatibility
 
