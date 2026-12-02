@@ -91,10 +91,11 @@ Pinned nodes are included only when the requested export can carry the pin and
 the client identifies a compatible version.
 
 - Mihomo 1.19.20 or later receives the pin in the `fingerprint` field. Pinned
-  VLESS XHTTP requires Mihomo 1.19.22 or later. Xboard emits
-  `skip-cert-verify: false` for these nodes. Mihomo's leaf fingerprint verifier
-  authenticates a matching leaf by its hash without ordinary CA-chain or
-  hostname verification. See the
+  VLESS XHTTP requires Mihomo 1.19.22 or later. Pinned VMess over TCP with an
+  HTTP header (exported as `network: http`) requires Mihomo 1.19.23 or later.
+  Xboard emits `skip-cert-verify: false` for these nodes. Mihomo's leaf
+  fingerprint verifier authenticates a matching leaf by its hash without
+  ordinary CA-chain or hostname verification. See the
   [Mihomo verifier](https://github.com/MetaCubeX/mihomo/blob/v1.19.20/component/ca/fingerprint.go)
   and [TLS configuration](https://github.com/MetaCubeX/mihomo/blob/v1.19.20/component/ca/config.go).
 - Native Hysteria 2.6.4 or later receives Hysteria 2 pins as the `pinSHA256`

@@ -165,6 +165,34 @@ class CertificatePinTest extends TestCase
         $this->assertSame(self::PIN, Yaml::parse($newCore->handle()->getContent())['proxies'][0]['fingerprint']);
     }
 
+    public function test_mihomo_gates_pinned_vmess_http_on_the_core_version(): void
+    {
+        $httpSettings = [
+            'tls' => 1,
+            'network' => 'tcp',
+            'network_settings' => ['header' => ['type' => 'http']],
+        ];
+        $nodes = [
+            $this->node('vmess', $httpSettings, 'pinned-http'),
+            $this->node('vmess', $httpSettings + ['certificate_sha256' => null], 'unpinned-http'),
+            $this->node('vmess', ['tls' => 1, 'network' => 'tcp'], 'pinned-tcp'),
+        ];
+        $oldCore = new ClashMeta($this->user(), $nodes, 'mihomo', '1.19.22', 'mihomo/v1.19.22');
+        $newCore = new ClashMeta($this->user(), $nodes, 'mihomo', '1.19.23', 'mihomo/v1.19.23');
+
+        $oldProxies = Yaml::parse($oldCore->handle()->getContent())['proxies'];
+        $this->assertSame(['unpinned-http', 'pinned-tcp'], array_column($oldProxies, 'name'));
+        $this->assertSame('http', $oldProxies[0]['network']);
+        $this->assertArrayNotHasKey('fingerprint', $oldProxies[0]);
+        $this->assertSame(self::PIN, $oldProxies[1]['fingerprint']);
+
+        $newProxies = Yaml::parse($newCore->handle()->getContent())['proxies'];
+        $this->assertSame(['pinned-http', 'unpinned-http', 'pinned-tcp'], array_column($newProxies, 'name'));
+        $this->assertSame('http', $newProxies[0]['network']);
+        $this->assertSame(self::PIN, $newProxies[0]['fingerprint']);
+        $this->assertFalse($newProxies[0]['skip-cert-verify']);
+    }
+
     #[DataProvider('generalClients')]
     public function test_general_only_exports_pins_for_compatible_hysteria2_clients(string $userAgent, bool $expectPin): void
     {

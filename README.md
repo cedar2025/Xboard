@@ -115,8 +115,8 @@ dependencies from `composer.lock` and includes the current checkout. The test
 container uses in-memory SQLite and runs without network access.
 
 ```bash
-docker build -f .docker/test/Dockerfile -t exboard-tests .
-docker run --rm --network none exboard-tests
+docker build -f .docker/test/Dockerfile -t xboard-tests .
+docker run --rm --network none xboard-tests
 ```
 
 Rebuild after editing code. To select tests, add PHPUnit arguments to the run command.

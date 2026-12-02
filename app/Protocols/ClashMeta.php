@@ -148,9 +148,13 @@ class ClashMeta extends AbstractProtocol
             return false;
         }
 
-        $minimum = $server['type'] === Server::TYPE_VLESS
-            && data_get($server, 'protocol_settings.network') === 'xhttp'
-            ? '1.19.22' : '1.19.20';
+        $network = data_get($server, 'protocol_settings.network');
+        $minimum = match (true) {
+            $server['type'] === Server::TYPE_VMESS && $network === 'tcp'
+                && data_get($server, 'protocol_settings.network_settings.header.type') === 'http' => '1.19.23',
+            $server['type'] === Server::TYPE_VLESS && $network === 'xhttp' => '1.19.22',
+            default => '1.19.20',
+        };
 
         return preg_match('~(?:\A|\s)(?:mihomo|clash\.meta)/v?(\d+\.\d+\.\d+)(?:\s|\z)~i', (string) $this->userAgent, $matches) === 1
             && version_compare($matches[1], $minimum, '>=');
