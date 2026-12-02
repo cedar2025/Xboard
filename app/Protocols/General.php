@@ -190,6 +190,9 @@ class General extends AbstractProtocol
                 $config['sni'] = data_get($protocol_settings, 'reality_settings.server_name');
                 $config['servername'] = data_get($protocol_settings, 'reality_settings.server_name');
                 $config['spx'] = "/";
+                if ((bool) data_get($protocol_settings, 'reality_settings.support_x25519mlkem768', false)) {
+                    $config['support-x25519mlkem768'] = 'true';
+                }
                 if ($fp = Helper::getTlsFingerprint(data_get($protocol_settings, 'utls'))) {
                     $config['fp'] = $fp;
                 }
