@@ -95,7 +95,7 @@ class Clash extends AbstractProtocol
 
         $config = $this->buildRules($config);
 
-
+        $config = $this->filterConfig($config);
         $yaml = Yaml::dump($config, 2, 4, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE);
         $yaml = str_replace('$app_name', admin_setting('app_name', 'XBoard'), $yaml);
         return response($yaml)
