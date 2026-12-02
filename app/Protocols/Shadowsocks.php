@@ -41,6 +41,7 @@ class Shadowsocks extends AbstractProtocol
         $subs['bytes_remaining'] = $bytesRemaining;
         $subs['servers'] = array_merge($subs['servers'], $configs);
 
+        $subs = $this->filterConfig($subs);
         return response()->json($subs)
             ->header('content-type', 'application/json');
     }
