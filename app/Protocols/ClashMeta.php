@@ -142,10 +142,24 @@ class ClashMeta extends AbstractProtocol
         ],
     ];
 
+    public static function coreVersionFromUserAgent(?string $userAgent): ?string
+    {
+        if (preg_match('~(?:\A|\s)(?:mihomo|clash\.meta)/v?(\d+\.\d+\.\d+)(?:\s|\z)~i', (string) $userAgent, $matches) !== 1) {
+            return null;
+        }
+
+        return $matches[1];
+    }
+
     protected function supportsCertificatePin(array $server): bool
     {
         if (CertificatePin::forServer($server) === null) {
             return false;
+        }
+
+        $coreVersion = self::coreVersionFromUserAgent($this->userAgent);
+        if ($coreVersion === null) {
+            return true;
         }
 
         $network = data_get($server, 'protocol_settings.network');
@@ -156,8 +170,7 @@ class ClashMeta extends AbstractProtocol
             default => '1.19.20',
         };
 
-        return preg_match('~(?:\A|\s)(?:mihomo|clash\.meta)/v?(\d+\.\d+\.\d+)(?:\s|\z)~i', (string) $this->userAgent, $matches) === 1
-            && version_compare($matches[1], $minimum, '>=');
+        return version_compare($coreVersion, $minimum, '>=');
     }
 
     public function handle()

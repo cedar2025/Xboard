@@ -4,6 +4,7 @@ namespace App\Http\Controllers\V1\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Server;
+use App\Protocols\ClashMeta;
 use App\Protocols\General;
 use App\Services\Plugin\HookManager;
 use App\Services\ServerService;
@@ -75,15 +76,21 @@ class ClientController extends Controller
         $this->setSubscribeInfoToServers($serversFiltered, $user, count($servers) - count($serversFiltered));
         $serversFiltered = $this->addPrefixToServerName($serversFiltered);
 
+        $protocolUserAgent = $clientInfo['flag'];
+        if (
+            in_array($protocolUserAgent, ['general', 'meta', 'mihomo'], true)
+            || ($protocolClassName === ClashMeta::class && ClashMeta::coreVersionFromUserAgent($protocolUserAgent) === null)
+        ) {
+            $protocolUserAgent = strtolower($request->header('User-Agent', ''));
+        }
+
         // Instantiate the protocol class with filtered servers and client info
         $protocolInstance = app()->make($protocolClassName, [
             'user' => $user,
             'servers' => $serversFiltered,
             'clientName' => $clientInfo['name'] ?? null,
             'clientVersion' => $clientInfo['version'] ?? null,
-            'userAgent' => in_array($clientInfo['flag'], ['general', 'meta', 'mihomo'], true)
-                ? strtolower($request->header('User-Agent', ''))
-                : $clientInfo['flag'],
+            'userAgent' => $protocolUserAgent,
         ]);
 
         return $protocolInstance->handle();

@@ -30,14 +30,17 @@ class PinnedSubscriptionTest extends TestCase
             'expired_at' => null,
         ]);
 
-        foreach (['ordinary', 'pinned'] as $name) {
-            $settings = ['tls' => 1, 'network' => 'tcp'];
-            if ($name === 'pinned') {
-                $settings['certificate_sha256'] = str_repeat('ab', 32);
-            }
+        $trojanSettings = ['tls' => 1, 'network' => 'tcp'];
+        $pin = ['certificate_sha256' => str_repeat('ab', 32)];
+        $nodes = [
+            'ordinary' => [Server::TYPE_TROJAN, $trojanSettings],
+            'pinned' => [Server::TYPE_TROJAN, $trojanSettings + $pin],
+            'pinned-anytls' => [Server::TYPE_ANYTLS, ['tls' => ['allow_insecure' => true]] + $pin],
+        ];
+        foreach ($nodes as $name => [$type, $settings]) {
             Server::create([
                 'name' => $name,
-                'type' => Server::TYPE_TROJAN,
+                'type' => $type,
                 'group_ids' => ['1'],
                 'show' => true,
                 'host' => 'proxy.example.test',
@@ -77,13 +80,18 @@ class PinnedSubscriptionTest extends TestCase
         yield 'Mihomo core' => ['mihomo/1.19.34', null, true];
         yield 'Clash.Meta core' => ['clash.meta/v1.19.34', null, true];
         yield 'explicit target' => ['unknown', 'mihomo/1.19.34', true];
-        yield 'format alone' => ['unknown', 'meta', false];
+        yield 'explicit old target' => ['unknown', 'mihomo/1.19.19', false];
+        yield 'format alone' => ['unknown', 'meta', true];
         yield 'bare format with core UA' => ['mihomo/1.19.34', 'meta', true];
+        yield 'alias with old core UA' => ['mihomo/1.19.19', 'verge', false];
+        yield 'GUI target with old core UA' => ['clash.meta/v1.19.19', 'verge/2.4.0', false];
         yield 'wrapper reporting core' => ['ClashVerge/2.4.0 mihomo/1.19.34', null, true];
-        yield 'old core' => ['mihomo/1.0', null, false];
-        yield 'versionless core' => ['mihomo', null, false];
-        yield 'wrapper version alone' => ['ClashVerge/99.0', null, false];
-        yield 'unrelated version' => ['reader/99.0 mihomo', null, false];
+        yield 'old core' => ['mihomo/1.19.19', null, false];
+        yield 'versionless core' => ['mihomo', null, true];
+        yield 'wrapper version alone' => ['ClashVerge/1.0.0', null, true];
+        yield 'unrelated version' => ['reader/99.0 mihomo', null, true];
+        yield 'Clash Party' => ['mihomo.party/v2.0.4 (clash.meta)', null, true];
+        yield 'Clash Party with explicit format' => ['mihomo.party/v2.0.4 (clash.meta)', 'mihomo', true];
     }
 
     #[DataProvider('mihomoRequests')]
@@ -95,10 +103,15 @@ class PinnedSubscriptionTest extends TestCase
         $config = Yaml::parse($response->getContent());
         $nodes = array_column($config['proxies'], null, 'name');
         $this->assertArrayHasKey('ordinary', $nodes);
-        if ($expectPin) {
-            $this->assertSame(str_repeat('ab', 32), $nodes['pinned']['fingerprint'] ?? null);
-        } else {
-            $this->assertArrayNotHasKey('pinned', $nodes);
+        $this->assertArrayNotHasKey('fingerprint', $nodes['ordinary']);
+
+        foreach (['pinned', 'pinned-anytls'] as $name) {
+            if ($expectPin) {
+                $this->assertSame(str_repeat('ab', 32), $nodes[$name]['fingerprint'] ?? null);
+                $this->assertFalse($nodes[$name]['skip-cert-verify']);
+            } else {
+                $this->assertArrayNotHasKey($name, $nodes);
+            }
         }
     }
 

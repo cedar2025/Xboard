@@ -137,7 +137,7 @@ class CertificatePinTest extends TestCase
     }
 
     #[DataProvider('mihomoClients')]
-    public function test_mihomo_only_exports_pinned_nodes_for_supported_clients(string $userAgent, bool $expectPin): void
+    public function test_mihomo_uses_recognized_core_versions_for_pin_compatibility(string $userAgent, bool $expectPin): void
     {
         $pinned = $this->node('anytls');
         $unpinned = $this->node('anytls', ['certificate_sha256' => null], 'unpinned');
@@ -164,10 +164,13 @@ class CertificatePinTest extends TestCase
         yield 'native Mihomo' => ['mihomo/1.19.21', true];
         yield 'GUI with Mihomo core version' => ['clash-verge/v2.4.0 mihomo/1.19.20', true];
         yield 'native old core' => ['mihomo/v1.19.19', false];
-        yield 'versionless UA' => ['meta', false];
-        yield 'GUI wrapper UA' => ['clash-verge/v2.4.0', false];
-        yield 'unrelated version followed by a core name' => ['wrapper/8.0.0 Mihomo', false];
-        yield 'non-standalone name' => ['other-mihomo/1.19.20', false];
+        yield 'GUI with old Mihomo core' => ['clash-verge/v2.4.0 mihomo/1.19.19', false];
+        yield 'versionless UA' => ['meta', true];
+        yield 'GUI wrapper UA' => ['clash-verge/v1.0.0', true];
+        yield 'unrelated version followed by a core name' => ['wrapper/8.0.0 Mihomo', true];
+        yield 'non-standalone name' => ['other-mihomo/1.19.19', true];
+        yield 'incomplete core version' => ['mihomo/1.0', true];
+        yield 'nonstandard core version' => ['mihomo/1.19.19-custom', true];
     }
 
     public function test_mihomo_gates_pinned_vless_xhttp_on_the_core_version(): void

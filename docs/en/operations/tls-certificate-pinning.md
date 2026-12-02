@@ -95,15 +95,18 @@ the certificate change, pin update, and subscription refresh.
 
 ## Subscription compatibility
 
-Pinned nodes are included only when the requested export can carry the pin and
-the client identifies a compatible version.
+Each exporter applies its own compatibility rules to pinned nodes.
 
-- Mihomo 1.19.20 or later receives the pin in the `fingerprint` field. Pinned
-  VLESS XHTTP requires Mihomo 1.19.22 or later. Pinned VMess over TCP with an
-  HTTP header (exported as `network: http`) requires Mihomo 1.19.23 or later.
-  Xboard emits `skip-cert-verify: false` for these nodes. Mihomo's leaf
-  fingerprint verifier authenticates a matching leaf by its hash without
-  ordinary CA-chain or hostname verification. See the
+- Mihomo-format subscriptions carry the pin in the `fingerprint` field.
+  Xboard checks standalone core version tokens such as `mihomo/1.19.20` or
+  `clash.meta/v1.19.20`. A reported core version below the node's minimum
+  causes Xboard to omit the pinned node. The minimum is 1.19.20 for most
+  nodes, 1.19.22 for VLESS XHTTP, and 1.19.23 for VMess over TCP with an HTTP
+  header (exported as `network: http`). Requests without a recognized core
+  version still receive pinned nodes, including wrappers such as Clash Party
+  that report their app version. Xboard emits `skip-cert-verify: false` for
+  these nodes. Mihomo's leaf fingerprint verifier authenticates a matching
+  leaf by its hash without ordinary CA-chain or hostname verification. See the
   [Mihomo verifier](https://github.com/MetaCubeX/mihomo/blob/v1.19.20/component/ca/fingerprint.go)
   and [TLS configuration](https://github.com/MetaCubeX/mihomo/blob/v1.19.20/component/ca/config.go).
 - Native Hysteria 2.6.4 or later receives Hysteria 2 pins as the `pinSHA256`
@@ -114,13 +117,10 @@ the client identifies a compatible version.
 - The sing-box exporter and other exporters omit pinned nodes because they do
   not export this full leaf-certificate pin.
 
-An unrecognized, unversioned, or older client omits pinned nodes. A Mihomo
-wrapper can receive them when its request includes the actual core token, such
-as `mihomo/1.19.34`. A wrapper's own version alone does not establish the core
-version.
-
-For a manual format request, append `?flag=mihomo/1.19.34` or
-`?flag=hysteria/2.6.4` to the subscription URL only when the intended client
-actually runs a compatible version. Use `&flag=...` if the URL already has a
-query string. The Hysteria response is a base64-encoded list of URIs.
-`?flag=general` alone does not establish Hysteria compatibility.
+Append `?flag=mihomo` to the subscription URL to request Mihomo YAML. A flag
+such as `?flag=mihomo/1.19.34` explicitly supplies the target core version for
+the compatibility check. For native Hysteria, use a flag such as
+`?flag=hysteria/2.6.4` that matches the intended client's version. The Hysteria
+response is a base64-encoded list of URIs. With `?flag=general`, Hysteria
+pinning depends on the actual client UA. Use `&flag=...` if the URL already
+has a query string.
