@@ -140,7 +140,8 @@ class ProtocolManager
                 'user' => $user,
                 'servers' => $servers,
                 'clientName' => $clientInfo['name'] ?? null,
-                'clientVersion' => $clientInfo['version'] ?? null
+                'clientVersion' => $clientInfo['version'] ?? null,
+                'userAgent' => $flag,
             ]);
         }
         return null;

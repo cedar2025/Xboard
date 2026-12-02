@@ -4,6 +4,7 @@ namespace Tests\Feature\Server;
 
 use App\Models\Server;
 use App\Models\User;
+use App\Services\ServerService;
 use App\Utils\Helper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -58,6 +59,17 @@ class PinnedSubscriptionTest extends TestCase
         foreach ($config['proxy-groups'] as $group) {
             $this->assertNotContains('pinned', $group['proxies']);
         }
+    }
+
+    public function test_protocol_manager_keeps_the_requested_core_version(): void
+    {
+        $adapter = app('protocols.manager')->matchProtocol(
+            'mihomo/1.19.34',
+            $this->subscriber,
+            ServerService::getAvailableServers($this->subscriber),
+        );
+        $nodes = Yaml::parse($adapter->handle()->getContent())['proxies'];
+        $this->assertSame(str_repeat('ab', 32), array_column($nodes, null, 'name')['pinned']['fingerprint'] ?? null);
     }
 
     public static function mihomoRequests(): iterable
