@@ -94,7 +94,7 @@ export default function OrdersPage() {
       render: (o) => (
         <div className="row" style={{ gap: 4 }}>
           <span className="mono" title={o.trade_no}>{o.trade_no.slice(0, 8)}…{o.trade_no.slice(-4)}</span>
-          <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label="复制订单号" onClick={async () => ((await copyText(o.trade_no)) ? fb.success('订单号已复制') : fb.error('复制失败'))}>
+          <button className="icon-btn icon-btn-xs" aria-label="复制订单号" onClick={async () => ((await copyText(o.trade_no)) ? fb.success('订单号已复制') : fb.error('复制失败'))}>
             <Copy size={13} />
           </button>
         </div>

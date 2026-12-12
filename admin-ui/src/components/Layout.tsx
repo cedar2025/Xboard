@@ -8,6 +8,7 @@ import { THEMES, useTheme } from '../lib/theme';
 import { classNames } from '../lib/format';
 import { Avatar, Menu } from './ui';
 import { CommandPalette } from './CommandPalette';
+import { useOverlay } from '../lib/overlay';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -21,6 +22,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const nav = useMemo(() => buildNav(), []);
 
   useEffect(() => setMobileOpen(false), [location.pathname]);
+  // 手机上的侧边菜单也是浮层：返回键关闭菜单而不是离开页面
+  useOverlay(mobileOpen, () => setMobileOpen(false));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

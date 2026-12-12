@@ -172,7 +172,7 @@ function CodesTab({ templates, batch, setBatch, onGenerate, tick }: { templates:
       render: (c) => (
         <span className="row" style={{ gap: 4 }}>
           <code className="code-chip">{c.code}</code>
-          <button className="icon-btn" style={{ width: 22, height: 22 }} aria-label={`复制兑换码 ${c.code}`} onClick={() => copy(c.code)}><Copy size={12} /></button>
+          <button className="icon-btn icon-btn-xs" aria-label={`复制兑换码 ${c.code}`} onClick={() => copy(c.code)}><Copy size={12} /></button>
         </span>
       ),
     },

@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { Button } from './ui';
+import { isTouchDevice, useOverlay, useTouchPanel } from '../lib/overlay';
 
 // ---------- Toast ----------
 
@@ -109,7 +110,7 @@ function ConfirmDialog(props: PendingConfirm & { onClose: (ok: boolean) => void 
       footer={
         <>
           <Button variant="ghost" onClick={() => props.onClose(false)}>取消</Button>
-          <Button variant={props.danger ? 'danger' : 'primary'} disabled={!canConfirm} onClick={() => props.onClose(true)} autoFocus={!props.typeToConfirm}>
+          <Button variant={props.danger ? 'danger' : 'primary'} disabled={!canConfirm} onClick={() => props.onClose(true)} autoFocus={!props.typeToConfirm && !isTouchDevice()}>
             {props.confirmText || '确定'}
           </Button>
         </>
@@ -124,7 +125,7 @@ function ConfirmDialog(props: PendingConfirm & { onClose: (ok: boolean) => void 
               <span className="field-label">
                 请输入 <code>{props.typeToConfirm}</code> 以确认
               </span>
-              <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus />
+              <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus={!isTouchDevice()} />
             </label>
           )}
         </div>
@@ -134,30 +135,6 @@ function ConfirmDialog(props: PendingConfirm & { onClose: (ok: boolean) => void 
 }
 
 // ---------- Modal / Drawer ----------
-
-function useEscape(open: boolean, onClose: () => void) {
-  const ref = useRef(onClose);
-  ref.current = onClose;
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') ref.current();
-    };
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [open]);
-}
-
-function useBodyLock(open: boolean) {
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
-}
 
 interface OverlayProps {
   open: boolean;
@@ -170,12 +147,13 @@ interface OverlayProps {
 }
 
 export function Modal({ open, title, subtitle, onClose, children, footer, width = 560 }: OverlayProps) {
-  useEscape(open, onClose);
-  useBodyLock(open);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useOverlay(open, onClose);
+  useTouchPanel(panelRef, open);
   if (!open) return null;
   return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" style={{ maxWidth: width }}>
+      <div ref={panelRef} className="modal" role="dialog" aria-modal="true" style={{ maxWidth: width }}>
         <div className="overlay-head">
           <div>
             <h2 className="overlay-title">{title}</h2>
@@ -194,12 +172,13 @@ export function Modal({ open, title, subtitle, onClose, children, footer, width 
 }
 
 export function Drawer({ open, title, subtitle, onClose, children, footer, width = 640 }: OverlayProps) {
-  useEscape(open, onClose);
-  useBodyLock(open);
+  const panelRef = useRef<HTMLElement>(null);
+  useOverlay(open, onClose);
+  useTouchPanel(panelRef, open);
   if (!open) return null;
   return createPortal(
     <div className="overlay overlay-drawer" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="drawer" role="dialog" aria-modal="true" style={{ maxWidth: width }}>
+      <aside ref={panelRef} className="drawer" role="dialog" aria-modal="true" style={{ maxWidth: width }}>
         <div className="overlay-head">
           <div style={{ minWidth: 0 }}>
             <h2 className="overlay-title">{title}</h2>

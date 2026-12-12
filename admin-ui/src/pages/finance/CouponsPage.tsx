@@ -75,7 +75,7 @@ export default function CouponsPage() {
           <span className="cell-main ellipsis" style={{ maxWidth: 240 }}>{c.name}</span>
           <span className="row" style={{ gap: 4 }}>
             <code className="code-chip">{c.code}</code>
-            <button className="icon-btn" style={{ width: 22, height: 22 }} aria-label={`复制券码 ${c.code}`} onClick={async () => ((await copyText(c.code)) ? fb.success('券码已复制') : fb.error('复制失败'))}><Copy size={12} /></button>
+            <button className="icon-btn icon-btn-xs" aria-label={`复制券码 ${c.code}`} onClick={async () => ((await copyText(c.code)) ? fb.success('券码已复制') : fb.error('复制失败'))}><Copy size={12} /></button>
           </span>
         </div>
       ),

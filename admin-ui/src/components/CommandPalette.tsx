@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CornerDownLeft, Hash, Search, UserRound } from 'lucide-react';
 import { buildNav, legacyUrl } from '../nav';
 import { classNames } from '../lib/format';
+import { useOverlay } from '../lib/overlay';
 
 interface Command {
   key: string;
@@ -20,6 +21,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  useOverlay(open, onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -92,9 +94,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     } else if (e.key === 'Enter') {
       e.preventDefault();
       exec(commands[active]);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
     }
   };
 

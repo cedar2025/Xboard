@@ -342,6 +342,58 @@ test('手机上能打开菜单和用户详情 @mobile', async ({ page, isMobile 
   await expect(page.getByRole('tab', { name: '编辑资料' })).toBeVisible();
 });
 
+test('手机上返回键先关浮层，不离开当前页面 @mobile', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '仅手机');
+  const errors = collectErrors(page);
+  await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/orders');
+  await page.goto('/assets/admin-next/#/users');
+  // 详情抽屉
+  await page.getByText('alice@example.com', { exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/users$/);
+  // 抽屉上再叠确认框：返回只关最上面的一层
+  await page.getByText('alice@example.com', { exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '删除用户' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(2);
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  // 用关闭按钮关掉后，历史里不留空记录：再按一次返回就回到上一页
+  await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(100);
+  // 侧边菜单
+  await page.getByRole('button', { name: '打开菜单' }).click();
+  await expect(page.locator('.sidebar.is-open')).toHaveCount(1);
+  await page.goBack();
+  await expect(page.locator('.sidebar.is-open')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/users$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/orders$/);
+  expect(errors).toEqual([]);
+});
+
+test('手机上输入框字号不小于 16px（iOS 不会自动放大），弹窗不自动弹出键盘 @mobile', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '仅手机');
+  await mockApi(page);
+  await login(page);
+  for (const path of ['/users', '/orders', '/settings/site', '/tickets']) {
+    await page.goto('/assets/admin-next/#' + path);
+    await expect(page.locator('.input').first()).toBeVisible();
+    const sizes = await page.locator('input:visible, textarea:visible, select:visible').evaluateAll((els) =>
+      els.filter((e) => !['checkbox', 'radio', 'color', 'file'].includes((e as HTMLInputElement).type)).map((e) => parseFloat(getComputedStyle(e).fontSize)),
+    );
+    expect(Math.min(...sizes), path).toBeGreaterThanOrEqual(16);
+  }
+  await page.goto('/assets/admin-next/#/users');
+  await page.getByRole('button', { name: '创建用户' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('INPUT');
+});
+
 test('界面风格可切换并记住；快速跳转能按邮箱搜用户', async ({ page }) => {
   const errors = collectErrors(page);
   await mockApi(page);
@@ -487,7 +539,7 @@ test('节点表单：新建 Reality 节点、编辑时保留原有协议配置',
   expect(errors).toEqual([]);
 });
 
-test('工单：默认看待回复、回车发送回复、关闭工单 @mobile', async ({ page }) => {
+test('工单：默认看待回复、回车发送回复（手机上回车换行、点按钮发送）、关闭工单 @mobile', async ({ page, isMobile }) => {
   const errors = collectErrors(page);
   const captured = await mockApi(page);
   await login(page);
@@ -498,7 +550,16 @@ test('工单：默认看待回复、回车发送回复、关闭工单 @mobile', 
   await expect(page.getByText('请问用的是哪个客户端？')).toBeVisible();
   const box = page.getByRole('textbox', { name: '回复内容' });
   await box.fill('请换成 443 端口再试');
-  await box.press('Enter');
+  if (isMobile) {
+    // 手机键盘没有 Shift，回车只换行，不能误发
+    await box.press('Enter');
+    await expect(box).toHaveValue('请换成 443 端口再试\n');
+    expect(captured.find((c) => c.path === '/ticket/reply')).toBeUndefined();
+    await box.fill('请换成 443 端口再试');
+    await page.getByRole('button', { name: '发送' }).click();
+  } else {
+    await box.press('Enter');
+  }
   await expect.poll(() => captured.find((c) => c.path === '/ticket/reply')?.body).toEqual({ id: 31, message: '请换成 443 端口再试' });
   await page.getByRole('button', { name: '关闭工单' }).click();
   await page.locator('.modal').getByRole('button', { name: '关闭工单' }).click();

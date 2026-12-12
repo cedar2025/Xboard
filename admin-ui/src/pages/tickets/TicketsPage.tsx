@@ -9,6 +9,7 @@ import { TICKET_LEVEL, type Filter, type Ticket } from '../../lib/types';
 import { Avatar, Badge, Button, Card, Empty, Input, KV, PageHeader, Segmented, Spinner, Textarea } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { Pagination } from '../../components/DataTable';
+import { isTouchDevice } from '../../lib/overlay';
 
 type View = 'waiting' | 'open' | 'closed' | 'all';
 
@@ -62,8 +63,10 @@ function Conversation({ id, onBack, onChanged }: { id: number; onBack: () => voi
     }
   };
 
+  const touch = useMemo(() => isTouchDevice(), []);
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    // 回车发送，Shift+回车换行；输入法选词时的回车不算
+    // 回车发送，Shift+回车换行；输入法选词时的回车不算。手机键盘没有 Shift，回车只换行，点按钮发送
+    if (touch) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       send();
@@ -142,7 +145,7 @@ function Conversation({ id, onBack, onChanged }: { id: number; onBack: () => voi
       <div className="ticket-composer">
         {ticket.status === 1 && <div className="muted small" style={{ marginBottom: 6 }}>工单已关闭，仍可继续回复，新消息会追加到这个工单。</div>}
         <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
-          <Textarea aria-label="回复内容" className="grow" rows={2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder="输入回复内容，回车发送，Shift + 回车换行" disabled={sending} />
+          <Textarea aria-label="回复内容" className="grow" rows={2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder={touch ? '输入回复内容' : '输入回复内容，回车发送，Shift + 回车换行'} disabled={sending} />
           <Button variant="primary" icon={<Send size={15} />} loading={sending} disabled={!text.trim()} onClick={send}>发送</Button>
         </div>
       </div>
@@ -188,7 +191,10 @@ export default function TicketsPage() {
 
   return (
     <>
-      <PageHeader title="工单管理" description="回复用户的工单。待回复的工单排在最前，用户有新消息时会自动刷新。" />
+      {/* 手机上打开对话时收起页头，把空间留给对话 */}
+      <div className={id ? 'ticket-page-head has-thread' : 'ticket-page-head'}>
+        <PageHeader title="工单管理" description="回复用户的工单。待回复的工单排在最前，用户有新消息时会自动刷新。" />
+      </div>
       <div className={`ticket-layout${id ? ' has-thread' : ''}`}>
         <Card padded={false} className="ticket-list-card">
           <div className="ticket-list-tools">
