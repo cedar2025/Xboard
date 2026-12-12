@@ -376,6 +376,37 @@ test('手机上返回键先关浮层，不离开当前页面 @mobile', async ({ 
   expect(errors).toEqual([]);
 });
 
+test('手机上：列表可全选、可排序，「更多操作」是底部动作面板，返回键能关 @mobile', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '仅手机');
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/users');
+  await expect(page.getByText('alice@example.com', { exact: true })).toBeVisible();
+  // 排序：卡片视图没有表头，用下拉框
+  await page.getByRole('combobox', { name: '排序' }).selectOption('expired_at:asc');
+  await expect.poll(() => captured.filter((c) => c.path === '/user/fetch').at(-1)?.body.sort).toEqual([{ id: 'expired_at', desc: false }]);
+  // 全选本页后批量操作作用于已选
+  await page.getByText('全选本页').click();
+  await expect(page.getByText('已选 2 项')).toBeVisible();
+  await page.getByRole('button', { name: '批量操作' }).click();
+  await expect(page.locator('.action-sheet')).toBeVisible();
+  await expect(page.locator('.action-sheet').getByRole('menuitem').first()).toContainText('已选 2 个');
+  await page.locator('.action-sheet').getByRole('button', { name: '取消' }).click();
+  await expect(page.locator('.action-sheet')).toHaveCount(0);
+  // 行内「…」：底部动作面板，返回键关闭且不离开页面
+  await page.getByRole('button', { name: '更多操作' }).first().click();
+  await expect(page.locator('.action-sheet')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.action-sheet')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/users/);
+  // 动作面板里的操作照常执行
+  await page.getByRole('button', { name: '更多操作' }).first().click();
+  await page.locator('.action-sheet').getByRole('menuitem', { name: '查看详情' }).click();
+  await expect(page.getByRole('tab', { name: '编辑资料' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('手机上输入框字号不小于 16px（iOS 不会自动放大），弹窗不自动弹出键盘 @mobile', async ({ page, isMobile }) => {
   test.skip(!isMobile, '仅手机');
   await mockApi(page);

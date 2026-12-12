@@ -66,8 +66,46 @@ export function DataTable<T>(props: Props<T>) {
     else onSortChange(null);
   };
 
+  // 手机卡片视图没有表头：用一条工具栏提供「全选本页」和排序
+  const sortable = onSortChange ? columns.filter((c) => c.sortKey) : [];
+  const showMobileBar = rows.length > 0 && ((selectable && onSelectedChange) || sortable.length > 0);
+  const sortValue = sort ? `${sort.id}:${sort.desc ? 'desc' : 'asc'}` : '';
+
   return (
-    <div className={classNames('table-wrap', loading && 'is-loading')}>
+    <div className={classNames('table-wrap', loading && 'is-loading', selectable && 'is-selectable')}>
+      {showMobileBar && (
+        <div className="table-mobile-bar">
+          {selectable && onSelectedChange && (
+            <label className="table-mobile-check">
+              <Checkbox label="全选本页" checked={allChecked} indeterminate={selectedCount > 0 && !allChecked} onChange={toggleAll} />
+              <span>{selectedCount ? `已选 ${selectedCount} 项` : '全选本页'}</span>
+            </label>
+          )}
+          <span className="toolbar-spacer" />
+          {sortable.length > 0 && (
+            <Select
+              className="table-mobile-sort"
+              aria-label="排序"
+              value={sortValue}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) return onSortChange!(null);
+                const i = v.lastIndexOf(':');
+                onSortChange!({ id: v.slice(0, i), desc: v.slice(i + 1) === 'desc' });
+              }}
+            >
+              <option value="">默认排序</option>
+              {sortable.flatMap((c) => {
+                const name = typeof c.title === 'string' ? c.title : c.sortKey!;
+                return [
+                  <option key={`${c.sortKey}:desc`} value={`${c.sortKey}:desc`}>{name} ↓ 从高到低</option>,
+                  <option key={`${c.sortKey}:asc`} value={`${c.sortKey}:asc`}>{name} ↑ 从低到高</option>,
+                ];
+              })}
+            </Select>
+          )}
+        </div>
+      )}
       <table className="table">
         <thead>
           <tr>

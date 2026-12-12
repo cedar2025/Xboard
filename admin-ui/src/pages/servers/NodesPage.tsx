@@ -300,7 +300,8 @@ export default function NodesPage() {
               <option value="">全部权限组</option>
               {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </Select>
-            <Segmented size="sm" value={status} onChange={setStatus} options={[{ value: 'all', label: '全部' }, { value: '2', label: '正常' }, { value: '1', label: '未上报' }, { value: '0', label: '离线' }]} />
+            {/* 手机上和顶部的状态卡片重复，只留卡片 */}
+            <span className="hide-mobile"><Segmented size="sm" value={status} onChange={setStatus} options={[{ value: 'all', label: '全部' }, { value: '2', label: '正常' }, { value: '1', label: '未上报' }, { value: '0', label: '离线' }]} /></span>
             {filtered && <Button variant="ghost" size="sm" icon={<X size={14} />} onClick={() => { setQ(''); setType(''); setGroup(''); setStatus('all'); }}>清除筛选</Button>}
             <span className="toolbar-spacer" />
             <span className="muted small">{filtered ? `${rows.length} / ${nodes.length}` : `共 ${nodes.length}`} 个</span>

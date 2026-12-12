@@ -85,6 +85,21 @@ export function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-foot">
+          {/* 手机上顶栏只留菜单和搜索，界面风格、用户前台放到这里 */}
+          <div className="sidebar-mobile-extra">
+            <div className="sidebar-theme" role="radiogroup" aria-label="界面风格">
+              {THEMES.map((t) => (
+                <button key={t.value} type="button" role="radio" aria-checked={theme === t.value} className={classNames('sidebar-theme-item', theme === t.value && 'is-active')} onClick={() => setTheme(t.value)}>
+                  <span className={`theme-swatch theme-swatch-${t.value}`} />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <a className="sidebar-legacy" href="/" target="_blank" rel="noreferrer">
+              <ExternalLink size={14} />
+              <span>打开用户前台</span>
+            </a>
+          </div>
           <a className="sidebar-legacy" href={legacyUrl('/')}>
             <ArrowLeftRight size={14} />
             <span>切换到旧版后台</span>
@@ -121,12 +136,12 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="hide-mobile">搜索用户、订单号或页面</span>
             <kbd className="hide-mobile">{shortcut}</kbd>
           </button>
-          <a className="icon-btn" href="/" target="_blank" rel="noreferrer" title="打开用户前台" aria-label="打开用户前台">
+          <a className="icon-btn hide-tablet" href="/" target="_blank" rel="noreferrer" title="打开用户前台" aria-label="打开用户前台">
             <ExternalLink size={17} />
           </a>
           <Menu
             label="切换界面风格"
-            triggerClassName="icon-btn"
+            triggerClassName="icon-btn hide-tablet"
             trigger={<Palette size={17} />}
             items={THEMES.map((t) => ({
               label: (

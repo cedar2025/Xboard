@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, typ
 import { createPortal } from 'react-dom';
 import { Inbox, Loader2, MoreHorizontal } from 'lucide-react';
 import { classNames } from '../lib/format';
+import { useOverlay } from '../lib/overlay';
 
 // ---------- Button ----------
 
@@ -251,12 +252,15 @@ export interface MenuItem {
 
 export function Menu({ items, trigger, align = 'end', label = '更多操作', triggerClassName }: { items: MenuItem[]; trigger?: ReactNode; align?: 'start' | 'end'; label?: string; triggerClassName?: string }) {
   const [open, setOpen] = useState(false);
+  // 手机上改成从底部弹出的动作面板：按钮大、不会被滚动关掉、返回键可关闭
+  const [sheet, setSheet] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  useOverlay(open && sheet, () => setOpen(false));
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || sheet) return;
     const close = (e: MouseEvent) => {
       if (menuRef.current?.contains(e.target as Node) || btnRef.current?.contains(e.target as Node)) return;
       setOpen(false);
@@ -273,10 +277,10 @@ export function Menu({ items, trigger, align = 'end', label = '更多操作', tr
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onScroll);
     };
-  }, [open]);
+  }, [open, sheet]);
 
   useEffect(() => {
-    if (!open || !btnRef.current || !menuRef.current) return;
+    if (!open || sheet || !btnRef.current || !menuRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
     const m = menuRef.current.getBoundingClientRect();
     let left = align === 'end' ? r.right - m.width : r.left;
@@ -284,9 +288,31 @@ export function Menu({ items, trigger, align = 'end', label = '更多操作', tr
     let top = r.bottom + 4;
     if (top + m.height > window.innerHeight - 8) top = Math.max(8, r.top - m.height - 4);
     setPos({ top, left });
-  }, [open, align]);
+  }, [open, sheet, align]);
 
   const visible = items.filter((i) => !i.hidden);
+  // 去掉开头、结尾和连续的分隔线（隐藏项可能留下多余的分隔线）
+  const cleaned = visible.filter((it, i) => !it.divider || (i > 0 && i < visible.length - 1 && !visible[i - 1].divider));
+  const list = cleaned.map((it, i) =>
+    it.divider ? (
+      <div key={i} className="menu-divider" />
+    ) : (
+      <button
+        key={i}
+        type="button"
+        role="menuitem"
+        className={classNames('menu-item', it.danger && 'is-danger')}
+        disabled={it.disabled}
+        onClick={() => {
+          setOpen(false);
+          it.onClick?.();
+        }}
+      >
+        {it.icon}
+        <span>{it.label}</span>
+      </button>
+    ),
+  );
   return (
     <>
       <button
@@ -299,12 +325,14 @@ export function Menu({ items, trigger, align = 'end', label = '更多操作', tr
         onClick={(e) => {
           e.stopPropagation();
           setPos(null);
+          setSheet(typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches);
           setOpen((v) => !v);
         }}
       >
         {trigger ?? <MoreHorizontal size={18} />}
       </button>
       {open &&
+        !sheet &&
         createPortal(
           <div
             ref={menuRef}
@@ -313,26 +341,18 @@ export function Menu({ items, trigger, align = 'end', label = '更多操作', tr
             style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
             onClick={(e) => e.stopPropagation()}
           >
-            {visible.map((it, i) =>
-              it.divider ? (
-                <div key={i} className="menu-divider" />
-              ) : (
-                <button
-                  key={i}
-                  type="button"
-                  role="menuitem"
-                  className={classNames('menu-item', it.danger && 'is-danger')}
-                  disabled={it.disabled}
-                  onClick={() => {
-                    setOpen(false);
-                    it.onClick?.();
-                  }}
-                >
-                  {it.icon}
-                  <span>{it.label}</span>
-                </button>
-              ),
-            )}
+            {list}
+          </div>,
+          document.body,
+        )}
+      {open &&
+        sheet &&
+        createPortal(
+          <div className="overlay overlay-sheet" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)} onClick={(e) => e.stopPropagation()}>
+            <div ref={menuRef} className="action-sheet" role="menu" aria-label={label}>
+              <div className="action-sheet-list">{list}</div>
+              <button type="button" className="action-sheet-cancel" onClick={() => setOpen(false)}>取消</button>
+            </div>
           </div>,
           document.body,
         )}
