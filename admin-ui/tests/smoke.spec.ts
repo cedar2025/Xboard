@@ -407,6 +407,49 @@ test('手机上：列表可全选、可排序，「更多操作」是底部动�
   expect(errors).toEqual([]);
 });
 
+test('手机底部导航：常用页面直达、待回复工单数、「更多」打开菜单，返回列表时恢复滚动位置 @mobile', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '仅手机');
+  const errors = collectErrors(page);
+  await mockApi(page);
+  await login(page);
+  const tabbar = page.getByRole('navigation', { name: '常用页面' });
+  await expect(tabbar).toBeVisible();
+  await expect(tabbar.locator('.tabbar-badge')).toHaveText('2');
+  await tabbar.getByRole('link', { name: '用户' }).click();
+  await expect(page).toHaveURL(/#\/users$/);
+  await expect(page.getByText('alice@example.com', { exact: true })).toBeVisible();
+  // 滚到下面，去别的页面再返回，回到原来的位置
+  await page.setViewportSize({ width: 412, height: 420 });
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.waitForTimeout(100);
+  await tabbar.getByRole('link', { name: '订单' }).click();
+  await expect(page).toHaveURL(/#\/orders$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/users$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
+  await tabbar.getByRole('button', { name: '更多页面' }).click();
+  await expect(page.locator('.sidebar.is-open')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('调整顺序：按住把手拖动排序', async ({ page }) => {
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/notices');
+  await page.getByRole('button', { name: '调整顺序' }).click();
+  const grip = page.locator('.sort-grip').first();
+  const box = (await grip.boundingBox())!;
+  const rowH = (await page.locator('.sort-list li').first().boundingBox())!.height;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + rowH * 0.5, { steps: 4 });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + rowH * 1.1, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: '保存排序' }).click();
+  await expect.poll(() => captured.find((c) => c.path === '/notice/sort')?.body).toEqual({ ids: [42, 41] });
+});
+
 test('手机上输入框字号不小于 16px（iOS 不会自动放大），弹窗不自动弹出键盘 @mobile', async ({ page, isMobile }) => {
   test.skip(!isMobile, '仅手机');
   await mockApi(page);

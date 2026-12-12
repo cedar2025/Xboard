@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { NavLink, useLocation, useNavigationType } from 'react-router-dom';
 import { ArrowLeftRight, Check, ChevronRight, ExternalLink, LogOut, Menu as MenuIcon, Palette, Search, X } from 'lucide-react';
 import { buildNav, legacyUrl } from '../nav';
 import { getSettings } from '../lib/api';
@@ -9,6 +9,7 @@ import { classNames } from '../lib/format';
 import { Avatar, Menu } from './ui';
 import { CommandPalette } from './CommandPalette';
 import { useOverlay } from '../lib/overlay';
+import { MobileTabBar } from './MobileTabBar';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -24,6 +25,33 @@ export function Layout({ children }: { children: ReactNode }) {
   useEffect(() => setMobileOpen(false), [location.pathname]);
   // 手机上的侧边菜单也是浮层：返回键关闭菜单而不是离开页面
   useOverlay(mobileOpen, () => setMobileOpen(false));
+  useScrollRestore();
+
+  // 侧边菜单向左滑动关闭
+  const swipe = useRef<{ x: number; y: number; dx: number } | null>(null);
+  const [swipeDx, setSwipeDx] = useState(0);
+  const onSwipeStart = (e: TouchEvent) => {
+    if (!mobileOpen) return;
+    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0 };
+  };
+  const onSwipeMove = (e: TouchEvent) => {
+    const s = swipe.current;
+    if (!s) return;
+    const dx = e.touches[0].clientX - s.x;
+    const dy = e.touches[0].clientY - s.y;
+    // 主要是上下滑（滚动菜单）就不当成关闭手势
+    if (s.dx === 0 && Math.abs(dy) > Math.abs(dx)) {
+      swipe.current = null;
+      return;
+    }
+    s.dx = Math.min(0, dx);
+    setSwipeDx(s.dx);
+  };
+  const onSwipeEnd = () => {
+    if (swipe.current && swipe.current.dx < -70) setMobileOpen(false);
+    swipe.current = null;
+    setSwipeDx(0);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,7 +80,15 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
-      <aside className={classNames('sidebar', mobileOpen && 'is-open')} aria-label="主导航">
+      <aside
+        className={classNames('sidebar', mobileOpen && 'is-open', swipeDx < 0 && 'is-swiping')}
+        aria-label="主导航"
+        style={swipeDx < 0 ? { transform: `translateX(${swipeDx}px)` } : undefined}
+        onTouchStart={onSwipeStart}
+        onTouchMove={onSwipeMove}
+        onTouchEnd={onSwipeEnd}
+        onTouchCancel={onSwipeEnd}
+      >
         <div className="sidebar-brand">
           {settings.logo ? <img src={settings.logo} alt="" className="brand-logo" /> : <div className="brand-mark">{settings.title.slice(0, 1)}</div>}
           <div className="brand-text">
@@ -160,7 +196,47 @@ export function Layout({ children }: { children: ReactNode }) {
         </header>
         <main className="content" key={location.pathname}>{children}</main>
       </div>
+      <MobileTabBar onMore={() => setMobileOpen(true)} moreActive={mobileOpen} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
+}
+
+/**
+ * 返回列表时回到原来的滚动位置：按历史记录保存滚动位置，返回（POP）时恢复。
+ * 列表数据是异步加载的，页面高度够了再滚过去（最多等 2 秒）；新打开的页面从顶部开始。
+ */
+function useScrollRestore() {
+  const location = useLocation();
+  const navType = useNavigationType();
+  const positions = useRef(new Map<string, number>());
+  const key = location.key;
+
+  useEffect(() => {
+    const save = () => {
+      // 有浮层时 body 被固定住，window.scrollY 是 0，不记
+      if (document.body.style.position !== 'fixed') positions.current.set(key, window.scrollY);
+    };
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, [key]);
+
+  useEffect(() => {
+    if (typeof window.history.scrollRestoration === 'string') window.history.scrollRestoration = 'manual';
+    const target = navType === 'POP' ? positions.current.get(key) ?? 0 : 0;
+    if (target <= 0) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    let tries = 0;
+    const t = window.setInterval(() => {
+      tries += 1;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max >= target || tries > 20) {
+        window.scrollTo(0, Math.min(target, max));
+        window.clearInterval(t);
+      }
+    }, 100);
+    return () => window.clearInterval(t);
+  }, [key, navType]);
 }

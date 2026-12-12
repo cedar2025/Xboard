@@ -1270,6 +1270,35 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   .toast { width: 100%; max-width: 420px; animation: sheet-up 0.22s var(--ease); }
 }
 
+/* ---------- 手机：底部导航、拖动排序、触摸图表 ---------- */
+.tabbar { display: none; }
+.chart { touch-action: pan-y; }
+.sort-grip { display: inline-grid; place-items: center; width: 28px; height: 36px; margin-left: -8px; color: var(--text-3); cursor: grab; touch-action: none; flex: none; border-radius: var(--radius-xs); }
+.sort-grip:active { cursor: grabbing; color: var(--text); background: var(--surface-hover); }
+.sort-list li.is-dragging { position: relative; z-index: 2; background: var(--surface); box-shadow: var(--shadow-md); border-radius: var(--radius-sm); }
+.sidebar.is-swiping { transition: none; }
+
+@media (max-width: 900px) {
+  :root { --tabbar-h: 58px; }
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left)); background: var(--topbar-bg); backdrop-filter: saturate(180%) blur(12px); border-top: 1px solid var(--topbar-border); }
+  .tabbar-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: none; background: none; font: inherit; font-size: 11px; color: var(--text-3); text-decoration: none; cursor: pointer; transition: color 0.12s; }
+  .tabbar-item:active { background: var(--surface-hover); }
+  .tabbar-item.is-active { color: var(--accent-text); font-weight: 600; }
+  .tabbar-item:hover { text-decoration: none; }
+  .tabbar-icon { position: relative; display: grid; place-items: center; }
+  .tabbar-badge { position: absolute; top: -5px; left: 13px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10.5px; font-weight: 650; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+  /* 给底部导航让出位置 */
+  .content { padding-bottom: calc(18px + var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  .save-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: 10px; }
+  .ticket-layout.has-thread .ticket-thread { height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top) - 36px - var(--tabbar-h) - env(safe-area-inset-bottom)); }
+}
+@media (max-width: 640px) {
+  .toast-stack { bottom: calc(12px + var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  /* 拖动把手够用了，手机上只留上移/下移两个按钮 */
+  .sort-list li .btn[aria-label='移到最前'], .sort-list li .btn[aria-label='移到最后'] { display: none; }
+  .sort-list li { padding: 6px 12px; gap: 8px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

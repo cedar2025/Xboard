@@ -91,7 +91,8 @@ export function LineChart({ labels, series, height = 280, format = (v) => String
   const maxLabels = Math.max(2, Math.floor(iw / 72));
   const labelStep = Math.max(1, Math.ceil(n / maxLabels));
 
-  const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
+  // 鼠标悬停、手指按住左右滑动都能看每个点的数值（touch-action: pan-y 保留上下滚动）
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (n === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - rect.left;
@@ -101,7 +102,7 @@ export function LineChart({ labels, series, height = 280, format = (v) => String
 
   return (
     <div ref={wrapRef} className="chart-wrap">
-      <svg width={W} height={H} className="chart" onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label="趋势图">
+      <svg width={W} height={H} className="chart" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)} role="img" aria-label="趋势图">
         <defs>
           {series.map((s, si) => (
             <linearGradient key={si} id={`${gid}-g${si}`} x1="0" y1="0" x2="0" y2="1">
