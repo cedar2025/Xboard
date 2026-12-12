@@ -150,9 +150,11 @@ body.sl-ios-body > div[style*="text-align:center"] {
 .ios-btn:active { transform: scale(0.965); }
 .ios-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 .ios-btn-primary { background: var(--ios-accent); color: #fff; box-shadow: 0 6px 18px var(--ios-accent-glow); }
-.ios-btn-primary:hover:not(:disabled) { opacity: 0.92; }
+.ios-btn-primary:active:not(:disabled) { opacity: 0.85; }
+@media (hover: hover) { .ios-btn-primary:hover:not(:disabled) { opacity: 0.92; } }
 .ios-btn-tinted { background: var(--ios-accent-soft); color: var(--ios-accent); }
-.ios-btn-tinted:hover:not(:disabled) { opacity: 0.88; }
+.ios-btn-tinted:active:not(:disabled) { opacity: 0.8; }
+@media (hover: hover) { .ios-btn-tinted:hover:not(:disabled) { opacity: 0.88; } }
 .ios-btn-gray { background: var(--ios-fill); color: var(--ios-text); }
 .ios-btn-danger { background: var(--ios-red-soft); color: var(--ios-red); }
 .ios-btn-sm { padding: 6px 13px; font-size: 12.5px; }
@@ -201,7 +203,10 @@ body.sl-ios-body > div[style*="text-align:center"] {
   transition: background-color 0.15s ease;
 }
 .ios-row-clickable { cursor: pointer; }
-.ios-row-clickable:hover { background: var(--ios-fill-2); }
+.ios-row-clickable:active { background: var(--ios-fill); }
+@media (hover: hover) {
+  .ios-row-clickable:hover { background: var(--ios-fill-2); }
+}
 .ios-row + .ios-row::before {
   content: "";
   position: absolute;
@@ -634,6 +639,7 @@ body.sl-sheet-open .woot--bubble-holder {
   display: none !important;
 }
 .ios-sheet-backdrop {
+  overscroll-behavior: contain;
   position: fixed;
   top: 0;
   left: 0;
@@ -653,6 +659,7 @@ body.sl-sheet-open .woot--bubble-holder {
   width: 100%;
   max-width: 480px;
   max-height: 88vh;
+  max-height: 88dvh;
   background: var(--ios-bg);
   color: var(--ios-text);
   border-radius: 24px;
@@ -678,6 +685,8 @@ body.sl-sheet-open .woot--bubble-holder {
 .ios-sheet-body {
   padding: 18px 20px 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   flex: 1;
   min-height: 0;
 }
@@ -1039,3 +1048,83 @@ body.sl-sheet-open .woot--bubble-holder {
   .sl-client-card { gap: 10px; padding: 14px 12px; }
   .sl-client-icon { width: 36px; height: 36px; border-radius: 10px; font-size: 16px; }
 }
+
+/* ---------- 触屏设备：输入框不触发 Safari 自动放大、按压反馈、扩大触控热区 ---------- */
+.sl-period-pill:active, .sl-notice-item:active { background: var(--ios-fill); }
+.ios-card.ios-row-clickable:active { transform: scale(0.985); }
+.ios-card.ios-row-clickable { transition: transform 0.15s ease, background-color 0.15s ease; }
+@media (hover: none) and (pointer: coarse) {
+  /* iOS Safari 对小于 16px 的输入框聚焦时会放大页面且不缩回 */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea,
+  .ios-input, .ios-field-box { font-size: 16px !important; }
+  /* 表单行里的输入框：可点高度扩到 44px，行高不变 */
+  .ios-row .ios-input { padding-top: 11px; padding-bottom: 11px; margin-top: -11px; margin-bottom: -11px; }
+  /* 小按钮、分段控件、强调色圆点：视觉尺寸不变，点按热区扩大 */
+  .ios-btn-sm { min-height: 34px; }
+  .ios-btn-sm, .ios-seg button, [data-pick-accent], #sl-auth-theme, .sl-notice-link { position: relative; }
+  .ios-btn-sm::after, .ios-seg button::after, #sl-auth-theme::after, .sl-notice-link::after {
+    content: ""; position: absolute; top: -5px; bottom: -5px; left: -3px; right: -3px;
+  }
+  .ios-seg button { min-height: 34px; }
+  .sl-accent-dots { gap: 14px !important; }
+  [data-pick-accent] { width: 28px !important; height: 28px !important; }
+  [data-pick-accent]::after { content: ""; position: absolute; top: -8px; bottom: -8px; left: -7px; right: -7px; }
+  .sl-pwd-eye { width: 44px; height: 44px; margin-right: -10px; }
+}
+
+/* ---------- 手机端导航与布局（第二档）：二级页吸顶导航栏、顶栏头像、紧凑套餐卡片、最小字号 ---------- */
+.sl-mobile-avatar {
+  width: 34px; height: 34px; border-radius: 50%; border: 0; flex: none; position: relative;
+  background: linear-gradient(135deg, var(--ios-accent), var(--ios-purple)); color: #fff;
+  font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer;
+}
+.sl-mobile-avatar.is-empty { background: var(--ios-fill); }
+.sl-mobile-avatar::after { content: ""; position: absolute; inset: -5px; }
+@media (max-width: 767px) {
+  .sl-mobile-header { padding-top: max(18px, env(safe-area-inset-top, 0px)); }
+  .sl-mobile-header.is-sub {
+    position: sticky; top: 0; z-index: 40;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+    min-height: 52px; margin-bottom: 4px;
+    padding: max(4px, env(safe-area-inset-top, 0px)) 8px 4px;
+    background: var(--ios-glass);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 0.5px solid var(--ios-line);
+  }
+  .sl-mobile-header.is-sub .sl-mobile-title { font-size: 17px; font-weight: 600; letter-spacing: 0; text-align: center; white-space: nowrap; }
+  .sl-navbar-back {
+    justify-self: start; display: inline-flex; align-items: center; gap: 1px;
+    min-height: 44px; padding: 0 8px 0 2px; border: 0; background: transparent;
+    color: var(--ios-accent); font: inherit; font-size: 16px; cursor: pointer; border-radius: 10px;
+    -webkit-tap-highlight-color: transparent; max-width: 100%;
+  }
+  .sl-navbar-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sl-navbar-back svg { width: 24px; height: 24px; flex: none; }
+  .sl-navbar-back:active { opacity: 0.5; }
+  /* 二级页内容区自带的「返回」按钮由顶栏代替 */
+  .sl-content [data-action="go-back"] { display: none; }
+
+  /* 套餐卡片：说明两行截断，规格改成一行小标签，价格略小，一屏能看到 2 个套餐 */
+  .sl-plan-card { padding: 16px 16px 14px; }
+  .sl-plan-price { margin-top: 6px !important; font-size: 24px !important; }
+  .sl-plan-desc { flex: none !important; margin-top: 4px !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sl-plan-specs { display: flex !important; flex-wrap: wrap; gap: 6px !important; border-top: 0 !important; margin: 10px 0 12px !important; padding-top: 0 !important; }
+  .sl-plan-specs > div { display: inline-flex !important; padding: 3px 9px; border-radius: 8px; background: var(--ios-fill-2); font-size: 12px; }
+  .sl-plan-specs > div > .sl-muted { display: none; }
+  .sl-plan-specs strong { font-weight: 600; }
+  /* 分类筛选吸顶 */
+  .sl-plan-toolbar { position: sticky; top: 0; z-index: 30; margin: 0 -16px; padding: 8px 16px; background: var(--ios-bg); }
+  .sl-plan-toolbar > div:first-child { display: none; }
+  .sl-plan-toolbar .ios-seg { display: flex; width: 100%; }
+  .sl-plan-toolbar .ios-seg button { flex: 1; }
+
+  /* 最小字号：底栏 11px，图表刻度 11px */
+  .liquid-tab { font-size: 11px; }
+  .sl-bar-x, .sl-bar-peak, .sl-client-rec { font-size: 11px; }
+}
+
+/* ---------- 切换页面时内容区轻量淡入（第三档） ---------- */
+@keyframes slPageEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.sl-page-enter { animation: slPageEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .sl-page-enter { animation: none; } }

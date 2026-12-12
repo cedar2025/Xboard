@@ -59,6 +59,7 @@
   ];
 
   var state = {
+    scrollPos: {},
     route: 'dashboard',
     param: null,
     sub: null,
@@ -653,14 +654,124 @@
     }
     head.addEventListener('pointerup', end);
     head.addEventListener('pointercancel', end);
+
+    // 内容已经滚到顶时，在内容区往下拉也能关闭（往上滑仍然是正常滚动）
+    var body = backdrop.querySelector('.ios-sheet-body');
+    if (!body) return;
+    var tY = 0, tT = 0, pulling = false, tracking = false;
+    body.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || body.scrollTop > 0) { tracking = false; return; }
+      if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) { tracking = false; return; }
+      tracking = true; pulling = false; tY = e.touches[0].clientY; tT = Date.now(); dy = 0;
+    }, { passive: true });
+    body.addEventListener('touchmove', function (e) {
+      if (!tracking) return;
+      var d = e.touches[0].clientY - tY;
+      if (!pulling) {
+        if (d <= 4 || body.scrollTop > 0) { if (d < -4) tracking = false; return; }
+        pulling = true; startT = tT;
+        sheet.style.transition = 'none';
+      }
+      if (e.cancelable) e.preventDefault();
+      dy = Math.max(0, d);
+      sheet.style.transform = 'translateY(' + dy + 'px)';
+    }, { passive: false });
+    function tEnd() {
+      if (!tracking) return;
+      tracking = false;
+      if (!pulling) return;
+      pulling = false; dragging = true; pid = null;
+      end();
+    }
+    body.addEventListener('touchend', tEnd);
+    body.addEventListener('touchcancel', tEnd);
+  }
+
+  /* ---- 弹窗与返回键：打开弹窗时压一条历史记录，返回键 / 侧滑返回只关弹窗，不让背后页面跳走 ---- */
+  var sheetHist = { backPending: false, pendingNav: null, pushAfterBack: false };
+  function isSheetEntry() { return !!(window.history && history.state && history.state.slSheet); }
+  function pushSheetHistory() {
+    if (!window.history || !history.pushState) return;
+    if (sheetHist.backPending) { sheetHist.pushAfterBack = true; return; }
+    if (isSheetEntry()) return;
+    try { history.pushState({ slSheet: 1 }, '', location.href); } catch (e) {}
+  }
+  function popSheetHistory() {
+    if (!isSheetEntry() || sheetHist.backPending) return;
+    sheetHist.backPending = true;
+    history.back();
+  }
+  function onHistoryPop() {
+    if (sheetHist.backPending) {
+      // 关闭弹窗时自己发起的 back 完成了：补上期间被推迟的跳转 / 新弹窗的历史记录
+      sheetHist.backPending = false;
+      var nav = sheetHist.pendingNav;
+      sheetHist.pendingNav = null;
+      if (sheetHist.pushAfterBack) { sheetHist.pushAfterBack = false; if (state.sheetOpen) pushSheetHistory(); }
+      if (nav) navigateTo(nav);
+      return;
+    }
+    if (state.sheetOpen) { closeSheet(false, true); return; }
+    // 前进 / 后退（站内点击跳转也会触发 popstate，靠 appNavAt 区分）：紧接着的 hashchange 恢复该页上次的滚动位置
+    if (Date.now() - (state.appNavAt || 0) > 400) state.historyNavAt = Date.now();
+    // 落到一条已经没有弹窗的旧记录上（比如弹窗里点链接跳走后再返回）：当普通记录处理
+    if (isSheetEntry()) { try { history.replaceState(null, '', location.href); } catch (e) {} }
+  }
+
+  /* ---- 弹窗打开时锁住背后页面（iOS 上 body overflow:hidden 锁不住，用 position:fixed） ---- */
+  var lockedScrollY = null;
+  function lockPageScroll() {
+    if (lockedScrollY !== null) return;
+    lockedScrollY = window.pageYOffset || 0;
+    var bs = document.body.style;
+    bs.position = 'fixed'; bs.top = (-lockedScrollY) + 'px'; bs.left = '0'; bs.right = '0'; bs.width = '100%';
+  }
+  function unlockPageScroll() {
+    if (lockedScrollY === null) return;
+    var y = lockedScrollY;
+    lockedScrollY = null;
+    var bs = document.body.style;
+    bs.position = ''; bs.top = ''; bs.left = ''; bs.right = ''; bs.width = '';
+    if (window.scrollTo) window.scrollTo(0, y);
+  }
+
+  /* ---- 软键盘：弹窗跟随可视区域（visualViewport），输入框获得焦点时滚到可见位置 ---- */
+  var sheetVV = null;
+  function bindSheetViewport(backdrop) {
+    unbindSheetViewport();
+    var vv = window.visualViewport;
+    var fit = function () {
+      if (!vv) return;
+      backdrop.style.top = vv.offsetTop + 'px';
+      backdrop.style.bottom = 'auto';
+      backdrop.style.height = vv.height + 'px';
+    };
+    var onFocus = function (e) {
+      var t = e.target;
+      if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      setTimeout(function () {
+        if (!document.body.contains(t)) return;
+        try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { t.scrollIntoView(); }
+      }, 300);
+    };
+    backdrop.addEventListener('focusin', onFocus);
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
+    sheetVV = { vv: vv, fit: fit };
+  }
+  function unbindSheetViewport() {
+    if (!sheetVV) return;
+    if (sheetVV.vv) { sheetVV.vv.removeEventListener('resize', sheetVV.fit); sheetVV.vv.removeEventListener('scroll', sheetVV.fit); }
+    sheetVV = null;
   }
 
   function openSheet(title, bodyHtml, onMount, opts) {
     opts = opts || {};
     // 连续开弹窗（如订单 → 支付）时保留最初触发的元素，关闭后焦点回到它
-    if (!state.sheetOpen) sheetReturnFocus = document.activeElement;
-    closeSheet(true);
+    var firstOpen = !state.sheetOpen;
+    if (firstOpen) sheetReturnFocus = document.activeElement;
+    closeSheet('chain');
     state.sheetOpen = true;
+    if (firstOpen) { lockPageScroll(); pushSheetHistory(); }
     var backdrop = document.createElement('div');
     backdrop.id = 'sl-sheet-backdrop';
     backdrop.className = 'ios-sheet-backdrop';
@@ -675,6 +786,7 @@
       '</div>';
     document.body.classList.add('sl-sheet-open');
     document.body.appendChild(backdrop);
+    bindSheetViewport(backdrop);
     backdrop.addEventListener('click', function (e) {
       if (e.target === backdrop) closeSheet();
     });
@@ -687,13 +799,22 @@
     if (sheetEl && !sheetEl.contains(document.activeElement)) { try { sheetEl.focus({ preventScroll: true }); } catch (e) { sheetEl.focus(); } }
   }
 
-  function closeSheet(keepFocus) {
+  // keepFocus === true：路由切换时关闭，不恢复焦点、不动历史记录；'chain'：openSheet 连续开弹窗，连滚动锁也保留。
+  // fromHistory：由返回键触发，历史记录已经退回，不再 back。
+  function closeSheet(keepFocus, fromHistory) {
+    var chain = keepFocus === 'chain';
+    if (chain) keepFocus = true;
     if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
     window.removeEventListener('keydown', onSheetKeydown);
     document.body.classList.remove('sl-sheet-open');
+    var wasOpen = state.sheetOpen;
     state.sheetOpen = false;
+    unbindSheetViewport();
     var el = document.getElementById('sl-sheet-backdrop');
     if (el) el.remove();
+    // 连续开弹窗时 openSheet 会马上再锁一次，这里只在真正关闭时解锁
+    if (wasOpen && !chain) unlockPageScroll();
+    if (wasOpen && keepFocus !== true && fromHistory !== true) popSheetHistory();
     if (el && keepFocus !== true && sheetReturnFocus && document.body.contains(sheetReturnFocus)) {
       try { sheetReturnFocus.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -776,9 +897,17 @@
   }
 
   function navigate(route, param) {
-    var target = '#/' + route + (param ? '/' + encodeURIComponent(param) : '');
-    if (location.hash === target) onRouteChange();
-    else location.hash = target;
+    navigateTo('#/' + route + (param ? '/' + encodeURIComponent(param) : ''));
+  }
+
+  function navigateTo(target) {
+    // 刚关弹窗、历史记录还在退回中：等退回完成再跳，否则新页面会被这次 back 退掉
+    if (sheetHist.backPending) { sheetHist.pendingNav = target; return; }
+    if (location.hash === target) { onRouteChange(); return; }
+    // 弹窗开着直接跳页：替换掉弹窗那条记录，免得返回时多停一下
+    state.appNavAt = Date.now();
+    if (state.sheetOpen && isSheetEntry()) { location.replace(target); return; }
+    location.hash = target;
   }
 
   function isAuthRoute(r) {
@@ -1733,7 +1862,7 @@
   function ticketBubbleHtml(m) {
     return '<div class="ios-msg-bubble ' + (m.is_me ? 'ios-msg-me' : 'ios-msg-staff') + '">' +
       '<div>' + linkifyText(m.message) + '</div>' +
-      '<div style="font-size:10px;opacity:.7;margin-top:4px">' + fmtDate(m.created_at, true) + '</div>' +
+      '<div style="font-size:11px;opacity:.7;margin-top:4px">' + fmtDate(m.created_at, true) + '</div>' +
     '</div>';
   }
 
@@ -2351,7 +2480,7 @@
     });
     return (
       '<div class="sl-stack-col">' +
-        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
+        '<div class="sl-plan-toolbar" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
           '<div><h2 class="sl-view-title" style="margin:0;font-size:22px;font-weight:700">订阅商店</h2><div class="sl-muted" style="font-size:13px">选择适合你的流量与节点方案</div></div>' +
           '<div class="ios-seg">' +
             '<button type="button" data-plan-filter="all" class="' + (state.planFilter === 'all' ? 'is-active' : '') + '">全部</button>' +
@@ -2368,14 +2497,14 @@
           var tags = Array.isArray(p.tags) ? p.tags : [];
           var highlight = tags.indexOf('推荐') !== -1;
           var badgeText = highlight ? '推荐' : (tags[0] || '');
-          return '<div class="ios-card ios-card-pad" style="display:flex;flex-direction:column;' + (highlight ? 'box-shadow:var(--ios-shadow-lg),0 0 0 1.5px var(--ios-accent)' : '') + '">' +
+          return '<div class="ios-card ios-card-pad sl-plan-card" style="display:flex;flex-direction:column;' + (highlight ? 'box-shadow:var(--ios-shadow-lg),0 0 0 1.5px var(--ios-accent)' : '') + '">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
               '<strong style="font-size:17px">' + esc(p.name) + '</strong>' +
               (badgeText ? '<span class="ios-pill ' + (highlight ? 'ios-pill-blue' : 'ios-pill-gray') + '">' + esc(badgeText) + '</span>' : '') +
             '</div>' +
-            '<div class="sl-tabular" style="margin-top:12px;font-size:28px;font-weight:700;color:' + (highlight ? 'var(--ios-accent)' : 'var(--ios-text)') + '">' + priceText + '<span class="sl-muted" style="font-size:13px;font-weight:400">' + esc(unitText) + '</span></div>' +
-            '<div class="sl-muted" style="font-size:12.5px;margin-top:8px;flex:1;line-height:1.6">' + esc(plainText(p.content)) + '</div>' +
-            '<div style="border-top:0.5px solid var(--ios-line);margin:14px 0 16px;padding-top:12px;display:grid;gap:8px;font-size:13px">' +
+            '<div class="sl-tabular sl-plan-price" style="margin-top:12px;font-size:28px;font-weight:700;color:' + (highlight ? 'var(--ios-accent)' : 'var(--ios-text)') + '">' + priceText + '<span class="sl-muted" style="font-size:13px;font-weight:400">' + esc(unitText) + '</span></div>' +
+            '<div class="sl-muted sl-plan-desc" style="font-size:12.5px;margin-top:8px;flex:1;line-height:1.6">' + esc(plainText(p.content)) + '</div>' +
+            '<div class="sl-plan-specs" style="border-top:0.5px solid var(--ios-line);margin:14px 0 16px;padding-top:12px;display:grid;gap:8px;font-size:13px">' +
               '<div style="display:flex;justify-content:space-between"><span class="sl-muted">可用流量</span><strong class="sl-tabular">' + (p.transfer_enable == null ? '不限' : esc(p.transfer_enable) + ' GB') + '</strong></div>' +
               '<div style="display:flex;justify-content:space-between"><span class="sl-muted">网络速度</span><strong>' + (p.speed_limit ? esc(p.speed_limit) + ' Mbps' : '不限速') + '</strong></div>' +
               '<div style="display:flex;justify-content:space-between"><span class="sl-muted">设备数量</span><strong>' + (p.device_limit ? esc(p.device_limit) + ' 台' : '不限设备') + '</strong></div>' +
@@ -2650,7 +2779,7 @@
           '<div class="ios-row">' +
             '<div class="ios-badge-icon" style="background:var(--ios-accent)">🎨</div>' +
             '<div style="flex:1;font-size:14.5px;font-weight:500">主题强调色</div>' +
-            '<div style="display:flex;gap:8px">' +
+            '<div class="sl-accent-dots" style="display:flex;gap:8px">' +
               ['blue', 'indigo', 'teal', 'purple'].map(function (c) {
                 var colorMap = { blue: '#007aff', indigo: '#5856d6', teal: '#0099b8', purple: '#af52de' };
                 var nameMap = { blue: '蓝色', indigo: '靛蓝', teal: '青色', purple: '紫色' };
@@ -2696,6 +2825,9 @@
   }
 
   /* -------------------- Shell & Liquid Glass Draggable Dock -------------------- */
+  // 二级页 → 返回目标（手机端顶栏显示「‹ 目标页名」，没有站内历史时直接跳过去）
+  var SUB_ROUTES = { order: 'profile', invite: 'profile', traffic: 'dashboard', knowledge: 'profile' };
+
   function pageTitle(route) {
     var map = {
       dashboard: '仪表盘',
@@ -2716,6 +2848,7 @@
     var activeDock = activeDockKey(r);
     var activeIdx = Math.max(0, DOCK_TABS.findIndex(function (t) { return t.key === activeDock; }));
     var isDark = document.documentElement.getAttribute('data-sl-theme') === 'dark';
+    var hasEmail = !!((state.info && state.info.email) || (state.sub && state.sub.email));
     var email = (state.info && state.info.email) || (state.sub && state.sub.email) || '控制台';
     var bal = state.info ? money(state.info.balance) : '';
     var onlineNodes = Array.isArray(state.servers) ? state.servers.filter(function (s) { return s.is_online; }).length : null;
@@ -2761,13 +2894,21 @@
             '</div>' +
           '</header>' +
 
-          '<div class="sl-mobile-header">' +
-            '<h1 class="sl-mobile-title">' + esc(pageTitle(r)) + '</h1>' +
-            '<div style="display:flex;align-items:center;gap:8px">' +
-              '<button type="button" id="sl-mob-theme" class="ios-btn ios-btn-gray ios-btn-sm" aria-label="切换模式">' + (isDark ? '🌙' : '☀️') + '</button>' +
-              '<button type="button" data-nav="profile" style="width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--ios-accent),var(--ios-purple));color:#fff;font-weight:700;font-size:13px;cursor:pointer">' + esc(email.charAt(0).toUpperCase()) + '</button>' +
-            '</div>' +
-          '</div>' +
+          // 手机端：一级页（底栏五项）用大标题 + 头像；二级页用吸顶导航栏（左上返回、标题居中）。
+          // 深浅模式切换放在「我的 → 外观」，顶栏不再放按钮。
+          (SUB_ROUTES[r]
+            ? '<div class="sl-mobile-header is-sub">' +
+                '<button type="button" data-action="go-back" class="sl-navbar-back" aria-label="返回">' +
+                  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+                  '<span>' + esc(pageTitle(SUB_ROUTES[r])) + '</span>' +
+                '</button>' +
+                '<h1 class="sl-mobile-title">' + esc(pageTitle(r)) + '</h1>' +
+                '<span aria-hidden="true"></span>' +
+              '</div>'
+            : '<div class="sl-mobile-header">' +
+                '<h1 class="sl-mobile-title">' + esc(pageTitle(r)) + '</h1>' +
+                '<button type="button" data-nav="profile" class="sl-mobile-avatar' + (hasEmail ? '' : ' is-empty') + '" aria-label="我的">' + (hasEmail ? esc(email.charAt(0).toUpperCase()) : '') + '</button>' +
+              '</div>') +
 
           '<main class="sl-content">' + mainHtml + '</main>' +
         '</div>' +
@@ -2975,6 +3116,12 @@
     else bodyHtml = renderDashboard();
 
     root.innerHTML = renderShell(bodyHtml);
+    // 换页时内容区轻量淡入；同一页面的重渲染（筛选、加载完成、刷新）不播放
+    if (state.animatedRoute !== state.route) {
+      state.animatedRoute = state.route;
+      var mainEl = root.querySelector('.sl-content');
+      if (mainEl) mainEl.classList.add('sl-page-enter');
+    }
     var activeDock = activeDockKey(state.route);
     var activeIdx = Math.max(0, DOCK_TABS.findIndex(function (t) { return t.key === activeDock; }));
     ensureLiquidDock(activeIdx);
@@ -3158,8 +3305,9 @@
 
     document.querySelectorAll('[data-action="go-back"]').forEach(function (el) {
       el.addEventListener('click', function () {
-        if (history.length > 1) history.back();
-        else navigate('dashboard');
+        // 只有在站内跳转过才 back，否则（从外部链接直接打开二级页）back 会离开网站
+        if (state.routeCount > 1 && history.length > 1) history.back();
+        else navigate(SUB_ROUTES[state.route] || 'dashboard');
       });
     });
 
@@ -3369,6 +3517,14 @@
 
   /* -------------------- Lifecycle -------------------- */
   function onRouteChange() {
+    // 换页时关掉还开着的弹窗（返回键、弹窗里的链接、外部改 hash 都走这里）
+    if (state.sheetOpen) closeSheet(true);
+    state.routeCount = (state.routeCount || 0) + 1;
+    // 记住离开页面的滚动位置；返回键回来时恢复，点击跳转则回到顶部
+    if (state.lastHash != null && state.lastHash !== location.hash) state.scrollPos[state.lastHash] = window.pageYOffset || 0;
+    var restoreY = (Date.now() - (state.historyNavAt || 0) < 400) ? (state.scrollPos[location.hash] || 0) : 0;
+    state.historyNavAt = 0;
+    state.lastHash = location.hash;
     var parsed = parseHash();
     if (parsed.query && parsed.query.code) {
       try { localStorage.setItem(INVITE_KEY, parsed.query.code); } catch (e) {}
@@ -3400,6 +3556,7 @@
     state.param = parsed.param;
     syncCookie();
     if (window.scrollTo) window.scrollTo(0, 0);
+    var restoreScroll = function () { if (restoreY && window.scrollTo) window.scrollTo(0, restoreY); };
 
     if (isAuthRoute(state.route)) {
       if (!state.guestConfig) {
@@ -3413,6 +3570,7 @@
     state.routeError = null;
     state.loadingRoute = !cached;
     render();
+    if (cached) restoreScroll();
     if (cached && route !== 'dashboard') {
       // 有缓存：先显示缓存，后台静默刷新（首页数据另按时间判断，避免每次切回首页都打 7 个接口）
       var dashStale = Date.now() - state.dashLoadedAt > DASH_STALE_MS;
@@ -3430,6 +3588,7 @@
       if (state.route !== route) return;
       state.loadingRoute = false;
       render();
+      restoreScroll();
       afterRouteLoaded();
     }).catch(function (e) {
       if (state.route !== route) return;
@@ -3461,6 +3620,12 @@
     } catch (e) {}
     syncCookie();
     window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onHistoryPop);
+    // 页面里的 <a href="#/..."> 也算站内点击跳转（回到顶部，不恢复滚动位置）
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('a[href^="#/"]');
+      if (a) state.appNavAt = Date.now();
+    }, true);
     // 首页数据（流量、到期、余额）：页面切回前台时超过 1 分钟就刷新，停留时每 5 分钟刷新一次
     document.addEventListener('visibilitychange', function () {
       if (document.hidden || isAuthRoute(state.route) || !state.sub) return;
