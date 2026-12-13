@@ -1,11 +1,28 @@
+@php
+  // 节点、地区、返佣等事实由 App\Support\LandingFacts 实时提供；旧缓存视图或其他入口没传时按「无数据」处理，只显示通用文案
+  $lf = $landing ?? [];
+  $lfNodeCount = (int) ($lf['node_count'] ?? 0);
+  $lfRegions = $lf['regions'] ?? [];
+  $lfResCount = (int) ($lf['residential_count'] ?? 0);
+  $lfResRegions = $lf['residential_regions'] ?? [];
+  $lfRegionNames = implode('、', array_column($lfRegions, 'name'));
+  $lfResNames = implode('、', array_column($lfResRegions, 'name'));
+  $lfRate = (int) ($lf['commission_rate'] ?? 0);
+  $lfWithdraw = (bool) ($lf['withdraw_enabled'] ?? false);
+  $lfMethods = implode(' / ', $lf['withdraw_methods'] ?? []);
+  $lfWithdrawText = $lfWithdraw ? '，满 ¥' . ($lf['withdraw_limit'] ?? '') . ' 也可申请提现' . ($lfMethods !== '' ? '（' . $lfMethods . '）' : '') : '';
+  // 没有节点数据时不判断有没有住宅 IP，只写通用说法
+  $lfIpKinds = $lfResCount > 0 ? '住宅 IP · 机房 IP 节点' : ($lfNodeCount > 0 ? '机房 IP 节点' : '节点订阅');
+  $lfCommissionText = $lfRate > 0 ? '，好友下单即得 ' . $lfRate . '% 返佣。返佣可直接划转到余额使用' . $lfWithdrawText : '';
+@endphp
 <!doctype html>
 <html lang="zh-CN">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="description" content="星屿StarLink：住宅 IP 节点（日本 100 分 / 美国 97 分）+ 36 个机房 IP 节点，覆盖日本、新加坡、香港、台湾、美国、加拿大、德国、英国、印度，日常用 AI 没问题。" />
-  <title>{{$title}} - 住宅 IP · 机房 IP 节点</title>
+  <meta name="description" content="{{$title}}：{{$lfIpKinds}}{{ $lfRegionNames !== '' ? '，当前节点地区：' . $lfRegionNames : '' }}。日常使用常用 AI 工具，具体可用节点以控制台实时列表为准。" />
+  <title>{{$title}} - {{$lfIpKinds}}</title>
   <style>
     /* iOS 26 Liquid Glass 访客落地页 */
     :where(#sl-landing,#sl-landing *){box-sizing:border-box;margin:0;padding:0}
@@ -176,34 +193,40 @@
     <div class="sl-hero">
       <div class="wrap sl-hero-grid">
         <div>
-          <span class="sl-pill">住宅 IP · 机房 IP | 9 个地区 | AI 日常可用</span>
+          <span class="sl-pill">{{$lfIpKinds}}@if(count($lfRegions)) | {{count($lfRegions)}} 个地区@endif | AI 日常可用</span>
           <h1>星屿 StarLink<br /><span>像使用原生应用一样从容。</span></h1>
-          <p class="sl-hero-desc">月付含日本、美国原生住宅 IP，另送 10 个机房 IP 节点 + 2 个优化节点；机房 IP 覆盖日本、新加坡、香港、台湾、美国、加拿大、德国、英国、印度。日常使用 ChatGPT、Claude 稳定，早晚高峰可能会卡顿；需要三网优化线路可提工单定制（另收费）。</p>
+          <p class="sl-hero-desc">@if($lfRegionNames !== '')当前节点分布在{{$lfRegionNames}}@if($lfResNames !== '')，其中{{$lfResNames}}提供住宅 IP 节点@endif。@endif每个套餐包含哪些节点以套餐说明为准，节点会随线路调整增减。日常使用 ChatGPT、Claude 基本稳定，早晚高峰可能会卡顿；需要三网优化线路可提工单定制（另收费）。</p>
           <div class="sl-hero-cta">
             <a class="sl-btn sl-btn-primary sl-btn-lg" href="#plans">立即选购套餐</a>
-            <a class="sl-btn sl-btn-tinted sl-btn-lg" href="/#/register">注册领 1 元体验包</a>
+            <a class="sl-btn sl-btn-tinted sl-btn-lg" id="sl-trial-cta" href="/#/register">免费注册</a>
           </div>
+          @if($lfNodeCount > 0)
           <div class="sl-stat-widgets">
             <div class="sl-widget">
-              <div class="sl-widget-label"><span>🇯🇵 日本住宅</span></div>
-              <div class="sl-widget-val">100<small>分</small></div>
+              <div class="sl-widget-label"><span>当前节点</span></div>
+              <div class="sl-widget-val">{{$lfNodeCount}}<small>个</small></div>
             </div>
+            @if(count($lfRegions))
             <div class="sl-widget">
-              <div class="sl-widget-label"><span>🇺🇸 美国住宅</span></div>
-              <div class="sl-widget-val">97<small>分</small></div>
+              <div class="sl-widget-label"><span>覆盖地区</span></div>
+              <div class="sl-widget-val">{{count($lfRegions)}}<small>个</small></div>
             </div>
+            @endif
+            @if($lfResCount > 0)
             <div class="sl-widget">
-              <div class="sl-widget-label"><span>机房覆盖</span></div>
-              <div class="sl-widget-val">36<small>节点</small></div>
+              <div class="sl-widget-label"><span>住宅 IP</span></div>
+              <div class="sl-widget-val">{{$lfResCount}}<small>个</small></div>
             </div>
+            @endif
           </div>
+          @endif
         </div>
 
         <div class="sl-stack" aria-hidden="true">
           <div class="sl-wallet">
-            <div class="sl-wallet-top"><span>星屿 StarLink · 订阅通行证</span><span>2026-11-19 实测</span></div>
-            <div class="sl-wallet-title">日常相伴 · 住宅月付</div>
-            <div class="sl-wallet-sub">含 JP / US 原生住宅 IP + 12 个附赠节点</div>
+            <div class="sl-wallet-top"><span>星屿 StarLink · 订阅通行证</span><span>示意</span></div>
+            <div class="sl-wallet-title">日常相伴 · 月付订阅</div>
+            <div class="sl-wallet-sub">流量、到期时间一眼看清</div>
             <div class="sl-wallet-bar"><i></i></div>
             <div class="sl-wallet-foot"><span>已用 48.2 GB</span><span>总计 200 GB</span></div>
           </div>
@@ -215,7 +238,7 @@
             </div>
             <div class="sl-row">
               <div class="sl-ico" style="background:#5856d6">✦</div>
-              <div class="sl-row-main"><b>ChatGPT / Claude 原生解锁</b><span>住宅 IP 环境纯净，日常开发与 AI 稳定</span></div>
+              <div class="sl-row-main"><b>ChatGPT / Claude 日常可用</b><span>日常开发与 AI 使用基本稳定，高峰期可能波动</span></div>
               <span class="sl-row-tag">可用</span>
             </div>
           </div>
@@ -252,15 +275,17 @@
         </div>
         <div class="sl-grid2">
           <div class="sl-card">
-            <h3>住宅 IP + 机房 IP 混合覆盖</h3>
-            <p>日本（100 分）与美国（97 分）原生住宅 IP，月付另附赠 10 个机房节点与 2 个 Kamatera 优化节点；机房节点共有 36 个可选。</p>
+            <h3>当前节点覆盖</h3>
+            <p>@if(count($lfRegions))下面是现在线路列表里的地区，按节点数量自动统计，节点增减后会同步更新。@else节点会随线路调整增减。@endif{{ $lfResNames !== '' ? '住宅 IP 目前在' . $lfResNames . '。' : '' }}每个套餐能用哪些节点以套餐说明为准，订阅后可在控制台「节点状态」查看完整列表。</p>
+            @if(count($lfRegions))
             <div class="sl-regions">
-              <span>🇯🇵 日本</span><span>🇺🇸 美国</span><span>🇸🇬 新加坡</span><span>🇭🇰 香港</span><span>🇹🇼 台湾</span><span>🇩🇪 德国</span><span>🇨🇦 加拿大</span><span>🇬🇧 英国</span><span>🇮🇳 印度</span>
+              @foreach($lfRegions as $r)<span>{{$r['flag']}} {{$r['name']}}</span>@endforeach
             </div>
+            @endif
           </div>
           <div class="sl-card">
             <h3>日常 AI 稳定 · 支持定制优化</h3>
-            <p>ChatGPT、Claude 等常用 AI 工具日常使用无忧；早晚高峰普通线路可能会有波动。如对延迟稳定性有更高要求，可提工单定制三网优化线路（另收费）。</p>
+            <p>ChatGPT、Claude 等常用 AI 工具日常使用基本稳定；早晚高峰普通线路可能会有波动。如对延迟稳定性有更高要求，可提工单定制三网优化线路（另收费）。</p>
           </div>
         </div>
       </div>
@@ -299,8 +324,8 @@
       <div class="wrap">
         <div class="sl-grid2">
           <div class="sl-card">
-            <h3>邀请好友，得 10% 返佣</h3>
-            <p>注册后在「我的邀请」生成专属邀请链接，好友下单即得 10% 返佣，满 ¥10 支持支付宝提现或直接划转余额使用。</p>
+            <h3>邀请好友@if($lfRate > 0)，得 {{$lfRate}}% 返佣@endif</h3>
+            <p>注册后在「我的邀请」生成专属邀请链接{{$lfCommissionText}}。</p>
             <div style="margin-top:16px"><a class="sl-btn sl-btn-primary sl-btn-sm" href="/#/register">注册后邀请好友</a></div>
           </div>
           <div class="sl-card">
@@ -342,6 +367,7 @@
       i18n: ['zh-CN', 'en-US', 'ja-JP', 'vi-VN', 'ko-KR', 'zh-TW', 'fa-IR'],
       logo: @json($logo)
     };
+    window.slLandingTrialPlanId = @json((int) ($lf['trial_plan_id'] ?? 0));
   </script>
   <script>
   (function(){
@@ -450,6 +476,17 @@
         + '<a class="sl-btn ' + (hot ? 'sl-btn-primary' : 'sl-btn-tinted') + '" style="width:100%" href="' + href + '">立即购买</a>'
         + '</article>';
     }
+    // 体验包按钮：后台设置的体验包套餐在售时显示它的实际价格，否则只写「免费注册」
+    function updateTrialCta(){
+      var cta = document.getElementById('sl-trial-cta');
+      var id = Number(window.slLandingTrialPlanId || 0);
+      if(!cta || !id) return;
+      var plan = allPlans.filter(function(p){ return Number(p.id) === id; })[0];
+      if(!plan) return;
+      var prices = PERIODS.map(function(pair){ return plan[pair[0]]; }).filter(function(v){ return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0; }).map(Number);
+      if(!prices.length) return;
+      cta.textContent = '¥' + money(Math.min.apply(null, prices)) + ' 体验包 · 免费注册';
+    }
     function renderPlans(){
       var list = allPlans.filter(function(p){
         if(activeFilter === 'monthly') return p.month_price != null;
@@ -474,6 +511,7 @@
         allPlans = (j && Array.isArray(j.data)) ? j.data : [];
         body.setAttribute('aria-busy', 'false');
         renderPlans();
+        updateTrialCta();
       })
       .catch(function(){
         body.setAttribute('aria-busy', 'false');

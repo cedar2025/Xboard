@@ -2,6 +2,7 @@
 
 use App\Services\ThemeService;
 use App\Services\UpdateService;
+use App\Support\LandingFacts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Log;
@@ -72,6 +73,8 @@ Route::get('/', function (Request $request) {
         if ($request->cookie('sl_logged_in')) {
             return view('theme::' . $theme . '.dashboard', $renderParams);
         }
+        // 落地页上的节点数、覆盖地区、返佣比例等从节点表和后台设置实时读取，避免文案过时
+        $renderParams['landing'] = LandingFacts::get();
         return view('theme::' . $theme . '.landing', $renderParams);
     } catch (Exception $e) {
         Log::error('Theme rendering failed', [
