@@ -58,8 +58,8 @@ class CouponController extends Controller
             ->groupBy('coupon_id')
             ->pluck('c', 'coupon_id');
         foreach ($coupons->items() as $coupon) {
-            $coupon->owner_email = $coupon->user_id ? ($ownerEmails[$coupon->user_id] ?? null) : null;
-            $coupon->used_count = (int) ($usedCounts[$coupon->id] ?? 0);
+            $coupon->setAttribute('owner_email', $coupon->user_id ? ($ownerEmails[$coupon->user_id] ?? null) : null);
+            $coupon->setAttribute('used_count', (int) ($usedCounts[$coupon->id] ?? 0));
         }
         return $this->paginate($coupons);
     }
