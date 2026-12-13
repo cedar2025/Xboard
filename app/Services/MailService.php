@@ -68,7 +68,7 @@ class MailService
             'skipped' => 0,
         ];
 
-        User::select('id', 'email', 'expired_at', 'transfer_enable', 'u', 'd', 'remind_expire', 'remind_traffic')
+        User::select('id', 'email', 'plan_id', 'expired_at', 'transfer_enable', 'u', 'd', 'remind_expire', 'remind_traffic')
             ->where(function ($query) {
                 $query->where('remind_expire', true)
                     ->orWhere('remind_traffic', true);
@@ -185,12 +185,15 @@ class MailService
         if (!Cache::put($flag, 1, 3650 * 24 * 3600))
             return;
 
+        // 优惠码只送体验包用户（plan_id=1），且本邮件每人一生只发一次、码本身每人限用 1 次；
+        // 其他套餐只发不带优惠码的普通流量提醒。
+        $isTrialPlan = (int) $user->plan_id === 1;
         SendEmailJob::dispatch([
             'email' => $user->email,
             'subject' => __('The traffic usage in :app_name has reached 80%', [
                 'app_name' => admin_setting('app_name', 'XBoard')
             ]),
-            'template_name' => 'remindTraffic',
+            'template_name' => $isTrialPlan ? 'remindTraffic' : 'remindTrafficPlain',
             'template_value' => [
                 'name' => admin_setting('app_name', 'XBoard'),
                 'url' => admin_setting('app_url')
