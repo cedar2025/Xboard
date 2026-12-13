@@ -204,6 +204,26 @@ class MailService
             return;
         }
 
+        // 防重：提醒任务每小时跑一次、窗口是到期前 24 小时，不去重会连发最多 24 封。
+        // 以 expired_at 区分到期周期：续费后 expired_at 变化，新周期可再提醒一次。
+        $flag = CacheKey::get('LAST_SEND_EMAIL_REMIND_EXPIRE', $user->id . '_' . $user->expired_at);
+        if (Cache::get($flag)) {
+            return;
+        }
+        // 防重（持久化）：缓存会在部署清缓存时丢失，仅靠缓存去重部署后会重复发送。
+        // 本周期窗口内（expired_at 前 24 小时起）已有成功发送记录就跳过并补写缓存。
+        if (MailLog::where('email', $user->email)
+            ->where('template_name', 'like', '%remindExpire%')
+            ->whereNull('error')
+            ->where('created_at', '>=', $user->expired_at - 86400)
+            ->exists()) {
+            Cache::put($flag, 1, 7 * 24 * 3600);
+            return;
+        }
+        if (!Cache::put($flag, 1, 7 * 24 * 3600)) {
+            return;
+        }
+
         SendEmailJob::dispatch([
             'email' => $user->email,
             'subject' => __('The service in :app_name is about to expire', [
