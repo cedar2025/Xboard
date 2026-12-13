@@ -196,12 +196,11 @@ class OrderController extends Controller
      */
     public static function paymentExcludedForPlan(Payment $payment, int $planId): bool
     {
-        $config = is_array($payment->config) ? $payment->config : json_decode((string) $payment->config, true);
-        $excluded = $config['excluded_plan_ids'] ?? '';
+        $excluded = $payment->config['excluded_plan_ids'] ?? '';
         if (is_array($excluded)) {
             $ids = array_map('intval', $excluded);
         } else {
-            $ids = array_map('intval', array_filter(array_map('trim', explode(',', (string) $excluded)), 'strlen'));
+            $ids = array_map('intval', array_filter(array_map('trim', explode(',', (string) $excluded)), fn ($s) => $s !== ''));
         }
         return in_array($planId, $ids, true);
     }
