@@ -185,15 +185,13 @@ class MailService
         if (!Cache::put($flag, 1, 3650 * 24 * 3600))
             return;
 
-        // 优惠码只送体验包用户（plan_id=1），且本邮件每人一生只发一次、码本身每人限用 1 次；
-        // 其他套餐只发不带优惠码的普通流量提醒。
-        $isTrialPlan = (int) $user->plan_id === 1;
+        // 流量提醒一律不带优惠码（2026-12-13 用户定：体验包也不再送码）。
         SendEmailJob::dispatch([
             'email' => $user->email,
             'subject' => __('The traffic usage in :app_name has reached 80%', [
                 'app_name' => admin_setting('app_name', 'XBoard')
             ]),
-            'template_name' => $isTrialPlan ? 'remindTraffic' : 'remindTrafficPlain',
+            'template_name' => 'remindTrafficPlain',
             'template_value' => [
                 'name' => admin_setting('app_name', 'XBoard'),
                 'url' => admin_setting('app_url')
