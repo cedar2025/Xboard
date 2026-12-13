@@ -2151,7 +2151,8 @@
           '<form id="sl-auth-form" style="display:grid;gap:12px">' +
             '<div class="ios-group" style="box-shadow:none;border:0.5px solid var(--ios-line)">' +
               '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">邮箱</span><input id="sl-auth-email" class="ios-input" type="email" required autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="name@example.com" /></div>' +
-              (showEmailCode ? '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">验证码</span><input id="sl-auth-code" class="ios-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6位邮箱验证码" /><button type="button" id="sl-send-code" class="ios-btn ios-btn-tinted ios-btn-sm">发送</button></div>' : '') +
+              (showEmailCode ? '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">验证码</span><input id="sl-auth-code" class="ios-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6位邮箱验证码" /><button type="button" id="sl-send-code" class="ios-btn ios-btn-tinted ios-btn-sm">发送</button></div>' +
+              '<div id="sl-code-hint" class="sl-muted" style="display:none;padding:8px 14px;font-size:12.5px;line-height:1.5">没收到邮件？请查看垃圾邮件/广告邮件分类，或在邮箱里搜索「StarLink」。</div>' : '') +
               '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">' + (tabMode === 'reset' ? '新密码' : '密码') + '</span><input id="sl-auth-pwd" class="ios-input" type="password" required autocomplete="' + (tabMode === 'login' ? 'current-password' : 'new-password') + '"' + (tabMode === 'login' ? '' : ' minlength="8"') + ' placeholder="' + (tabMode === 'login' ? '输入登录密码' : '至少 8 位字符') + '" /><button type="button" id="sl-pwd-eye" class="sl-pwd-eye" aria-label="显示密码" aria-pressed="false">' + EYE_ICON + '</button></div>' +
               (tabMode === 'register' ? '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">邀请码</span><input id="sl-auth-invite" class="ios-input" type="text" value="' + esc(invitePrefill) + '" placeholder="' + (cfg.is_invite_force ? '必填邀请码' : '选填邀请码') + '" /></div>' : '') +
             '</div>' +
@@ -3157,6 +3158,8 @@
         sendBtn.disabled = true;
         api('passport/comm/sendEmailVerify', { method: 'POST', noAuth: true, body: { email: email } }).then(function () {
           toast('验证码已发送，请查收邮件');
+          var hint = document.getElementById('sl-code-hint');
+          if (hint) hint.style.display = 'block';
           var sec = 60;
           var iv = setInterval(function () {
             sec--;
