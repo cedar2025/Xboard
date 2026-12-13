@@ -305,6 +305,10 @@ export interface Coupon {
   started_at: number;
   ended_at: number;
   created_at: number;
+  /** 码主用户ID，空为管理员创建 */
+  user_id?: number | null;
+  owner_email?: string | null;
+  used_count?: number;
 }
 
 export interface GiftCardRewards {

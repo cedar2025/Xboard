@@ -81,6 +81,21 @@ export default function CouponsPage() {
       ),
     },
     {
+      key: 'owner',
+      title: '来源',
+      hideOnMobile: true,
+      render: (c) => (
+        c.user_id ? (
+          <div className="stack small" style={{ gap: 2, minWidth: 0 }}>
+            <span className="ellipsis" style={{ maxWidth: 200 }} title={c.owner_email ?? ''}>{c.owner_email ?? `用户 #${c.user_id}`}</span>
+            <span className="muted">用户邀请码 · 已用 {c.used_count ?? 0} 次</span>
+          </div>
+        ) : (
+          <span className="muted small">管理员创建</span>
+        )
+      ),
+    },
+    {
       key: 'value',
       title: '优惠',
       sortKey: 'value',

@@ -46,6 +46,21 @@ class CouponController extends Controller
         $coupons = $builder
             ->orderBy('created_at', 'desc')
             ->paginate($pageSize, ["*"], 'page', $current);
+        // 标注码主：用户自生成的邀请优惠码显示所属用户邮箱与已使用次数，
+        // 管理员创建的码 user_id 为空。
+        $ownerIds = collect($coupons->items())->pluck('user_id')->filter()->unique();
+        $ownerEmails = $ownerIds->isEmpty()
+            ? collect()
+            : \App\Models\User::whereIn('id', $ownerIds)->pluck('email', 'id');
+        $usedCounts = \App\Models\Order::whereIn('coupon_id', collect($coupons->items())->pluck('id'))
+            ->where('status', \App\Models\Order::STATUS_COMPLETED)
+            ->selectRaw('coupon_id, COUNT(*) as c')
+            ->groupBy('coupon_id')
+            ->pluck('c', 'coupon_id');
+        foreach ($coupons->items() as $coupon) {
+            $coupon->owner_email = $coupon->user_id ? ($ownerEmails[$coupon->user_id] ?? null) : null;
+            $coupon->used_count = (int) ($usedCounts[$coupon->id] ?? 0);
+        }
         return $this->paginate($coupons);
     }
 
