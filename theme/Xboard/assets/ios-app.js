@@ -1588,7 +1588,7 @@
     openSheet('订单详情', '<div class="sl-muted" style="text-align:center;padding:24px">正在加载订单信息...</div>');
     Promise.all([
       api('user/order/detail?trade_no=' + encodeURIComponent(tradeNo)),
-      api('user/order/getPaymentMethod').catch(function () { return { data: [] }; })
+      api('user/order/getPaymentMethod?trade_no=' + encodeURIComponent(tradeNo)).catch(function () { return { data: [] }; })
     ]).then(function (res) {
       var order = res[0].data;
       var methods = Array.isArray(res[1].data) ? res[1].data : [];

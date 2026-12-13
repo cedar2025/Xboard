@@ -53,6 +53,11 @@ class Plugin extends AbstractPlugin implements PaymentInterface
                 'type' => 'string',
                 'description' => '填 1 表示传给网关的是含手续费的总价（网关不自动加费时用，如易彩）；留空表示传原价（网关自动加费时用，如天一/蔬菜）'
             ],
+            'excluded_plan_ids' => [
+                'label' => '禁用套餐ID',
+                'type' => 'string',
+                'description' => '逗号分隔的套餐 id，命中的套餐不开放此支付方式（如体验包填 1）；留空表示全部套餐可用'
+            ],
         ];
     }
 

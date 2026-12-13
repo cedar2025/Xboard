@@ -37,7 +37,7 @@ class PaymentCallbackReplayTest extends TestCase
     {
         $order = $this->makeOrder('2026120400000002', Order::STATUS_PENDING);
 
-        $this->assertFalse($this->handle('2026120400000002', 'EP-UNDER', 999));
+        $this->assertFalse($this->handle('2026120400000002', 'EP-UNDER', 989));
         $this->assertSame(Order::STATUS_PENDING, (int) $order->fresh()->status);
     }
 
@@ -47,7 +47,21 @@ class PaymentCallbackReplayTest extends TestCase
 
         $this->assertTrue(\App\Services\OrderService::isExpectedPaidAmount($order, 1000));
         $this->assertTrue(\App\Services\OrderService::isExpectedPaidAmount($order, 1050));
-        $this->assertFalse(\App\Services\OrderService::isExpectedPaidAmount($order, 999));
+        // 网关随机立减容忍 10 分以内
+        $this->assertTrue(\App\Services\OrderService::isExpectedPaidAmount($order, 995));
+        $this->assertTrue(\App\Services\OrderService::isExpectedPaidAmount($order, 990));
+        $this->assertFalse(\App\Services\OrderService::isExpectedPaidAmount($order, 989));
+    }
+
+    public function test_payment_excluded_for_plan(): void
+    {
+        $payment = new \App\Models\Payment(['config' => ['excluded_plan_ids' => '1, 5']]);
+        $this->assertTrue(\App\Http\Controllers\V1\User\OrderController::paymentExcludedForPlan($payment, 1));
+        $this->assertTrue(\App\Http\Controllers\V1\User\OrderController::paymentExcludedForPlan($payment, 5));
+        $this->assertFalse(\App\Http\Controllers\V1\User\OrderController::paymentExcludedForPlan($payment, 15));
+
+        $open = new \App\Models\Payment(['config' => []]);
+        $this->assertFalse(\App\Http\Controllers\V1\User\OrderController::paymentExcludedForPlan($open, 1));
     }
 
     private function handle(string $tradeNo, string $callbackNo, ?int $amount = null): bool

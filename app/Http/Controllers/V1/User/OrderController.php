@@ -146,7 +146,7 @@ class OrderController extends Controller
             ]);
         }
         $payment = Payment::find($method);
-        if (!$payment || !$payment->enable) {
+        if (!$payment || !$payment->enable || self::paymentExcludedForPlan($payment, (int) $order->plan_id)) {
             return $this->fail([400, __('Payment method is not available')]);
         }
         $paymentService = new PaymentService($payment->payment, $payment->id);
@@ -190,21 +190,46 @@ class OrderController extends Controller
         return $this->success($order->status);
     }
 
-    public function getPaymentMethod()
+    /**
+     * 支付方式配置里可填 excluded_plan_ids（逗号分隔的套餐 id），
+     * 命中的套餐不开放该支付方式（如体验包禁用有随机立减的易彩）。
+     */
+    public static function paymentExcludedForPlan(Payment $payment, int $planId): bool
     {
-        $methods = Payment::select([
+        $config = is_array($payment->config) ? $payment->config : json_decode((string) $payment->config, true);
+        $excluded = $config['excluded_plan_ids'] ?? '';
+        if (is_array($excluded)) {
+            $ids = array_map('intval', $excluded);
+        } else {
+            $ids = array_map('intval', array_filter(array_map('trim', explode(',', (string) $excluded)), 'strlen'));
+        }
+        return in_array($planId, $ids, true);
+    }
+
+    public function getPaymentMethod(Request $request)
+    {
+        $methods = Payment::where('enable', 1)
+            ->orderBy('sort', 'ASC')
+            ->get();
+
+        // 带 trade_no 时按订单套餐过滤掉被禁用的支付方式
+        if ($request->input('trade_no')) {
+            $order = Order::where('trade_no', $request->input('trade_no'))
+                ->where('user_id', $request->user()->id)
+                ->first();
+            if ($order) {
+                $methods = $methods->reject(fn ($m) => self::paymentExcludedForPlan($m, (int) $order->plan_id))->values();
+            }
+        }
+
+        return $this->success($methods->map(fn ($m) => $m->only([
             'id',
             'name',
             'payment',
             'icon',
             'handling_fee_fixed',
             'handling_fee_percent'
-        ])
-            ->where('enable', 1)
-            ->orderBy('sort', 'ASC')
-            ->get();
-
-        return $this->success($methods);
+        ])));
     }
 
     public function cancel(Request $request)

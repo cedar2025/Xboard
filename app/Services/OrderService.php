@@ -384,10 +384,12 @@ class OrderService
      * 只要求不低于订单原价（不含手续费）：网关有的只收原价、自己另加手续费，
      * 有的收含手续费的总价；用户中途换支付方式后手续费也会变，
      * 所以不要求精确相等，只拦截少付。
+     * 容忍 10 分以内的少付：易彩等网关有随机立减（实测少 1~5 分且无开关可关），
+     * 手续费改商户承担后实付会低于原价几分钱，不容忍会付了钱不开通。
      */
     public static function isExpectedPaidAmount(Order $order, int $paidAmount): bool
     {
-        return $paidAmount >= (int) $order->total_amount;
+        return $paidAmount >= (int) $order->total_amount - 10;
     }
 
     public function paid(string $callbackNo)
