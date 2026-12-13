@@ -83,7 +83,6 @@ export default function CouponsPage() {
     {
       key: 'owner',
       title: '来源',
-      hideOnMobile: true,
       render: (c) => (
         c.user_id ? (
           <div className="stack small" style={{ gap: 2, minWidth: 0 }}>
