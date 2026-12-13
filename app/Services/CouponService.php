@@ -92,6 +92,10 @@ class CouponService
         if (!$this->coupon || !$this->coupon->show) {
             throw new ApiException(__('Invalid coupon'));
         }
+        // 用户自生成的邀请优惠码不能自己用
+        if (!empty($this->coupon->user_id) && $this->userId && (int) $this->coupon->user_id === (int) $this->userId) {
+            throw new ApiException('不能使用自己生成的优惠码');
+        }
         if ($this->coupon->limit_use <= 0 && $this->coupon->limit_use !== NULL) {
             throw new ApiException(__('This coupon is no longer available'));
         }

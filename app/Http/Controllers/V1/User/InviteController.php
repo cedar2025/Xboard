@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ComissionLogResource;
 use App\Http\Resources\InviteCodeResource;
 use App\Models\CommissionLog;
+use App\Models\Coupon;
 use App\Models\InviteCode;
 use App\Models\Order;
 use App\Models\User;
@@ -72,8 +73,53 @@ class InviteController extends Controller
         ];
         $data = [
             'codes' => InviteCodeResource::collection($user->codes),
-            'stat' => $stat
+            'stat' => $stat,
+            'coupon' => self::couponPayload($user->id),
         ];
         return $this->success($data);
+    }
+
+    /**
+     * 用户专属 9 折邀请优惠码：每人一个，朋友首单使用即绑定邀请关系。
+     * 适用全部月付套餐（含 50G），体验包与流量包不可用，每位朋友限用 1 次。
+     */
+    public function coupon(Request $request)
+    {
+        $userId = $request->user()->id;
+        $coupon = Coupon::where('user_id', $userId)->first();
+        if (!$coupon) {
+            do {
+                $code = strtoupper(Helper::randomChar(8));
+            } while (Coupon::where('code', $code)->exists());
+            $coupon = Coupon::create([
+                'user_id' => $userId,
+                'code' => $code,
+                'name' => '好友9折邀请码',
+                'type' => 2,
+                'value' => 10,
+                'show' => 1,
+                'limit_use' => null,
+                'limit_use_with_user' => 1,
+                'limit_plan_ids' => [15, 10, 16, 11, 12, 17],
+                'limit_period' => [],
+                'started_at' => time(),
+                'ended_at' => strtotime('2030-12-31'),
+            ]);
+        }
+        return $this->success(self::couponPayload($userId));
+    }
+
+    private static function couponPayload(int $userId): ?array
+    {
+        $coupon = Coupon::where('user_id', $userId)->first();
+        if (!$coupon) {
+            return null;
+        }
+        return [
+            'code' => $coupon->code,
+            'used_count' => (int) Order::where('coupon_id', $coupon->id)
+                ->where('status', Order::STATUS_COMPLETED)
+                ->count(),
+        ];
     }
 }

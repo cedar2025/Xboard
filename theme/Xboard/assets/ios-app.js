@@ -2783,6 +2783,15 @@
             '</div>';
           }).join('') : '<div class="ios-row no-inset"><span class="sl-muted">暂无邀请码，请点击右上角生成</span></div>') +
         '</div></div>' +
+        '<div><div class="ios-section-title">好友 9 折优惠码</div><div class="ios-group">' +
+          (inv.coupon && inv.coupon.code
+            ? '<div class="ios-row ios-row-clickable no-inset" data-copy="' + esc(inv.coupon.code) + '">' +
+              '<div style="flex:1;min-width:0"><strong class="sl-tabular" style="font-size:15px">' + esc(inv.coupon.code) + '</strong>' +
+              '<div class="sl-muted" style="font-size:12px">发给朋友，下单立享 9 折；朋友首单使用后自动成为你的邀请用户，你拿佣金和邀请奖励。已使用 ' + (inv.coupon.used_count || 0) + ' 次</div></div>' +
+              '<span class="ios-btn ios-btn-tinted ios-btn-sm">复制</span></div>'
+            : '<div class="ios-row no-inset"><div style="flex:1" class="sl-muted">生成你的专属 9 折码，发给朋友下单立减，朋友首单使用后你拿佣金和邀请奖励</div>' +
+              '<button type="button" id="sl-gen-coupon" class="ios-btn ios-btn-primary ios-btn-sm">生成优惠码</button></div>') +
+        '</div></div>' +
         (details.length ? '<div><div class="ios-section-title">返佣明细</div><div class="ios-group">' +
           details.map(function (d) {
             return '<div class="ios-row no-inset"><div style="flex:1"><div style="font-size:14px;font-weight:600">订单 #' + esc(d.trade_no || d.id) + '</div><div class="sl-muted" style="font-size:12px">' + fmtDate(d.created_at, true) + '</div></div><strong class="sl-tabular" style="color:var(--ios-green)">+' + money(d.get_amount) + '</strong></div>';
@@ -3566,6 +3575,15 @@
       genInv.addEventListener('click', function () {
         runBusy(genInv, '生成中...', function () { return api('user/invite/save').then(function () {
           toast('邀请码已生成');
+          loadRouteData('invite').then(render);
+        }); });
+      });
+    }
+    var genCoupon = document.getElementById('sl-gen-coupon');
+    if (genCoupon) {
+      genCoupon.addEventListener('click', function () {
+        runBusy(genCoupon, '生成中...', function () { return api('user/invite/coupon').then(function () {
+          toast('优惠码已生成');
           loadRouteData('invite').then(render);
         }); });
       });

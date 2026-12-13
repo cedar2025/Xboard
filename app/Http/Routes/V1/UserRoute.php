@@ -51,6 +51,7 @@ class UserRoute
             $router->get('/invite/save', [InviteController::class, 'save']);
             $router->get('/invite/fetch', [InviteController::class, 'fetch']);
             $router->get('/invite/details', [InviteController::class, 'details']);
+            $router->get('/invite/coupon', [InviteController::class, 'coupon']);
             // Invite rewards: reset cards & traffic top-up packs
             $router->get('/invite/rewards', [InviteRewardController::class, 'fetch']);
             $router->post('/invite/rewards/use-reset', [InviteRewardController::class, 'useReset']);
