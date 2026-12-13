@@ -39,6 +39,21 @@ class PlanDowngradeTest extends TestCase
         $this->assertSame(Order::TYPE_UPGRADE, $order->type);
     }
 
+    public function test_cross_category_change_is_allowed_and_never_zero(): void
+    {
+        // 流量包 130G（无到期日）换月付 50G：跨类允许，金额不能为 0
+        $traffic = $this->makePlan(130);
+        $monthly = $this->makePlan(50);
+        $user = $this->makeUser($traffic);
+        $user->expired_at = null;
+        $user->save();
+        $order = $this->makeOrder($user, $monthly);
+
+        (new OrderService($order))->setOrderType($user);
+        $this->assertSame(Order::TYPE_UPGRADE, $order->type);
+        $this->assertGreaterThan(0, $order->total_amount);
+    }
+
     private function makePlan(int $transferGb): Plan
     {
         return Plan::create([

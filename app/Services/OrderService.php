@@ -250,21 +250,23 @@ class OrderService
         } else if ($user->plan_id !== NULL && $order->plan_id !== $user->plan_id && ($user->expired_at > time() || $user->expired_at === NULL)) {
             if (!(int) admin_setting('plan_change_enable', 1))
                 throw new ApiException('目前不允许更改订阅，请联系客服或提交工单操作');
-            // 只许升级不许降级：新套餐流量小于当前套餐视为降级，拦下。
+            // 同类套餐只许升级不许降级（月付→月付、流量包→流量包），
+            // 按流量大小判；跨类（月付↔流量包）允许换。
             // 否则剩余价值折抵后会出现 0 元支付并退余额（100G 换 50G 实测）。
             $currentPlan = Plan::find($user->plan_id);
             $newPlan = Plan::find($order->plan_id);
-            if ($currentPlan && $newPlan && (int) $newPlan->transfer_enable < (int) $currentPlan->transfer_enable)
+            $currentIsOneTime = $user->expired_at === NULL;
+            $newIsOneTime = PlanService::getPeriodKey((string) $order->period) === Plan::PERIOD_ONETIME;
+            if ($currentPlan && $newPlan && $currentIsOneTime === $newIsOneTime
+                && (int) $newPlan->transfer_enable < (int) $currentPlan->transfer_enable)
                 throw new ApiException('当前订阅未到期，不支持降级更换套餐，请到期后再购买或联系客服');
             $order->type = Order::TYPE_UPGRADE;
             if ((int) admin_setting('surplus_enable', 1))
                 $this->getSurplusValue($user, $order);
-            if ($order->surplus_amount >= $order->total_amount) {
-                $order->surplus_credit = (int) ($order->surplus_amount - $order->total_amount);
-                $order->total_amount = 0;
-            } else {
-                $order->total_amount = (int) ($order->total_amount - $order->surplus_amount);
-            }
+            // 折抵封顶为新套餐价的 50%：永不出现 0 元/负数支付，也不退余额。
+            $order->surplus_amount = (int) min((int) $order->surplus_amount, intdiv((int) $order->total_amount, 2));
+            $order->surplus_credit = 0;
+            $order->total_amount = (int) ($order->total_amount - $order->surplus_amount);
         } else if (($user->expired_at === null || $user->expired_at > time()) && $order->plan_id == $user->plan_id) { // 用户订阅未过期或按流量订阅 且购买订阅与当前订阅相同 === 续费
             $order->type = Order::TYPE_RENEWAL;
         } else { // 新购
