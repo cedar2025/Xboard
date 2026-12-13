@@ -807,25 +807,182 @@ body.sl-sheet-open .woot--bubble-holder {
   border-bottom-left-radius: 5px;
 }
 
-/* Auth Screen */
-.sl-auth-wrap {
+/* ---------- 登录 / 注册 / 找回密码 ----------
+   柔和彩色光斑背景 + 居中毛玻璃卡片。注册和找回密码是分步流程（邮箱 → 验证码 → 密码），
+   验证码单独一屏：大信封图标 + 6 格输入 + 打开邮箱按钮，确保用户注意到「去邮箱查收」。 */
+.sl-auth {
+  position: relative;
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
-  background:
-    radial-gradient(45% 45% at 15% 15%, var(--ios-accent-soft), transparent 70%),
-    radial-gradient(40% 45% at 85% 85%, rgba(175, 82, 222, 0.12), transparent 70%),
-    var(--ios-bg);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 48px 16px 28px;
+  overflow: hidden;
+  background: var(--ios-bg);
 }
+.sl-auth-bg { position: absolute; inset: 0; pointer-events: none; filter: blur(40px); opacity: 0.9; }
+.sl-auth-bg i { position: absolute; border-radius: 50%; }
+.sl-auth-bg i:nth-child(1) { width: 46vw; height: 46vw; left: -10vw; top: -12vw; background: radial-gradient(closest-side, color-mix(in srgb, var(--ios-accent) 45%, transparent), transparent); }
+.sl-auth-bg i:nth-child(2) { width: 40vw; height: 40vw; right: -8vw; top: -6vw; background: radial-gradient(closest-side, rgba(175, 130, 255, 0.45), transparent); }
+.sl-auth-bg i:nth-child(3) { width: 44vw; height: 44vw; right: 0; bottom: -18vw; background: radial-gradient(closest-side, rgba(90, 220, 190, 0.4), transparent); }
+.sl-auth-bg i:nth-child(4) { width: 36vw; height: 36vw; left: 4vw; bottom: -12vw; background: radial-gradient(closest-side, rgba(255, 160, 200, 0.38), transparent); }
+html[data-sl-theme="dark"] .sl-auth-bg { opacity: 0.55; }
+
+#sl-auth-theme.sl-auth-theme {
+  position: absolute; top: 18px; right: 18px; z-index: 2;
+  width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 0; cursor: pointer;
+  background: color-mix(in srgb, var(--ios-surface) 70%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  color: var(--ios-muted);
+  box-shadow: 0 0 0 0.5px var(--ios-line);
+}
+.sl-auth-theme:hover { color: var(--ios-text); }
+.sl-auth-sub .sl-auth-sub-line { display: block; }
+
 .sl-auth-card {
+  position: relative;
   width: 100%;
   max-width: 420px;
-  background: var(--ios-surface);
-  border-radius: 26px;
-  padding: 28px 24px;
-  box-shadow: var(--ios-shadow-lg);
+  padding: 30px 32px 28px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--ios-surface) 84%, transparent);
+  backdrop-filter: blur(28px) saturate(1.4);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  box-shadow: 0 30px 80px rgba(30, 40, 90, 0.16), inset 0 0 0 1px color-mix(in srgb, #fff 60%, transparent);
 }
+html[data-sl-theme="dark"] .sl-auth-card { box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.sl-auth-brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--ios-text); margin-bottom: 24px; }
+.sl-auth-logo {
+  width: 36px; height: 36px; border-radius: 11px; flex: none;
+  display: grid; place-items: center;
+  background: var(--ios-accent); color: #fff; font-size: 16px;
+  box-shadow: 0 6px 16px var(--ios-accent-glow);
+}
+.sl-auth-seg {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+  padding: 3px; margin-bottom: 22px; border-radius: 11px;
+  background: var(--ios-fill);
+}
+.sl-auth-seg button {
+  padding: 8px; border: 0; border-radius: 9px; background: transparent; cursor: pointer;
+  font: inherit; font-size: 13.5px; color: var(--ios-muted);
+}
+.sl-auth-seg button.is-active { background: var(--ios-surface); color: var(--ios-text); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+.sl-auth-steps { display: flex; gap: 6px; margin: -6px 0 18px; }
+.sl-auth-steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--ios-fill); transition: background 0.25s ease; }
+.sl-auth-steps i.is-on { background: var(--ios-accent); }
+.sl-auth-back {
+  display: inline-flex; align-items: center; gap: 2px;
+  margin: 0 0 16px -4px; padding: 4px;
+  border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 13.5px; color: var(--ios-accent);
+}
+.sl-auth-title { margin: 0; font-size: 24px; font-weight: 700; color: var(--ios-text); letter-spacing: 0.2px; }
+.sl-auth-sub { margin: 6px 0 22px; font-size: 14px; line-height: 1.6; color: var(--ios-muted); overflow-wrap: anywhere; }
+.sl-auth-sub b { color: var(--ios-text); font-weight: 600; }
+.sl-auth-form { display: grid; animation: sl-auth-step-in 0.28s ease-out; }
+@keyframes sl-auth-step-in { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+
+.sl-af { margin-bottom: 14px; }
+.sl-af-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.sl-af-head label { font-size: 13px; font-weight: 600; color: var(--ios-text); }
+.sl-af-opt { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--ios-faint); }
+.sl-af-link { border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; font-size: 12.5px; color: var(--ios-accent); }
+.sl-af-link:disabled { color: var(--ios-faint); cursor: default; }
+.sl-af-input {
+  width: 100%; height: 46px; padding: 0 14px;
+  border-radius: 12px; border: 1px solid var(--ios-line);
+  background: var(--ios-surface); color: var(--ios-text);
+  font: inherit; font-size: 15px; outline: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.sl-af-input::placeholder { color: var(--ios-faint); }
+.sl-af-input:focus { border-color: var(--ios-accent); box-shadow: 0 0 0 4px var(--ios-accent-soft); }
+.sl-af-pwd { position: relative; }
+.sl-af-pwd .sl-af-input { padding-right: 48px; }
+.sl-af-pwd .sl-pwd-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); margin: 0; }
+
+.sl-mail-badge {
+  position: relative; width: 68px; height: 68px; border-radius: 20px; margin-bottom: 16px;
+  display: grid; place-items: center;
+  color: var(--ios-accent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ios-accent) 16%, var(--ios-surface)), color-mix(in srgb, var(--ios-accent) 26%, var(--ios-surface)));
+}
+.sl-mail-badge i {
+  position: absolute; right: -6px; bottom: -6px;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--ios-green); color: #fff;
+  border: 3px solid var(--ios-surface);
+  animation: sl-badge-pop 0.4s 0.15s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.sl-mail-badge i svg { stroke-width: 3; width: 13px; height: 13px; }
+@keyframes sl-badge-pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+.sl-otp { position: relative; margin-bottom: 12px; }
+.sl-otp-input {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; border: 0; font-size: 16px; caret-color: transparent; cursor: text; z-index: 1;
+}
+.sl-otp-cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.sl-otp-cell {
+  height: 54px; border-radius: 12px;
+  display: grid; place-items: center;
+  border: 1.5px solid var(--ios-line);
+  background: var(--ios-surface);
+  font-size: 22px; font-weight: 600; color: var(--ios-text);
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.sl-otp-cell.is-filled { border-color: color-mix(in srgb, var(--ios-accent) 45%, var(--ios-line)); }
+.sl-otp-cell.is-cur { border-color: var(--ios-accent); box-shadow: 0 0 0 4px var(--ios-accent-soft); }
+.sl-otp.is-error .sl-otp-cell { border-color: var(--ios-red); }
+.sl-otp-err { margin: -4px 0 12px; font-size: 12.5px; color: var(--ios-red); }
+.sl-open-mail {
+  display: grid; place-items: center; height: 42px; margin-bottom: 12px;
+  border-radius: 12px; background: var(--ios-fill); color: var(--ios-text);
+  font-size: 13.5px; font-weight: 600; text-decoration: none;
+}
+.sl-open-mail:hover { background: var(--ios-fill-2); }
+
+.sl-auth-submit {
+  height: 48px; margin-top: 6px;
+  border: 0; border-radius: 13px; cursor: pointer;
+  background: var(--ios-accent); color: #fff;
+  font: inherit; font-size: 15px; font-weight: 600;
+  box-shadow: 0 10px 22px var(--ios-accent-glow);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.sl-auth-submit:active:not(:disabled) { transform: scale(0.985); }
+.sl-auth-submit:disabled { opacity: 0.45; box-shadow: none; cursor: default; }
+.sl-auth-hint { margin: 16px 0 0; text-align: center; font-size: 13px; color: var(--ios-muted); }
+.sl-auth-hint .sl-af-link { font-size: 13px; }
+.sl-auth-hint-sub { margin-top: 6px; font-size: 12px; color: var(--ios-faint); }
+.sl-auth-foot { margin: 18px 0 0; text-align: center; font-size: 13px; color: var(--ios-muted); }
+.sl-auth-foot button { border: 0; background: transparent; padding: 0 0 0 2px; cursor: pointer; font: inherit; color: var(--ios-accent); font-weight: 600; }
+.sl-auth-home {
+  position: relative; display: inline-flex; align-items: center; gap: 2px;
+  font-size: 13px; color: var(--ios-muted); text-decoration: none;
+}
+.sl-auth-home:hover { color: var(--ios-text); }
+
+@media (max-width: 520px) {
+  .sl-auth { justify-content: flex-start; padding: max(64px, calc(env(safe-area-inset-top) + 56px)) 14px max(24px, env(safe-area-inset-bottom)); }
+  .sl-auth-bg i:nth-child(1) { width: 90vw; height: 90vw; }
+  .sl-auth-bg i:nth-child(2) { width: 80vw; height: 80vw; }
+  .sl-auth-bg i:nth-child(3), .sl-auth-bg i:nth-child(4) { width: 90vw; height: 90vw; }
+  .sl-auth-card { padding: 24px 20px 22px; border-radius: 22px; }
+  .sl-auth-title { font-size: 22px; }
+  .sl-af-input { height: 50px; font-size: 16px; }
+  .sl-otp-cells { gap: 7px; }
+  .sl-otp-cell { height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .sl-auth-form, .sl-mail-badge i { animation: none; } }
 
 /* Knowledge Article Prose */
 .sl-prose {

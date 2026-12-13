@@ -2129,42 +2129,161 @@
   var EYE_OFF_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  function renderAuth(mode) {
+  // 常见邮箱的网页版入口：发送验证码后给一个「打开邮箱」按钮，少一步找邮箱的麻烦
+  var MAILBOX_LINKS = [
+    { re: /^(gmail|googlemail)\.com$/, name: 'Gmail', url: 'https://mail.google.com/' },
+    { re: /^(qq|foxmail|vip\.qq)\.com$/, name: 'QQ 邮箱', url: 'https://mail.qq.com/' },
+    { re: /^163\.com$/, name: '163 邮箱', url: 'https://mail.163.com/' },
+    { re: /^126\.com$/, name: '126 邮箱', url: 'https://mail.126.com/' },
+    { re: /^yeah\.net$/, name: 'Yeah 邮箱', url: 'https://mail.yeah.net/' },
+    { re: /^(outlook|hotmail|live|msn)\.(com|jp|cn)$/, name: 'Outlook', url: 'https://outlook.live.com/mail/' },
+    { re: /^yahoo\.(com|co\.jp)$/, name: 'Yahoo 邮箱', url: 'https://mail.yahoo.com/' },
+    { re: /^(icloud|me|mac)\.com$/, name: 'iCloud 邮件', url: 'https://www.icloud.com/mail/' },
+    { re: /^sina\.(com|cn)$/, name: '新浪邮箱', url: 'https://mail.sina.com.cn/' },
+    { re: /^139\.com$/, name: '139 邮箱', url: 'https://mail.10086.cn/' },
+    { re: /^aliyun\.com$/, name: '阿里邮箱', url: 'https://mail.aliyun.com/' },
+    { re: /^(proton\.me|protonmail\.com)$/, name: 'Proton Mail', url: 'https://mail.proton.me/' }
+  ];
+  function mailboxOf(email) {
+    var domain = String(email).split('@')[1] || '';
+    domain = domain.toLowerCase();
+    for (var i = 0; i < MAILBOX_LINKS.length; i++) if (MAILBOX_LINKS[i].re.test(domain)) return MAILBOX_LINKS[i];
+    return null;
+  }
+  function maskEmail(email) {
+    var at = email.indexOf('@');
+    if (at < 1) return email;
+    var local = email.slice(0, at);
+    var keep = local.length > 4 ? 3 : 1;
+    return local.slice(0, keep) + '***' + email.slice(at);
+  }
+  function svgIcon(paths, size) {
+    return '<svg viewBox="0 0 24 24" width="' + (size || 18) + '" height="' + (size || 18) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  }
+  var AUTH_ICONS = {
+    moon: svgIcon('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>'),
+    sun: svgIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'),
+    back: svgIcon('<path d="M15 18l-6-6 6-6"/>', 16),
+    check: svgIcon('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 14),
+    mail: svgIcon('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>', 30)
+  };
+
+  // 注册 / 找回密码是分步流程：填邮箱 → 查收邮件填验证码 → 设置密码。登录只有一屏。
+  // 流程状态放在内存里，切换深浅色等重渲染不会丢；换了页面（登录/注册/找回）就从第一步重新开始。
+  var authFlow = { mode: '', step: 'email', email: '', code: '', invite: '', cooldownUntil: 0, codeError: '' };
+  var authCooldownTimer = null;
+
+  function authSteps(mode) {
     var cfg = state.guestConfig || {};
-    var tabMode = mode === 'register' ? 'register' : (mode === 'reset-password' ? 'reset' : 'login');
-    var invitePrefill = localStorage.getItem(INVITE_KEY) || '';
-    var showEmailCode = (tabMode === 'register' && cfg.is_email_verify) || tabMode === 'reset';
+    if (mode === 'login') return ['email'];
+    if (mode === 'register' && !cfg.is_email_verify) return ['email', 'password'];
+    return ['email', 'code', 'password'];
+  }
+  function authCooldownLeft() { return Math.max(0, Math.ceil((authFlow.cooldownUntil - Date.now()) / 1000)); }
+
+  function authField(id, label, input, aside) {
+    return '<div class="sl-af">' +
+      '<div class="sl-af-head"><label for="' + id + '">' + label + '</label>' + (aside || '') + '</div>' + input +
+    '</div>';
+  }
+
+  function renderAuthStep(mode, step) {
+    var cfg = state.guestConfig || {};
+    var isReset = mode === 'reset';
+    var emailInput = '<input id="sl-auth-email" class="sl-af-input" type="email" required autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="name@example.com" value="' + esc(authFlow.email) + '" />';
+    var pwdInput = function (isNew) {
+      return '<div class="sl-af-pwd"><input id="sl-auth-pwd" class="sl-af-input" type="password" required autocomplete="' + (isNew ? 'new-password' : 'current-password') + '"' + (isNew ? ' minlength="8"' : '') + ' placeholder="' + (isNew ? '至少 8 位' : '输入登录密码') + '" />' +
+        '<button type="button" id="sl-pwd-eye" class="sl-pwd-eye" aria-label="显示密码" aria-pressed="false">' + EYE_ICON + '</button></div>';
+    };
+
+    if (mode === 'login') {
+      return '<h1 class="sl-auth-title">欢迎回来</h1><p class="sl-auth-sub">登录后管理订阅、流量和账户</p>' +
+        authField('sl-auth-email', '邮箱', emailInput) +
+        authField('sl-auth-pwd', '密码', pwdInput(false), '<button type="button" class="sl-af-link" data-auth-nav="reset-password">忘记密码？</button>') +
+        '<button type="submit" id="sl-auth-submit" class="sl-auth-submit">登录</button>';
+    }
+
+    if (step === 'email') {
+      var needCode = authSteps(mode).indexOf('code') >= 0;
+      return '<h1 class="sl-auth-title">' + (isReset ? '找回密码' : '创建账号') + '</h1>' +
+        '<p class="sl-auth-sub">' + (isReset ? '输入注册时用的邮箱，我们会发送验证码' : (needCode ? '先填写邮箱，我们会发送一个验证码' : '先填写你的邮箱')) + '</p>' +
+        authField('sl-auth-email', '邮箱', emailInput) +
+        '<button type="submit" id="sl-auth-submit" class="sl-auth-submit">' + (needCode ? '发送验证码' : '下一步') + '</button>';
+    }
+
+    if (step === 'code') {
+      var box = mailboxOf(authFlow.email);
+      var left = authCooldownLeft();
+      var cells = '';
+      for (var i = 0; i < 6; i++) {
+        var ch = authFlow.code.charAt(i);
+        cells += '<span class="sl-otp-cell' + (ch ? ' is-filled' : '') + (i === Math.min(authFlow.code.length, 5) ? ' is-cur' : '') + '">' + esc(ch) + '</span>';
+      }
+      return '<div class="sl-mail-badge">' + AUTH_ICONS.mail + '<i>' + AUTH_ICONS.check + '</i></div>' +
+        '<h1 class="sl-auth-title">查收你的邮箱</h1>' +
+        '<p class="sl-auth-sub">6 位验证码已发送至 <b>' + esc(authFlow.email) + '</b><span class="sl-auth-sub-line">5 分钟内有效，输入后自动进入下一步</span></p>' +
+        '<div class="sl-otp' + (authFlow.codeError ? ' is-error' : '') + '">' +
+          '<input id="sl-auth-code" class="sl-otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="6 位邮箱验证码" value="' + esc(authFlow.code) + '" />' +
+          '<div class="sl-otp-cells" aria-hidden="true">' + cells + '</div>' +
+        '</div>' +
+        (authFlow.codeError ? '<p class="sl-otp-err">' + esc(authFlow.codeError) + '</p>' : '') +
+        (box ? '<a class="sl-open-mail" href="' + box.url + '" target="_blank" rel="noopener">打开 ' + esc(box.name) + ' ↗</a>' : '') +
+        '<button type="submit" id="sl-auth-submit" class="sl-auth-submit"' + (authFlow.code.length === 6 ? '' : ' disabled') + '>下一步：' + (isReset ? '设置新密码' : '设置密码') + '</button>' +
+        '<p class="sl-auth-hint">没收到？<button type="button" id="sl-resend" class="sl-af-link"' + (left ? ' disabled' : '') + '>' + (left ? left + ' 秒后可重新发送' : '重新发送') + '</button></p>' +
+        '<p class="sl-auth-hint sl-auth-hint-sub">请检查垃圾邮件，或在邮箱里搜索「' + esc(siteTitle()) + '」</p>';
+    }
+
+    // step === 'password'
+    var showInvite = mode === 'register';
+    return '<h1 class="sl-auth-title">' + (isReset ? '设置新密码' : '设置密码') + '</h1>' +
+      '<p class="sl-auth-sub">' + (isReset ? '为 <b>' + esc(authFlow.email) + '</b> 设置一个新密码' : '最后一步，设置登录密码就好') + '</p>' +
+      authField('sl-auth-pwd', isReset ? '新密码' : '密码', pwdInput(true)) +
+      (showInvite ? authField('sl-auth-invite', '邀请码' + (cfg.is_invite_force ? '' : '<span class="sl-af-opt">选填</span>'),
+        '<input id="sl-auth-invite" class="sl-af-input" type="text" value="' + esc(authFlow.invite || localStorage.getItem(INVITE_KEY) || '') + '" placeholder="' + (cfg.is_invite_force ? '必填' : '有就填，没有可以留空') + '" />') : '') +
+      '<button type="submit" id="sl-auth-submit" class="sl-auth-submit">' + (isReset ? '重置密码' : '注册并登录') + '</button>';
+  }
+
+  function renderAuth(route) {
+    var mode = route === 'register' ? 'register' : (route === 'reset-password' ? 'reset' : 'login');
+    if (authFlow.mode !== mode) { authFlow.mode = mode; authFlow.step = 'email'; authFlow.code = ''; authFlow.codeError = ''; }
+    var steps = authSteps(mode);
+    if (steps.indexOf(authFlow.step) < 0) authFlow.step = 'email';
+    var stepIdx = steps.indexOf(authFlow.step);
+    var isDark = document.documentElement.getAttribute('data-sl-theme') === 'dark';
+
+    var top;
+    if (stepIdx > 0) {
+      var prev = steps[stepIdx - 1];
+      top = '<button type="button" class="sl-auth-back" data-auth-step="' + prev + '">' + AUTH_ICONS.back + (prev === 'email' ? '更换邮箱' : '上一步') + '</button>';
+    } else if (mode === 'reset') {
+      top = '<button type="button" class="sl-auth-back" data-auth-nav="login">' + AUTH_ICONS.back + '返回登录</button>';
+    } else {
+      top = '<div class="sl-auth-seg" role="tablist">' +
+        '<button type="button" role="tab" data-auth-nav="login" aria-selected="' + (mode === 'login') + '" class="' + (mode === 'login' ? 'is-active' : '') + '">登录</button>' +
+        '<button type="button" role="tab" data-auth-nav="register" aria-selected="' + (mode === 'register') + '" class="' + (mode === 'register' ? 'is-active' : '') + '">注册</button>' +
+      '</div>';
+    }
+    var bar = '';
+    if (steps.length > 1) {
+      bar = '<div class="sl-auth-steps" aria-label="第 ' + (stepIdx + 1) + ' 步，共 ' + steps.length + ' 步">';
+      for (var i = 0; i < steps.length; i++) bar += '<i class="' + (i <= stepIdx ? 'is-on' : '') + '"></i>';
+      bar += '</div>';
+    }
 
     return (
-      '<div class="sl-auth-wrap">' +
+      '<div class="sl-auth">' +
+        '<div class="sl-auth-bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
+        '<button type="button" id="sl-auth-theme" class="sl-auth-theme" aria-label="' + (isDark ? '切换到浅色模式' : '切换到深色模式') + '">' + (isDark ? AUTH_ICONS.sun : AUTH_ICONS.moon) + '</button>' +
         '<div class="sl-auth-card">' +
-          '<div style="text-align:center;margin-bottom:22px">' +
-            '<div class="sl-brand-mark" style="width:54px;height:54px;border-radius:16px;font-size:24px;margin:0 auto 12px;box-shadow:0 10px 26px var(--ios-accent-glow)">✦</div>' +
-            '<h1 style="margin:0;font-size:23px;font-weight:700">' + esc(siteTitle()) + '</h1>' +
-            '<p class="sl-muted" style="margin:4px 0 0;font-size:13px">' + (tabMode === 'register' ? '创建你的账号，立即开始连接' : (tabMode === 'reset' ? '通过邮箱验证码重设密码' : '登录后管理订阅、节点和账户')) + '</p>' +
-          '</div>' +
-          '<div class="ios-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:18px">' +
-            '<button type="button" data-auth-nav="login" class="' + (tabMode === 'login' ? 'is-active' : '') + '">登录</button>' +
-            '<button type="button" data-auth-nav="register" class="' + (tabMode === 'register' ? 'is-active' : '') + '">注册</button>' +
-            '<button type="button" data-auth-nav="reset-password" class="' + (tabMode === 'reset' ? 'is-active' : '') + '">找回</button>' +
-          '</div>' +
-          '<form id="sl-auth-form" style="display:grid;gap:12px">' +
-            '<div class="ios-group" style="box-shadow:none;border:0.5px solid var(--ios-line)">' +
-              '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">邮箱</span><input id="sl-auth-email" class="ios-input" type="email" required autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="name@example.com" /></div>' +
-              (showEmailCode ? '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">验证码</span><input id="sl-auth-code" class="ios-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6位邮箱验证码" /><button type="button" id="sl-send-code" class="ios-btn ios-btn-tinted ios-btn-sm">发送</button></div>' +
-              '<div id="sl-code-hint" class="sl-muted" style="display:none;padding:8px 14px;font-size:12.5px;line-height:1.5">没收到邮件？请查看垃圾邮件/广告邮件分类，或在邮箱里搜索「StarLink」。</div>' : '') +
-              '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">' + (tabMode === 'reset' ? '新密码' : '密码') + '</span><input id="sl-auth-pwd" class="ios-input" type="password" required autocomplete="' + (tabMode === 'login' ? 'current-password' : 'new-password') + '"' + (tabMode === 'login' ? '' : ' minlength="8"') + ' placeholder="' + (tabMode === 'login' ? '输入登录密码' : '至少 8 位字符') + '" /><button type="button" id="sl-pwd-eye" class="sl-pwd-eye" aria-label="显示密码" aria-pressed="false">' + EYE_ICON + '</button></div>' +
-              (tabMode === 'register' ? '<div class="ios-row no-inset"><span class="sl-muted" style="width:62px;font-size:13px;flex:none">邀请码</span><input id="sl-auth-invite" class="ios-input" type="text" value="' + esc(invitePrefill) + '" placeholder="' + (cfg.is_invite_force ? '必填邀请码' : '选填邀请码') + '" /></div>' : '') +
-            '</div>' +
-            '<button type="submit" id="sl-auth-submit" class="ios-btn ios-btn-primary ios-btn-block" style="margin-top:4px;padding:12px 18px;font-size:15px">' +
-              (tabMode === 'register' ? '注册并登录' : (tabMode === 'reset' ? '确认重置密码' : '登录')) +
-            '</button>' +
+          '<div class="sl-auth-brand"><span class="sl-auth-logo">✦</span><span>' + esc(siteTitle()) + '</span></div>' +
+          bar + top +
+          '<form id="sl-auth-form" class="sl-auth-form sl-auth-step-' + authFlow.step + '" data-step="' + authFlow.step + '">' +
+            renderAuthStep(mode, authFlow.step) +
           '</form>' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:12.5px">' +
-            '<a href="/" style="color:var(--ios-muted);text-decoration:none">← 返回首页</a>' +
-            '<button type="button" id="sl-auth-theme" style="border:0;background:transparent;color:var(--ios-accent);cursor:pointer;font-size:12.5px;font-family:inherit">切换深浅模式</button>' +
-          '</div>' +
+          (mode === 'login' ? '<p class="sl-auth-foot">还没有账号？<button type="button" data-auth-nav="register">免费注册</button></p>'
+            : (mode === 'register' && stepIdx === 0 ? '<p class="sl-auth-foot">已有账号？<button type="button" data-auth-nav="login">直接登录</button></p>' : '')) +
         '</div>' +
+        '<a class="sl-auth-home" href="/">' + AUTH_ICONS.back + '返回首页</a>' +
       '</div>'
     );
   }
@@ -3130,11 +3249,23 @@
   }
 
   function bindAuthEvents() {
+    var mode = authFlow.mode;
+    var steps = authSteps(mode);
+    var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
     document.querySelectorAll('[data-auth-nav]').forEach(function (b) {
       b.addEventListener('click', function () { navigate(b.getAttribute('data-auth-nav')); });
     });
+    document.querySelectorAll('[data-auth-step]').forEach(function (b) {
+      b.addEventListener('click', function () { authFlow.step = b.getAttribute('data-auth-step'); authFlow.codeError = ''; render(); });
+    });
     var themeBtn = document.getElementById('sl-auth-theme');
-    if (themeBtn) themeBtn.addEventListener('click', toggleDarkMode);
+    if (themeBtn) themeBtn.addEventListener('click', function () {
+      // 重渲染前先记下输入中的内容
+      var e = document.getElementById('sl-auth-email'); if (e) authFlow.email = e.value.trim();
+      var inv = document.getElementById('sl-auth-invite'); if (inv) authFlow.invite = inv.value.trim();
+      toggleDarkMode();
+    });
 
     var eye = document.getElementById('sl-pwd-eye');
     if (eye) {
@@ -3148,74 +3279,135 @@
       });
     }
 
-    var sendBtn = document.getElementById('sl-send-code');
-    if (sendBtn) {
-      sendBtn.addEventListener('click', function () {
-        var emailEl = document.getElementById('sl-auth-email');
-        var email = emailEl.value.trim();
-        if (!email) { toast('请先输入邮箱地址', true); emailEl.focus(); return; }
-        if (!EMAIL_RE.test(email)) { toast('邮箱格式不正确', true); emailEl.focus(); return; }
-        sendBtn.disabled = true;
-        api('passport/comm/sendEmailVerify', { method: 'POST', noAuth: true, body: { email: email } }).then(function () {
-          toast('验证码已发送，请查收邮件');
-          var hint = document.getElementById('sl-code-hint');
-          if (hint) hint.style.display = 'block';
-          var sec = 60;
-          var iv = setInterval(function () {
-            sec--;
-            if (sec <= 0) { clearInterval(iv); sendBtn.disabled = false; sendBtn.textContent = '发送'; }
-            else sendBtn.textContent = sec + 's';
-          }, 1000);
-        }).catch(function (e) {
-          sendBtn.disabled = false;
-          toast(e.message, true);
+    function goStep(step) { authFlow.step = step; render(); }
+    function nextOf(step) { return steps[steps.indexOf(step) + 1]; }
+
+    function tickCooldown() {
+      if (authCooldownTimer) clearInterval(authCooldownTimer);
+      authCooldownTimer = setInterval(function () {
+        var btn = document.getElementById('sl-resend');
+        var left = authCooldownLeft();
+        if (!btn) { if (!left) { clearInterval(authCooldownTimer); authCooldownTimer = null; } return; }
+        btn.disabled = left > 0;
+        btn.textContent = left ? left + ' 秒后可重新发送' : '重新发送';
+        if (!left) { clearInterval(authCooldownTimer); authCooldownTimer = null; }
+      }, 1000);
+    }
+
+    function sendCode(btn, busyText, isResend) {
+      return runBusy(btn, busyText, function () {
+        return api('passport/comm/sendEmailVerify', { method: 'POST', noAuth: true, body: { email: authFlow.email } }).then(function () {
+          authFlow.cooldownUntil = Date.now() + 60000;
+          authFlow.code = '';
+          authFlow.codeError = '';
+          goStep('code');
+          tickCooldown();
+          if (isResend) toast('已重新发送验证码');
         });
       });
     }
 
+    var resend = document.getElementById('sl-resend');
+    if (resend) {
+      if (authCooldownLeft()) tickCooldown();
+      resend.addEventListener('click', function () { sendCode(resend, '发送中…', true); });
+    }
+
+    // 验证码：一个真实输入框盖在 6 个格子上，粘贴、系统自动填充都能用；填满 6 位自动进入下一步
+    var codeEl = document.getElementById('sl-auth-code');
+    if (codeEl) {
+      var cellsEl = document.querySelectorAll('.sl-otp-cell');
+      var paint = function () {
+        var v = codeEl.value;
+        cellsEl.forEach(function (c, i) {
+          c.textContent = v.charAt(i);
+          c.classList.toggle('is-filled', !!v.charAt(i));
+          c.classList.toggle('is-cur', document.activeElement === codeEl && i === Math.min(v.length, 5));
+        });
+      };
+      codeEl.addEventListener('input', function () {
+        codeEl.value = codeEl.value.replace(/\D/g, '').slice(0, 6);
+        authFlow.code = codeEl.value;
+        if (authFlow.codeError) { authFlow.codeError = ''; var otp = codeEl.closest('.sl-otp'); if (otp) otp.classList.remove('is-error'); var er = document.querySelector('.sl-otp-err'); if (er) er.remove(); }
+        var sub = document.getElementById('sl-auth-submit');
+        if (sub) sub.disabled = codeEl.value.length !== 6;
+        paint();
+        if (codeEl.value.length === 6) setTimeout(function () { if (authFlow.step === 'code' && authFlow.code.length === 6) goStep(nextOf('code')); }, 250);
+      });
+      codeEl.addEventListener('focus', paint);
+      codeEl.addEventListener('blur', paint);
+      if (finePointer) codeEl.focus();
+    }
+
+    var first = document.querySelector('#sl-auth-form .sl-af-input');
+    if (first && finePointer && !first.value) first.focus();
+
     var form = document.getElementById('sl-auth-form');
-    if (form) {
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var email = document.getElementById('sl-auth-email').value.trim();
-        var password = document.getElementById('sl-auth-pwd').value;
-        var codeEl = document.getElementById('sl-auth-code');
-        var invEl = document.getElementById('sl-auth-invite');
-        var btn = document.getElementById('sl-auth-submit');
-        // 提交前先在前端校验，省一次请求，也让错误提示更具体
-        if (!EMAIL_RE.test(email)) { toast('邮箱格式不正确', true); document.getElementById('sl-auth-email').focus(); return; }
-        if (state.route !== 'login' && password.length < 8) { toast('密码至少需要 8 位', true); document.getElementById('sl-auth-pwd').focus(); return; }
-        if (codeEl && state.route === 'reset-password' && !codeEl.value.trim()) { toast('请输入邮箱验证码', true); codeEl.focus(); return; }
-        btn.disabled = true;
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('sl-auth-submit');
+      var step = authFlow.step;
+      var emailEl = document.getElementById('sl-auth-email');
+      if (emailEl) {
+        var email = emailEl.value.trim();
+        if (!EMAIL_RE.test(email)) { toast('邮箱格式不正确', true); emailEl.focus(); return; }
+        authFlow.email = email;
+      }
 
-        var endpoint = 'passport/auth/login';
-        var payload = { email: email, password: password };
-        if (state.route === 'register') {
-          endpoint = 'passport/auth/register';
-          if (codeEl) payload.email_code = codeEl.value.trim();
-          if (invEl && invEl.value.trim()) payload.invite_code = invEl.value.trim();
-        } else if (state.route === 'reset-password') {
-          endpoint = 'passport/auth/forget';
-          payload.email_code = codeEl ? codeEl.value.trim() : '';
-        }
+      if (mode !== 'login' && step === 'email') {
+        if (nextOf('email') === 'code') sendCode(btn, '正在发送…');
+        else goStep(nextOf('email'));
+        return;
+      }
+      if (step === 'code') {
+        if (authFlow.code.length !== 6) { toast('请输入 6 位验证码', true); return; }
+        goStep(nextOf('code'));
+        return;
+      }
 
-        api(endpoint, { method: 'POST', noAuth: true, body: payload }).then(function (r) {
-          if (state.route === 'reset-password') {
+      var password = document.getElementById('sl-auth-pwd').value;
+      if (mode !== 'login' && password.length < 8) { toast('密码至少需要 8 位', true); document.getElementById('sl-auth-pwd').focus(); return; }
+      var invEl = document.getElementById('sl-auth-invite');
+      if (invEl) authFlow.invite = invEl.value.trim();
+
+      var endpoint = 'passport/auth/login';
+      var payload = { email: authFlow.email, password: password };
+      if (mode === 'register') {
+        endpoint = 'passport/auth/register';
+        if (steps.indexOf('code') >= 0) payload.email_code = authFlow.code;
+        if (authFlow.invite) payload.invite_code = authFlow.invite;
+      } else if (mode === 'reset') {
+        endpoint = 'passport/auth/forget';
+        payload.email_code = authFlow.code;
+      }
+
+      runBusy(btn, mode === 'login' ? '登录中…' : '请稍候…', function () {
+        return api(endpoint, { method: 'POST', noAuth: true, body: payload }).then(function (r) {
+          if (mode === 'reset') {
+            authFlow.step = 'email'; authFlow.code = '';
             toast('密码已重置，请登录');
             navigate('login');
             return;
           }
           var authData = r.data && r.data.auth_data;
           if (!authData) throw new Error('登录响应异常');
+          authFlow.step = 'email'; authFlow.code = ''; authFlow.invite = '';
           setToken(authData);
-          toast('欢迎回来');
+          toast(mode === 'register' ? '注册成功，欢迎加入' : '欢迎回来');
           navigate('dashboard');
         }).catch(function (err) {
-          btn.disabled = false;
-          toast(err.message, true);
+          // 验证码错误/过期：回到验证码那一步并标红，而不是停在密码页让人摸不着头脑
+          if (steps.indexOf('code') >= 0 && /验证码/.test(err.message || '')) {
+            authFlow.code = '';
+            authFlow.codeError = err.message;
+            goStep('code');
+            return;
+          }
+          throw err;
         });
       });
-    }
+    });
   }
 
   // 首页公告条滚动：≥2 条时每 5s 换下一条标题（上滑淡入）。悬停/键盘聚焦/弹窗打开/页面切到后台时暂停；
