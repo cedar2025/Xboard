@@ -430,6 +430,21 @@ test('手机底部导航：常用页面直达、待回复工单数、「更多�
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
   await tabbar.getByRole('button', { name: '更多页面' }).click();
   await expect(page.locator('.sidebar.is-open')).toHaveCount(1);
+  await page.goBack();
+  // 正在输入时收起底部导航
+  await page.getByRole('textbox', { name: '搜索邮箱' }).focus();
+  await expect(tabbar).toHaveCSS('opacity', '0');
+  await page.getByRole('textbox', { name: '搜索邮箱' }).blur();
+  await expect(tabbar).toHaveCSS('opacity', '1');
+  // 页面里再宽的内容也不能把整页撑宽（iOS 会因此把整页缩小、右侧露出空白）
+  const widths = await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.style.width = '900px';
+    d.style.height = '2px';
+    document.querySelector('.content')!.appendChild(d);
+    return [document.documentElement.scrollWidth, document.documentElement.clientWidth];
+  });
+  expect(widths[0]).toBe(widths[1]);
   expect(errors).toEqual([]);
 });
 
