@@ -17,6 +17,7 @@ use App\Http\Controllers\V2\Admin\CommissionController;
 use App\Http\Controllers\V2\Admin\ServerTrendController;
 use App\Http\Controllers\V2\Admin\MailLogController;
 use App\Http\Controllers\V2\Admin\MailScheduleController;
+use App\Http\Controllers\V2\Admin\ActivityController;
 use App\Http\Controllers\V2\Admin\AlertController;
 use App\Http\Controllers\V2\Admin\NoticeController;
 use App\Http\Controllers\V2\Admin\TicketController;
@@ -201,6 +202,18 @@ class AdminRoute
             $router->post('/mail/schedule/cancel', [MailScheduleController::class, 'cancel']);
             $router->get('/analytics/monthly', [AnalyticsController::class, 'monthly']);
             $router->get('/alert/fetch', [AlertController::class, 'fetch']);
+
+            // 活动管理
+            $router->group([
+                'prefix' => 'activity'
+            ], function ($router) {
+                $router->get('/fetch', [ActivityController::class, 'fetch']);
+                $router->get('/coupons', [ActivityController::class, 'coupons']);
+                $router->post('/save', [ActivityController::class, 'save']);
+                $router->post('/show', [ActivityController::class, 'show']);
+                $router->post('/drop', [ActivityController::class, 'drop']);
+                $router->post('/sort', [ActivityController::class, 'sort']);
+            });
 
             // Notice
             $router->group([

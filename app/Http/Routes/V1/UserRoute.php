@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Routes\V1;
 
+use App\Http\Controllers\V1\User\ActivityController;
 use App\Http\Controllers\V1\User\CommController;
 use App\Http\Controllers\V1\User\CouponController;
 use App\Http\Controllers\V1\User\GiftCardController;
@@ -59,6 +60,9 @@ class UserRoute
             $router->post('/invite/rewards/use-topup', [InviteRewardController::class, 'useTopup']);
             // Notice
             $router->get('/notice/fetch', [NoticeController::class, 'fetch']);
+            // 活动
+            $router->get('/activity/fetch', [ActivityController::class, 'fetch']);
+            $router->post('/activity/track', [ActivityController::class, 'track']);
             // Ticket
             $router->post('/ticket/reply', [TicketController::class, 'reply']);
             $router->post('/ticket/close', [TicketController::class, 'close']);

@@ -1552,3 +1552,107 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   .schedule-main { flex-basis: 100%; }
   .coupon-stats-head { margin-top: 0; }
 }
+
+/* ---------- 活动管理 ---------- */
+/* 票券：左侧渐变大字，右侧信息；两个缺口用 mask 挖出来（与用户端一致） */
+.act-ticket { display: flex; height: 112px; min-width: 0; filter: drop-shadow(0 4px 10px rgba(30, 34, 53, 0.1)); }
+.act-ticket.is-compact { height: 96px; }
+.act-ticket.is-ended { filter: grayscale(1); opacity: 0.6; }
+.act-ticket-stub {
+  width: 84px; flex: none; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px 0 0 16px; text-align: center;
+  -webkit-mask: radial-gradient(circle 8px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 8px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.act-ticket.is-compact .act-ticket-stub { width: 74px; }
+.act-ticket-stub b { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -1px; max-width: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-ticket.is-compact .act-ticket-stub b { font-size: 26px; }
+.act-ticket-stub span { font-size: 11.5px; font-weight: 600; opacity: 0.92; margin-top: 4px; }
+.act-ticket-main {
+  flex: 1; min-width: 0; background: #fff; color: #1c1c1e; border-radius: 0 16px 16px 0; padding: 10px 12px 10px 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative; text-align: left;
+  -webkit-mask: radial-gradient(circle 8px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 8px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.act-ticket-main::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; border-left: 1.5px dashed rgba(60, 60, 67, 0.16); }
+.act-ticket-type { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; display: inline-block; }
+.act-ticket-title { font-size: 14.5px; font-weight: 700; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-ticket-sub { font-size: 12px; color: rgba(60, 60, 67, 0.65); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-ticket-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.act-ticket-left { font-size: 11.5px; font-weight: 600; color: #ff3b30; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.act-ticket-left.is-upcoming { color: #ff9500; }
+.act-ticket-left.is-ended { color: rgba(60, 60, 67, 0.6); }
+.act-ticket-btn { font-size: 12px; font-weight: 700; color: #fff; padding: 4px 11px; border-radius: 999px; white-space: nowrap; }
+
+.act-list { list-style: none; margin: 0; padding: 0; }
+.act-list > li { display: grid; grid-template-columns: 300px minmax(0, 1fr) auto auto; align-items: center; gap: 18px; padding: 14px 18px; border-top: 1px solid var(--border); }
+.act-list > li:first-child { border-top: none; }
+.act-list > li.is-muted .act-list-ticket, .act-list > li.is-muted .act-list-title .link-btn { opacity: 0.5; }
+.act-list-ticket { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; min-width: 0; }
+.act-list-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.act-list-title .link-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; font-size: 15px; color: var(--text); cursor: pointer; text-align: left; }
+@media (hover: hover) { .act-list-title .link-btn:hover { color: var(--accent-text); } }
+.act-list-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: 12.5px; color: var(--text-3); align-items: center; }
+.act-list-stats { display: flex; gap: 18px; }
+.act-list-stats > div { display: flex; flex-direction: column; align-items: flex-end; min-width: 56px; }
+.act-list-stats b { font-size: 17px; font-variant-numeric: tabular-nums; color: var(--text); }
+.act-list-stats span { font-size: 11.5px; color: var(--text-3); display: inline-flex; gap: 3px; align-items: center; white-space: nowrap; }
+.act-list-actions { display: flex; align-items: center; gap: 6px; }
+
+.act-editor { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.act-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
+.act-preview-label { font-size: 12px; font-weight: 600; color: var(--text-3); letter-spacing: 0.3px; }
+.act-preview-label:not(:first-child) { margin-top: 8px; }
+.act-preview-note { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--text-2); background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 10px; }
+/* 预览固定用用户端（浅色 iOS）的外观，不随后台主题变化 */
+.act-phone { background: #f2f2f7; border-radius: 26px; padding: 14px; border: 6px solid #1c1c1e; color: #1c1c1e; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', system-ui, sans-serif; }
+.act-phone-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 8px; }
+.act-phone-sec b { font-size: 15px; }
+.act-phone-sec span { font-size: 12px; color: #007aff; }
+.act-phone-detail { background: #fff; display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow: auto; }
+.act-cover { border-radius: 16px; color: #fff; padding: 12px 14px; min-height: 112px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.act-cover::before { content: ''; position: absolute; right: -30px; top: -46px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); }
+.act-cover-big { position: absolute; right: 12px; top: 6px; font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 1.1; }
+.act-cover-big small { font-size: 16px; letter-spacing: 0; margin-left: 1px; }
+.act-cover-chip { position: absolute; left: 12px; top: 12px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.24); }
+.act-cover-title { font-size: 17px; font-weight: 800; position: relative; margin-top: 34px; }
+.act-cover-sub { font-size: 12px; opacity: 0.92; position: relative; margin-top: 2px; }
+.act-detail-left { text-align: center; }
+.act-detail-left .act-ticket-left { font-size: 13px; }
+.act-code { display: flex; align-items: center; justify-content: space-between; border: 1.5px dashed; border-radius: 12px; padding: 8px 12px; }
+.act-code small { display: block; font-size: 11px; color: rgba(60, 60, 67, 0.6); }
+.act-code b { font-size: 17px; letter-spacing: 1.5px; }
+.act-code > span { font-size: 12px; font-weight: 700; }
+.act-rules { background: #f6f6f8; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: rgba(60, 60, 67, 0.85); }
+.act-rules ul, .act-rules ol { margin: 0; padding-left: 18px; }
+.act-rules p { margin: 0 0 4px; }
+.act-cta { text-align: center; color: #fff; font-weight: 700; font-size: 14.5px; padding: 11px; border-radius: 12px; }
+
+.act-swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.act-swatch { width: 40px; height: 40px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 2px var(--surface); outline: none; transition: transform 0.15s; }
+.act-swatch.is-active { border-color: var(--text); transform: scale(1.06); }
+.act-swatch:focus-visible { border-color: var(--accent); }
+.act-switches { display: flex; flex-direction: column; gap: 10px; }
+.act-warn { display: flex; gap: 8px; align-items: center; color: var(--warning); background: var(--warning-soft); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 13px; }
+:root[data-theme='dark'] .act-swatch { box-shadow: inset 0 0 0 2px var(--surface); }
+
+@media (max-width: 1100px) {
+  .act-list > li { grid-template-columns: 260px minmax(0, 1fr) auto; }
+  .act-list-stats { grid-column: 2; justify-content: flex-start; }
+  .act-list-stats > div { align-items: flex-start; }
+  .act-list-actions { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 900px) {
+  .act-editor { grid-template-columns: minmax(0, 1fr); }
+  .act-preview { position: static; order: -1; }
+  .act-phone-detail { display: none; }
+  .act-preview-detail-label { display: none; }
+}
+@media (max-width: 640px) {
+  .act-list > li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 8px; }
+  .act-list-ticket, .act-list-main { grid-column: 1 / -1; }
+  /* 票券上已经有标题，手机上只留状态标签 */
+  .act-list-title .link-btn { display: none; }
+  .act-list-meta { margin-top: 0; }
+  .act-list-stats { grid-column: 1; grid-row: auto; gap: 14px; }
+  .act-list-stats b { font-size: 15px; }
+  .act-list-actions { grid-column: 2; grid-row: auto; justify-content: flex-end; }
+}

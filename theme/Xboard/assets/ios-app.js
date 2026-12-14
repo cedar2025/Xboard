@@ -71,6 +71,7 @@
     cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 7H6"/></svg>',
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
   };
 
@@ -996,7 +997,7 @@
   }
 
   function activeDockKey(route) {
-    if (route === 'dashboard' || route === 'traffic') return 'dashboard';
+    if (route === 'dashboard' || route === 'traffic' || route === 'activity') return 'dashboard';
     if (route === 'plan') return 'plan';
     if (route === 'node') return 'node';
     if (route === 'ticket') return 'ticket';
@@ -1019,6 +1020,7 @@
         if (state.noticeTickerIdx >= state.notices.length) state.noticeTickerIdx = 0;
       }).catch(function () {}),
       api('user/server/fetch').then(function (r) { state.servers = Array.isArray(r.data) ? r.data : []; }).catch(function () {}),
+      api('user/activity/fetch').then(function (r) { state.activities = Array.isArray(r.data) ? r.data : []; }).catch(function () {}),
       api('user/comm/config').then(function (r) { state.userConfig = r.data; }).catch(function () {}),
       api('user/getStat').then(function (r) { state.stat = r.data; }).catch(function () {}),
       api('user/stat/getTrafficLog').then(function (r) { state.trafficLogs = Array.isArray(r.data) ? r.data : []; }).catch(function () {})
@@ -1040,6 +1042,7 @@
     if (route === 'invite') return !!(state.sub && state.invite && state.inviteDetails);
     if (route === 'traffic') return !!(state.sub && state.trafficLogs);
     if (route === 'knowledge') return state.knowledge != null;
+    if (route === 'activity') return state.activities != null;
     if (route === 'profile') return !!(state.sub && state.sessions);
     return false;
   }
@@ -1107,6 +1110,12 @@
       return Promise.all([
         loadDashboardData(false),
         api('user/stat/getTrafficLog').then(function (r) { state.trafficLogs = Array.isArray(r.data) ? r.data : []; })
+      ]);
+    }
+    if (route === 'activity') {
+      return Promise.all([
+        loadDashboardData(false),
+        api('user/activity/fetch').then(function (r) { state.activities = Array.isArray(r.data) ? r.data : []; })
       ]);
     }
     if (route === 'knowledge') {
@@ -1504,7 +1513,9 @@
     var selectedPeriod = available[0][0];
     if (state.checkoutPeriod && available.some(function (p) { return p[0] === state.checkoutPeriod; })) selectedPeriod = state.checkoutPeriod;
     state.checkoutPeriod = null;
-    var couponInputVal = '';
+    // 从活动「去下单」进来时预填活动优惠码，打开后自动验证一次
+    var couponInputVal = state.checkoutCoupon || '';
+    state.checkoutCoupon = null;
     var couponInfo = null;
     // 验证失败：{ msg, alternatives（券有效但不适用当前套餐/周期时，后端给出的可用组合）, coupon }
     var couponErr = null;
@@ -1886,6 +1897,7 @@
     openSheet('确认订阅方案', '', function (root) {
       renderCheckout(root);
       fetchQuote();
+      if (couponInputVal) verifyCoupon(couponInputVal.trim(), true);
     });
   }
 
@@ -3150,12 +3162,14 @@
         '</div>';
     }
 
-    if (pst === 'none') return renderOnboarding(noticeHtml);
+    var activityHtml = renderHomeActivities();
+    if (pst === 'none') return renderOnboarding(noticeHtml + activityHtml);
 
     return (
       '<div class="sl-stack-col">' +
         noticeHtml +
         alertHtml +
+        activityHtml +
 
         '<div class="sl-bento">' +
           // Apple Wallet Subscription Card
@@ -4202,6 +4216,7 @@
 
         '<div><div class="ios-section-title">常用</div><div class="ios-group">' +
           profileRow('data-nav="order"', 'var(--ios-accent)', ICONS.receipt, '我的订单', pendingCount ? '<span class="sl-row-val is-warn">' + pendingCount + ' 笔待支付</span>' : '') +
+          profileRow('data-nav="activity"', '#ff2d55', ICONS.sparkle, '活动中心', activityList().some(function (a) { return activityStatus(a) === 'ongoing'; }) ? '<span class="sl-row-val">' + activityList().filter(function (a) { return activityStatus(a) === 'ongoing'; }).length + ' 个进行中</span>' : '') +
           profileRow('data-nav="invite"', 'var(--ios-green)', ICONS.gift, '邀请返佣与提现') +
           profileRow('id="sl-gift-btn"', 'var(--ios-orange)', ICONS.wallet, '礼品卡兑换') +
           profileRow('data-nav="traffic"', 'var(--ios-teal)', ICONS.chart, '本月流量明细') +
@@ -4273,9 +4288,231 @@
     );
   }
 
+  /* -------------------- 活动（首页「限时活动」票券、活动中心、活动详情） -------------------- */
+  // 配色键与后台 admin-ui/src/pages/content/activityShared.tsx 的 ACTIVITY_COLORS 一致
+  var ACTIVITY_COLORS = {
+    sunset: ['linear-gradient(135deg,#ff6a3d 0%,#ff3d77 55%,#c03bff 100%)', '#ff3d77'],
+    ocean: ['linear-gradient(135deg,#2a6bff 0%,#4f46e5 55%,#8b5cf6 100%)', '#4f46e5'],
+    mint: ['linear-gradient(135deg,#00b894 0%,#00a3c4 60%,#3f7bff 100%)', '#00a3c4'],
+    amber: ['linear-gradient(135deg,#f7b733 0%,#fc6767 100%)', '#f08a3c'],
+    violet: ['linear-gradient(160deg,#5b2cff 0%,#b12cff 55%,#ff4d8d 100%)', '#8b2cff'],
+    rose: ['linear-gradient(135deg,#ff758c 0%,#ff7eb3 100%)', '#f0507a'],
+    slate: ['linear-gradient(135deg,#64748b 0%,#334155 100%)', '#475569']
+  };
+  var ACTIVITY_TYPES = { coupon: '优惠', invite: '邀请', giftcard: '礼品卡', node: '新节点', general: '活动' };
+  var ACTIVITY_POPUP_KEY = 'SL_ACTIVITY_POPUP';
+
+  function activityColor(a) { return ACTIVITY_COLORS[a && a.color] || ACTIVITY_COLORS.sunset; }
+
+  // 状态以本地时间实时计算（接口给的是加载那一刻的状态，页面开久了会过时）
+  function activityStatus(a) {
+    var now = Date.now() / 1000;
+    if (Number(a.start_at) > now) return 'upcoming';
+    if (a.end_at && Number(a.end_at) <= now) return 'ended';
+    return 'ongoing';
+  }
+
+  function activityLeftText(a) {
+    var st = activityStatus(a);
+    if (st === 'upcoming') {
+      var d = new Date(Number(a.start_at) * 1000);
+      return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日开始';
+    }
+    if (st === 'ended') return '已结束';
+    if (!a.end_at) return '长期有效';
+    var s = Math.max(0, Number(a.end_at) - Date.now() / 1000);
+    var days = Math.floor(s / 86400);
+    var hours = Math.floor((s % 86400) / 3600);
+    if (days >= 3) return '剩 ' + days + ' 天';
+    if (days >= 1) return '剩 ' + days + ' 天 ' + hours + ' 时';
+    if (hours >= 1) return '剩 ' + hours + ' 小时';
+    return '剩 ' + Math.max(1, Math.floor(s / 60)) + ' 分钟';
+  }
+
+  function activityList() { return Array.isArray(state.activities) ? state.activities : []; }
+  function findActivity(id) { return activityList().find(function (a) { return String(a.id) === String(id); }) || null; }
+
+  function activityHasCta(a) { return activityStatus(a) === 'ongoing' && a.action_type && a.action_type !== 'none' && !!a.action_text; }
+
+  function activityTicketHtml(a, opts) {
+    opts = opts || {};
+    var c = activityColor(a);
+    var st = activityStatus(a);
+    return (
+      '<button type="button" class="sl-act-ticket' + (st === 'ended' ? ' is-ended' : '') + (opts.wide ? ' is-wide' : '') + '" data-action="open-activity" data-activity-id="' + esc(a.id) + '">' +
+        '<span class="sl-act-stub" style="background:' + c[0] + '"><b>' + esc(a.badge_value || '惠') + '</b>' + (a.badge_unit ? '<span>' + esc(a.badge_unit) + '</span>' : '') + '</span>' +
+        '<span class="sl-act-main">' +
+          '<span class="sl-act-info">' +
+            '<span class="sl-act-type" style="color:' + c[1] + ';background:' + c[1] + '1f">' + esc(ACTIVITY_TYPES[a.type] || '活动') + '</span>' +
+            '<span class="sl-act-title">' + esc(a.title) + '</span>' +
+            (opts.sub && a.subtitle ? '<span class="sl-act-sub">' + esc(a.subtitle) + '</span>' : '') +
+          '</span>' +
+          '<span class="sl-act-row">' +
+            '<span class="sl-act-left is-' + st + '">' + ICONS.clock + esc(activityLeftText(a)) + '</span>' +
+            (activityHasCta(a) ? '<span class="sl-act-btn" style="background:' + c[1] + '">' + esc(a.action_text) + '</span>' : '') +
+          '</span>' +
+        '</span>' +
+      '</button>'
+    );
+  }
+
+  // 首页「限时活动」：进行中且勾了「首页展示」的活动，一排横滑票券；没有就整块不显示
+  function renderHomeActivities() {
+    var list = activityList().filter(function (a) { return a.home && activityStatus(a) === 'ongoing'; }).slice(0, 8);
+    if (!list.length) return '';
+    var total = activityList().filter(function (a) { return activityStatus(a) !== 'ended'; }).length;
+    return (
+      '<section class="sl-act-home" aria-label="限时活动">' +
+        '<div class="sl-act-sec"><b>限时活动</b><button type="button" data-nav="activity">活动中心' + (total > list.length ? ' ' + total : '') + ' ›</button></div>' +
+        '<div class="sl-act-scroll' + (list.length === 1 ? ' is-single' : '') + '">' +
+          list.map(function (a) { return activityTicketHtml(a, { wide: list.length === 1 }); }).join('') +
+        '</div>' +
+      '</section>'
+    );
+  }
+
+  function renderActivities() {
+    var all = activityList();
+    var types = [];
+    all.forEach(function (a) { if (types.indexOf(a.type) === -1) types.push(a.type); });
+    var filter = state.activityFilter && types.indexOf(state.activityFilter) !== -1 ? state.activityFilter : 'all';
+    var list = filter === 'all' ? all : all.filter(function (a) { return a.type === filter; });
+    var groups = [['ongoing', '进行中'], ['upcoming', '即将开始'], ['ended', '已结束']];
+    var body = groups.map(function (g) {
+      var items = list.filter(function (a) { return activityStatus(a) === g[0]; });
+      if (!items.length) return '';
+      return '<div><div class="ios-section-title">' + g[1] + ' · ' + items.length + '</div>' +
+        '<div class="sl-act-list">' + items.map(function (a) { return activityTicketHtml(a, { sub: true, wide: true }); }).join('') + '</div></div>';
+    }).join('');
+    var tabs = types.length > 1 ?
+      '<div class="ios-seg sl-act-tabs" role="tablist">' +
+        [['all', '全部']].concat(types.map(function (t) { return [t, ACTIVITY_TYPES[t] || '活动']; })).map(function (t) {
+          return '<button type="button" role="tab" aria-selected="' + (filter === t[0]) + '" class="' + (filter === t[0] ? 'is-active' : '') + '" data-activity-filter="' + esc(t[0]) + '">' + esc(t[1]) + '</button>';
+        }).join('') +
+      '</div>' : '';
+    return (
+      '<div class="sl-stack-col">' +
+        tabs +
+        (body || (
+          '<div class="ios-card ios-card-pad sl-act-empty">' +
+            '<div class="sl-act-empty-icon" aria-hidden="true">' + ICONS.sparkle + '</div>' +
+            '<div style="font-weight:600">暂时没有活动</div>' +
+            '<div class="sl-muted" style="font-size:13px;margin-top:4px">有新活动时会出现在这里和首页，记得常来看看。</div>' +
+          '</div>'
+        )) +
+      '</div>'
+    );
+  }
+
+  function activityTrack(a, ev) {
+    api('user/activity/track', { method: 'POST', body: { id: a.id, event: ev } }).catch(function () {});
+  }
+
+  function activityCountdownHtml(a) {
+    var st = activityStatus(a);
+    if (st === 'ongoing' && a.end_at) {
+      return '<div class="sl-act-cd" data-act-countdown="' + esc(a.end_at) + '" aria-label="距结束"><span>距结束</span>' +
+        '<b data-cd="d">00</b><i>天</i><b data-cd="h">00</b><i>时</i><b data-cd="m">00</b><i>分</i><b data-cd="s">00</b><i>秒</i></div>';
+    }
+    return '<div class="sl-act-cd is-text"><span class="sl-act-left is-' + st + '">' + ICONS.clock + esc(activityLeftText(a)) + '</span></div>';
+  }
+
+  function tickActivityCountdown() {
+    var el = document.querySelector('[data-act-countdown]');
+    if (!el) return false;
+    var s = Math.max(0, Math.floor(Number(el.getAttribute('data-act-countdown')) - Date.now() / 1000));
+    var parts = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
+    Object.keys(parts).forEach(function (k) {
+      var b = el.querySelector('[data-cd="' + k + '"]');
+      if (b) b.textContent = (parts[k] < 10 ? '0' : '') + parts[k];
+    });
+    return s > 0;
+  }
+
+  function openActivitySheet(a, fromPopup) {
+    var c = activityColor(a);
+    var st = activityStatus(a);
+    var cover = a.img_url && isSafeUrl(a.img_url) ? 'center / cover no-repeat url(&quot;' + esc(a.img_url) + '&quot;), ' + c[0] : c[0];
+    var ctaText = a.action_text || '';
+    if (a.action_type === 'plan' && a.coupon_code) ctaText += '，自动填入优惠码';
+    var html =
+      '<div class="sl-act-detail">' +
+        '<div class="sl-act-cover" style="background:' + cover + '">' +
+          '<span class="sl-act-cover-big">' + esc(a.badge_value || '') + '<small>' + esc(a.badge_unit || '') + '</small></span>' +
+          '<span class="sl-act-chip">' + esc(ACTIVITY_TYPES[a.type] || '活动') + '</span>' +
+          '<span class="sl-act-cover-title">' + esc(a.title) + '</span>' +
+          (a.subtitle ? '<span class="sl-act-cover-sub">' + esc(a.subtitle) + '</span>' : '') +
+        '</div>' +
+        activityCountdownHtml(a) +
+        (a.coupon_code ?
+          '<div class="sl-act-code" style="border-color:' + c[1] + '73;background:' + c[1] + '0f">' +
+            '<div><small>活动优惠码</small><b style="color:' + c[1] + '">' + esc(a.coupon_code) + '</b></div>' +
+            '<button type="button" class="ios-btn ios-btn-sm sl-act-copy" style="color:' + c[1] + '" data-copy="' + esc(a.coupon_code) + '" data-copy-msg="优惠码已复制">' + ICONS.copy + '复制</button>' +
+          '</div>' : '') +
+        (a.content ? '<div class="sl-act-rules"><div class="sl-act-rules-h">活动规则</div><div class="sl-prose">' + renderMarkdown(a.content) + '</div></div>' : '') +
+        (activityHasCta(a) ? '<button type="button" class="sl-act-cta" style="background:' + c[0] + '" data-action="activity-cta">' + esc(ctaText) + '</button>' : '') +
+        (st === 'upcoming' ? '<div class="sl-act-note">活动还没开始，开始后这里会出现参加按钮</div>' : '') +
+        (st === 'ended' ? '<div class="sl-act-note">活动已结束，感谢参与</div>' : '') +
+        (a.joined ? '<div class="sl-act-note">已有 ' + esc(a.joined) + ' 人参与</div>' : '') +
+        (fromPopup ? '<button type="button" class="ios-btn ios-btn-gray sl-act-later" data-action="activity-later">稍后再看</button>' : '') +
+      '</div>';
+    openSheet(fromPopup ? '限时活动' : '活动详情', html, function (root) {
+      activityTrack(a, 'view');
+      if (root.querySelector('[data-act-countdown]')) {
+        tickActivityCountdown();
+        // 复用弹窗的轮询计时器：closeSheet 会统一清掉
+        state.pollTimer = setInterval(function () { if (!tickActivityCountdown()) { clearInterval(state.pollTimer); state.pollTimer = null; } }, 1000);
+      }
+      root.querySelectorAll('[data-copy]').forEach(function (el) {
+        el.addEventListener('click', function () { copyText(el.getAttribute('data-copy'), el.getAttribute('data-copy-msg') || undefined); });
+      });
+      var later = root.querySelector('[data-action="activity-later"]');
+      if (later) later.addEventListener('click', function () { closeSheet(); });
+      var cta = root.querySelector('[data-action="activity-cta"]');
+      if (cta) cta.addEventListener('click', function () { runActivityAction(a); });
+    });
+  }
+
+  function runActivityAction(a) {
+    activityTrack(a, 'click');
+    var t = a.action_type;
+    if (t === 'url') {
+      if (a.action_value && isSafeUrl(a.action_value)) window.open(a.action_value, '_blank', 'noopener');
+      return;
+    }
+    if (t === 'giftcard') { openGiftCardSheet(); return; }
+    closeSheet();
+    if (t === 'invite') { navigate('invite'); return; }
+    if (t === 'plan') {
+      // 下单弹窗打开时预填优惠码并自动验证、预选周期（openPlanCheckoutSheet 用完即清周期，码保留到刷新页面）
+      if (a.coupon_code) state.checkoutCoupon = a.coupon_code;
+      state.checkoutPeriod = a.action_period || null;
+      // 去套餐列表时把列表也切到这个周期，用户点哪个套餐都默认选它
+      if (a.action_period && !a.action_value) state.planPeriod = a.action_period;
+      navigate('plan', a.action_value || undefined);
+    }
+  }
+
+  // 首页打开时弹一次重点活动：每个活动（按 id + 更新时间）每人只弹一次，弹窗、引导开着时不弹
+  function maybePopupActivity() {
+    if (state.route !== 'dashboard' || state.sheetOpen || state.activityPopupDone) return;
+    var seen = [];
+    try { seen = JSON.parse(localStorage.getItem(ACTIVITY_POPUP_KEY) || '[]') || []; } catch (e) { seen = []; }
+    var a = activityList().find(function (x) {
+      return x.popup && activityStatus(x) === 'ongoing' && seen.indexOf(x.id + ':' + x.updated_at) === -1;
+    });
+    if (!a) return;
+    state.activityPopupDone = true;
+    seen.push(a.id + ':' + a.updated_at);
+    try { localStorage.setItem(ACTIVITY_POPUP_KEY, JSON.stringify(seen.slice(-50))); } catch (e) {}
+    setTimeout(function () {
+      if (state.route === 'dashboard' && !state.sheetOpen) openActivitySheet(a, true);
+    }, 700);
+  }
+
   /* -------------------- Shell & Liquid Glass Draggable Dock -------------------- */
   // 二级页 → 返回目标（手机端顶栏显示「‹ 目标页名」，没有站内历史时直接跳过去）
-  var SUB_ROUTES = { order: 'profile', invite: 'profile', traffic: 'dashboard', knowledge: 'profile' };
+  var SUB_ROUTES = { order: 'profile', invite: 'profile', traffic: 'dashboard', knowledge: 'profile', activity: 'dashboard' };
 
   function pageTitle(route) {
     var map = {
@@ -4287,6 +4524,7 @@
       invite: '我的邀请',
       traffic: '流量明细',
       knowledge: '使用文档',
+      activity: '活动中心',
       profile: '我的'
     };
     return map[route] || siteTitle();
@@ -4316,6 +4554,7 @@
             '<a class="sl-brand" href="#/dashboard"><span class="sl-brand-mark">✦</span><span>' + esc(siteTitle()) + '</span></a>' +
             '<div class="sl-nav-group">概览</div>' +
             navItem('dashboard', '仪表盘', 'home') +
+            navItem('activity', '活动中心', 'sparkle') +
             navItem('knowledge', '使用文档', 'book') +
             '<div class="sl-nav-group">订阅与节点</div>' +
             navItem('plan', '购买订阅', 'bag') +
@@ -4561,6 +4800,7 @@
     else if (state.route === 'invite') bodyHtml = renderInvite();
     else if (state.route === 'traffic') bodyHtml = renderTraffic();
     else if (state.route === 'knowledge') bodyHtml = renderKnowledge();
+    else if (state.route === 'activity') bodyHtml = renderActivities();
     else if (state.route === 'profile') bodyHtml = renderProfile();
     else bodyHtml = renderDashboard();
 
@@ -4840,6 +5080,19 @@
         openNoticeSheet(isNaN(idx) ? 0 : idx);
       });
     });
+    document.querySelectorAll('[data-action="open-activity"]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var a = findActivity(el.getAttribute('data-activity-id'));
+        if (a) openActivitySheet(a);
+      });
+    });
+    document.querySelectorAll('[data-activity-filter]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        state.activityFilter = el.getAttribute('data-activity-filter');
+        render();
+      });
+    });
+    if (state.route === 'dashboard' && !state.loadingRoute) maybePopupActivity();
     document.querySelectorAll('[data-action="open-notice-list"]').forEach(function (el) {
       el.addEventListener('click', function () {
         // 只有 1 条公告时「详情」直接打开这条，不多绕一层列表

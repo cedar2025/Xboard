@@ -227,6 +227,25 @@ const commissionStats = {
   ],
 };
 
+const activities = [
+  { id: 71, title: '年付限时 8 折', subtitle: '全部套餐年付可用，每人限 1 次', type: 'coupon', badge_value: '8', badge_unit: '折', color: 'sunset', img_url: null,
+    content: '- 任意套餐选「年付」下单立享 8 折', start_at: NOW - 86400, end_at: NOW + 2 * 86400 + 14 * 3600, show: true, home: true, popup: true, audience: 'all', plan_ids: null,
+    action_type: 'plan', action_text: '领券购买', action_value: null, action_period: 'year_price', coupon_id: 61, coupon: { id: 61, name: '新年券', code: 'NEWYEAR', started_at: NOW - 86400, ended_at: NOW + 86400 * 6, show: true },
+    sort: 0, views: 1284, clicks: 312, status: 'ongoing', effect: { orders: 38, users: 35, paid: 91200 }, created_at: NOW - 86400, updated_at: NOW },
+  { id: 72, title: '邀请返佣翻倍', subtitle: '本月邀请好友首单，返佣 10% → 20%', type: 'invite', badge_value: '×2', badge_unit: '返佣', color: 'ocean', img_url: null,
+    content: null, start_at: NOW - 3 * 86400, end_at: NOW + 16 * 86400, show: true, home: true, popup: false, audience: 'active', plan_ids: null,
+    action_type: 'invite', action_text: '去邀请', action_value: null, action_period: null, coupon_id: null, coupon: null,
+    sort: 1, views: 806, clicks: 97, status: 'ongoing', effect: { orders: 0, users: 0, paid: 0 }, created_at: NOW - 86400 * 3, updated_at: NOW },
+  { id: 73, title: '日本住宅新节点免费体验', subtitle: '上线首周所有套餐可用，不计流量', type: 'node', badge_value: '新', badge_unit: '节点', color: 'amber', img_url: null,
+    content: null, start_at: NOW + 5 * 86400, end_at: NOW + 12 * 86400, show: true, home: true, popup: false, audience: 'all', plan_ids: [1],
+    action_type: 'none', action_text: null, action_value: null, action_period: null, coupon_id: null, coupon: null,
+    sort: 2, views: 0, clicks: 0, status: 'upcoming', effect: { orders: 0, users: 0, paid: 0 }, created_at: NOW - 3600, updated_at: NOW },
+  { id: 74, title: '双十二季付立减 12 元', subtitle: '季付立减 12 元', type: 'coupon', badge_value: '12', badge_unit: '元', color: 'rose', img_url: null,
+    content: null, start_at: NOW - 10 * 86400, end_at: NOW - 2 * 86400, show: false, home: true, popup: false, audience: 'all', plan_ids: null,
+    action_type: 'plan', action_text: '去购买', action_value: '1', action_period: 'quarter_price', coupon_id: 62, coupon: { id: 62, name: '老客回归券', code: 'VIP50', started_at: NOW - 86400 * 10, ended_at: NOW + 86400 * 20, show: true },
+    sort: 3, views: 2210, clicks: 640, status: 'ended', effect: { orders: 318, users: 301, paid: 1240000 }, created_at: NOW - 86400 * 10, updated_at: NOW },
+];
+
 interface Captured { path: string; body: any }
 
 async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: string; query: Record<string, string> }> }> {
@@ -441,6 +460,10 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
         return json({ data: [{ id: 'job-1', queue: 'send_email', name: 'App\\Jobs\\SendEmailJob', exception: 'Connection refused\n#0 trace', payload: '{"a":1}', failed_at: String(NOW - 60) }], total: 1, current: 1, page_size: 20 });
       case '/system/getAuditLog':
         return json({ data: [{ id: 1, admin_id: 1, admin: { id: 1, email: 'admin@example.com' }, action: 'payment.save', method: 'POST', uri: '/api/v2/admin/payment/save', request_data: '{"name":"支付宝"}', ip: '127.0.0.1', created_at: NOW }], total: 1 });
+      case '/activity/fetch':
+        return json({ data: activities });
+      case '/activity/coupons':
+        return json({ data: coupons });
       default:
         return json({ data: true });
     }
@@ -1284,5 +1307,26 @@ test('用户时间线、定时群发与取消', async ({ page }) => {
   await page.getByRole('button', { name: '取消', exact: true }).first().click();
   await page.getByRole('button', { name: '取消发送' }).click();
   await expect.poll(() => captured.find((c) => c.path === '/mail/schedule/cancel')?.body).toEqual({ id: 3 });
+  expect(errors).toEqual([]);
+});
+
+test('活动管理：列表、新建活动提交的字段、关联优惠码提示 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/activities');
+  await expect(page.getByRole('heading', { name: '活动管理' })).toBeVisible();
+  await expect(page.getByText('年付限时 8 折').first()).toBeVisible();
+  await expect(page.getByText('券 NEWYEAR')).toBeVisible();
+
+  await page.getByRole('button', { name: '新建活动' }).first().click();
+  await page.getByRole('textbox', { name: '标题*' }).fill('周年庆 7 折');
+  await page.getByLabel('票券大字').fill('7');
+  await page.getByLabel('关联优惠码').selectOption('61');
+  await expect(page.getByText(/比活动早结束/)).toBeVisible();
+  await page.getByRole('button', { name: '创建活动' }).click();
+  const save = captured.find((c) => c.path === '/activity/save');
+  expect(save?.body).toMatchObject({ title: '周年庆 7 折', type: 'coupon', badge_value: '7', badge_unit: '折', color: 'sunset', action_type: 'plan', action_text: '领券购买', coupon_id: 61, show: true, home: true, plan_ids: null });
+  expect(save?.body.id).toBeUndefined();
   expect(errors).toEqual([]);
 });

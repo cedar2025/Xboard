@@ -1626,3 +1626,83 @@ button.sl-inv-stat span { color: var(--ios-accent); }
 .sl-ticket-meta { margin-top: 3px; font-size: 11.5px; color: var(--ios-muted); line-height: 1.5; }
 @keyframes sl-pop-in { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sl-ticket, .sl-coupon-err, .sl-coupon-input.is-err { animation: none; } }
+
+/* -------------------- 活动：首页「限时活动」票券、活动中心、活动详情 -------------------- */
+.sl-act-sec { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 4px 10px; }
+.sl-act-sec b { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+.sl-act-sec button { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14px; color: var(--ios-accent); cursor: pointer; }
+.sl-act-scroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.sl-act-scroll::-webkit-scrollbar { display: none; }
+.sl-act-scroll.is-single { overflow: visible; }
+.sl-act-scroll > .sl-act-ticket { scroll-snap-align: start; }
+.sl-act-list { display: flex; flex-direction: column; gap: 12px; }
+
+/* 票券：左侧渐变大字，右侧信息，中间两个缺口用 mask 挖出来 */
+.sl-act-ticket { flex: none; width: 300px; max-width: calc(100vw - 72px); height: 104px; display: flex; border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.18s ease; }
+.sl-act-ticket.is-wide { width: 100%; max-width: none; }
+.sl-act-list .sl-act-ticket { height: 116px; }
+.sl-act-ticket:active { transform: scale(0.98); }
+.sl-act-ticket:focus-visible { outline: 2px solid var(--ios-accent); outline-offset: 3px; border-radius: 18px; }
+.sl-act-ticket.is-ended { opacity: 0.6; filter: grayscale(1); }
+.sl-act-stub {
+  width: 82px; flex: none; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 18px 0 0 18px; text-align: center;
+  -webkit-mask: radial-gradient(circle 9px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 9px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.sl-act-list .sl-act-stub { width: 96px; }
+.sl-act-stub b { font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -1.5px; max-width: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-act-stub span { font-size: 12px; font-weight: 600; opacity: 0.92; margin-top: 4px; }
+.sl-act-main {
+  flex: 1; min-width: 0; background: var(--ios-surface); border-radius: 0 18px 18px 0; padding: 11px 13px 11px 16px; display: flex; flex-direction: column; justify-content: space-between; position: relative;
+  -webkit-mask: radial-gradient(circle 9px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 9px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.sl-act-main::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; border-left: 1.5px dashed var(--ios-line); }
+.sl-act-info { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.sl-act-type { font-size: 11px; font-weight: 700; letter-spacing: 0.3px; padding: 2px 7px; border-radius: 6px; }
+.sl-act-title { display: block; max-width: 100%; font-size: 15.5px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ios-text); }
+.sl-act-sub { display: block; max-width: 100%; font-size: 12.5px; color: var(--ios-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-act-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sl-act-left { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ios-red); white-space: nowrap; }
+.sl-act-left svg { width: 13px; height: 13px; stroke-width: 2.2; flex: none; }
+.sl-act-left.is-upcoming { color: var(--ios-orange); }
+.sl-act-left.is-ended { color: var(--ios-muted); }
+.sl-act-btn { font-size: 13px; font-weight: 700; color: #fff; padding: 6px 13px; border-radius: 999px; white-space: nowrap; }
+.sl-act-tabs { align-self: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.sl-act-tabs button { white-space: nowrap; }
+.sl-act-empty { text-align: center; padding: 40px 20px; }
+.sl-act-empty-icon { width: 48px; height: 48px; margin: 0 auto 10px; border-radius: 16px; display: grid; place-items: center; color: var(--ios-accent); background: var(--ios-accent-soft); }
+.sl-act-empty-icon svg { width: 24px; height: 24px; }
+
+/* 活动详情 */
+.sl-act-detail { display: flex; flex-direction: column; gap: 14px; }
+.sl-act-cover { position: relative; overflow: hidden; border-radius: 20px; color: #fff; min-height: 150px; padding: 16px 18px; display: flex; flex-direction: column; justify-content: flex-end; }
+.sl-act-cover::before { content: ''; position: absolute; right: -40px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); pointer-events: none; }
+.sl-act-cover-big { position: absolute; right: 16px; top: 6px; font-size: 78px; font-weight: 800; line-height: 1.1; letter-spacing: -3px; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.15); }
+.sl-act-cover-big small { font-size: 22px; letter-spacing: 0; margin-left: 2px; font-weight: 700; }
+.sl-act-chip { position: absolute; left: 16px; top: 16px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.24); }
+.sl-act-cover-title { position: relative; font-size: 21px; font-weight: 800; letter-spacing: -0.3px; margin-top: 44px; max-width: 75%; }
+.sl-act-cover-sub { position: relative; font-size: 13px; opacity: 0.92; margin-top: 3px; }
+.sl-act-cd { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.sl-act-cd > span { font-size: 13px; color: var(--ios-muted); margin-right: 4px; }
+.sl-act-cd b { min-width: 38px; padding: 6px 0; text-align: center; border-radius: 9px; background: var(--ios-fill); font-size: 18px; font-variant-numeric: tabular-nums; }
+.sl-act-cd i { font-style: normal; font-size: 12px; color: var(--ios-muted); }
+.sl-act-cd.is-text .sl-act-left { font-size: 14px; }
+.sl-act-code { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1.5px dashed; border-radius: 14px; padding: 12px 14px; }
+.sl-act-code small { display: block; font-size: 12px; color: var(--ios-muted); }
+.sl-act-code b { font-size: 20px; letter-spacing: 1.5px; word-break: break-all; }
+.sl-act-copy { display: inline-flex; align-items: center; gap: 4px; background: var(--ios-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); flex: none; }
+.sl-act-copy svg { width: 14px; height: 14px; }
+.sl-act-rules { background: var(--ios-fill-2); border-radius: 14px; padding: 12px 14px; }
+.sl-act-rules-h { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.sl-act-rules .sl-prose { font-size: 13.5px; color: var(--ios-muted); }
+.sl-act-cta { width: 100%; border: 0; border-radius: 14px; padding: 14px; font: inherit; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer; transition: transform 0.15s ease, filter 0.15s ease; }
+.sl-act-cta:active { transform: scale(0.98); filter: brightness(0.95); }
+.sl-act-note { text-align: center; font-size: 12.5px; color: var(--ios-muted); margin-top: -4px; }
+.sl-act-later { width: 100%; }
+@media (min-width: 900px) {
+  .sl-act-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-act-ticket, .sl-act-cta { transition: none; }
+}

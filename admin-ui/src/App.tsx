@@ -23,6 +23,7 @@ const GroupsPage = lazy(() => import('./pages/servers/GroupsPage'));
 const RoutesPage = lazy(() => import('./pages/servers/RoutesPage'));
 const TicketsPage = lazy(() => import('./pages/tickets/TicketsPage'));
 const NoticesPage = lazy(() => import('./pages/content/NoticesPage'));
+const ActivitiesPage = lazy(() => import('./pages/content/ActivitiesPage'));
 const KnowledgePage = lazy(() => import('./pages/content/KnowledgePage'));
 const CouponsPage = lazy(() => import('./pages/finance/CouponsPage'));
 const GiftCardsPage = lazy(() => import('./pages/finance/giftCards/GiftCardsPage'));
@@ -95,6 +96,7 @@ const router = createHashRouter([
       { path: '/server-groups', element: <GroupsPage /> },
       { path: '/routes', element: <RoutesPage /> },
       { path: '/tickets', element: <TicketsPage /> },
+      { path: '/activities', element: <ActivitiesPage /> },
       { path: '/notices', element: <NoticesPage /> },
       { path: '/knowledge', element: <KnowledgePage /> },
       { path: '/coupons', element: <CouponsPage /> },

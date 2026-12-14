@@ -105,6 +105,24 @@ const config = {
   withdraw_methods: ['支付宝'], withdraw_close: 0, commission_withdraw_limit: 100, commission_distribution_enable: 0
 };
 
+const activities = [
+  { id: 1, title: '年付限时 8 折 · 演示', subtitle: '全部套餐年付可用，每人限 1 次', type: 'coupon', badge_value: '8', badge_unit: '折', color: 'sunset', img_url: null,
+    content: '- 任意套餐选「年付」下单立享 8 折\n- 新购、续费都可以用，每个账号限 1 次\n- 演示环境用优惠码 **DEMO80**', start_at: now - 86400, end_at: now + 2 * 86400 + 14 * 3600,
+    status: 'ongoing', home: true, popup: true, action_type: 'plan', action_text: '领券购买', action_value: null, action_period: 'year_price', coupon_code: 'DEMO80', joined: 128, updated_at: now },
+  { id: 2, title: '邀请返佣翻倍 · 演示', subtitle: '本月邀请好友首单，返佣 10% → 20%', type: 'invite', badge_value: '×2', badge_unit: '返佣', color: 'ocean', img_url: null,
+    content: '好友通过你的链接注册并完成首单后，返佣按 20% 计算。', start_at: now - 3 * 86400, end_at: now + 16 * 86400,
+    status: 'ongoing', home: true, popup: false, action_type: 'invite', action_text: '去邀请', action_value: null, action_period: null, coupon_code: null, joined: null, updated_at: now },
+  { id: 3, title: '礼品卡兑换加赠 50% · 演示', subtitle: '活动期间兑换任意礼品卡，流量和时长 1.5 倍', type: 'giftcard', badge_value: '1.5', badge_unit: '倍', color: 'mint', img_url: null,
+    content: null, start_at: now - 86400, end_at: now + 6 * 86400,
+    status: 'ongoing', home: true, popup: false, action_type: 'giftcard', action_text: '去兑换', action_value: null, action_period: null, coupon_code: null, joined: null, updated_at: now },
+  { id: 4, title: '日本住宅新节点免费体验 · 演示', subtitle: '上线首周所有套餐可用，不计流量', type: 'node', badge_value: '新', badge_unit: '节点', color: 'amber', img_url: null,
+    content: null, start_at: now + 5 * 86400, end_at: now + 12 * 86400,
+    status: 'upcoming', home: true, popup: false, action_type: 'none', action_text: null, action_value: null, action_period: null, coupon_code: null, joined: null, updated_at: now },
+  { id: 5, title: '双十二季付立减 12 元 · 演示', subtitle: '共 318 人参与', type: 'coupon', badge_value: '12', badge_unit: '元', color: 'rose', img_url: null,
+    content: null, start_at: now - 10 * 86400, end_at: now - 2 * 86400,
+    status: 'ended', home: true, popup: false, action_type: 'plan', action_text: '去购买', action_value: null, action_period: null, coupon_code: null, joined: 318, updated_at: now }
+];
+
 function readJsonBody(req) {
   return new Promise(resolve => {
     let raw = '';
@@ -187,6 +205,7 @@ function demoGet(url) {
     case 'user/stat/getTrafficLog':
       return Array.from({ length: 7 }, (_, index) => ({ d: (index + 1) * .4 * gb, u: .1 * gb, record_at: now - index * 86400, server_rate: 1 }));
     case 'user/getActiveSession': return [];
+    case 'user/activity/fetch': return activities;
     default: return undefined;
   }
 }
@@ -195,6 +214,11 @@ async function handleApiPost(url, req, res) {
   const endpoint = url.pathname.replace('/api/v1/', '');
   const body = await readJsonBody(req);
   const ts = Math.floor(Date.now() / 1000);
+
+  if (endpoint === 'user/activity/track') {
+    res.end(JSON.stringify({ data: true }));
+    return;
+  }
 
   if (endpoint === 'user/coupon/check') {
     const c = checkCoupon(body.code);
