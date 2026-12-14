@@ -19,6 +19,7 @@ use App\Http\Controllers\V2\Admin\MailLogController;
 use App\Http\Controllers\V2\Admin\MailScheduleController;
 use App\Http\Controllers\V2\Admin\ActivityController;
 use App\Http\Controllers\V2\Admin\AlertController;
+use App\Http\Controllers\V2\Admin\VpsAssetController;
 use App\Http\Controllers\V2\Admin\NoticeController;
 use App\Http\Controllers\V2\Admin\TicketController;
 use App\Http\Controllers\V2\Admin\CouponController;
@@ -202,6 +203,16 @@ class AdminRoute
             $router->post('/mail/schedule/cancel', [MailScheduleController::class, 'cancel']);
             $router->get('/analytics/monthly', [AnalyticsController::class, 'monthly']);
             $router->get('/alert/fetch', [AlertController::class, 'fetch']);
+
+            // VPS 资产（台账，与节点绑定用的 server/machine 无关）
+            $router->group([
+                'prefix' => 'vps'
+            ], function ($router) {
+                $router->get('/fetch', [VpsAssetController::class, 'fetch']);
+                $router->post('/save', [VpsAssetController::class, 'save']);
+                $router->post('/drop', [VpsAssetController::class, 'drop']);
+                $router->post('/rates', [VpsAssetController::class, 'rates']);
+            });
 
             // 活动管理
             $router->group([

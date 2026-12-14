@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Activity, BookOpen, Boxes, CreditCard, FileText, Gift, LayoutDashboard, Megaphone, Network, Palette, Plug, Receipt,
-  Route, Server, Settings, Shield, Sparkles, Tags, Ticket, Users, Waypoints, RotateCcw, Award, ChartColumnBig, ShieldAlert, HandCoins, ChartSpline, Inbox, BellRing,
+  Route, Server, Settings, Shield, Sparkles, Tags, Ticket, Users, Waypoints, RotateCcw, Award, ChartColumnBig, ShieldAlert, HandCoins, ChartSpline, Inbox, BellRing, HardDrive,
 } from 'lucide-react';
 import { getSettings } from './lib/api';
 
@@ -58,6 +58,7 @@ export function buildNav(): NavGroup[] {
         { label: '节点管理', icon: <Network size={18} />, to: '/nodes' },
         { label: '节点趋势', icon: <ChartSpline size={18} />, to: '/server-trend' },
         { label: '服务器管理', icon: <Server size={18} />, to: '/machines' },
+        { label: 'VPS 资产', icon: <HardDrive size={18} />, to: '/vps' },
         { label: '权限组', icon: <Shield size={18} />, to: '/server-groups' },
         { label: '路由管理', icon: <Route size={18} />, to: '/routes' },
       ],

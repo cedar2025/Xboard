@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { vpsFetch } from './vps-fixture';
 
 // 用接口桩把页面跑起来，检查：能渲染、没有脚本错误、关键操作发出的请求参数与旧后台约定一致。
 
@@ -313,6 +314,10 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
         ], last_error: { error: mailRows[1].error, created_at: NOW - 900 } } });
       case '/alert/fetch':
         return json({ data: alertsMock });
+      case '/vps/fetch':
+        return json({ data: vpsFetch() });
+      case '/vps/save':
+        return json({ data: { id: body?.id ?? 99 } });
       case '/coupon/stats':
         return json({ data: { orders: 52, paid: 128400, discount: 31600, users: 47, new_orders: 39, income_share: 12.6, discount_rate: 19.8, top: [{ coupon_id: 61, name: '新年券', code: 'NEWYEAR', orders: 38, paid: 91200, discount: 22800 }] } });
       case '/user/timeline':
@@ -1307,6 +1312,58 @@ test('用户时间线、定时群发与取消', async ({ page }) => {
   await page.getByRole('button', { name: '取消', exact: true }).first().click();
   await page.getByRole('button', { name: '取消发送' }).click();
   await expect.poll(() => captured.find((c) => c.path === '/mail/schedule/cancel')?.body).toEqual({ id: 3 });
+  expect(errors).toEqual([]);
+});
+
+test('VPS 资产：卡片、到期颜色、筛选、编辑提交和删除二次确认 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/vps');
+  await expect(page.getByRole('heading', { name: 'VPS 资产' })).toBeVisible();
+  // 已退订不计入总数；30 天内到期 4 台
+  await expect(page.locator('.vps-kpi').first()).toContainText('7');
+  await expect(page.locator('.vps-kpi').nth(2)).toContainText('4');
+
+  const card = (name: string) => page.locator('.vps-card', { has: page.getByText(name, { exact: true }) });
+  await expect(card('日本住宅出口').locator('.vps-expiry')).toHaveClass(/is-danger/);
+  await expect(card('香港入口机').locator('.vps-expiry')).toHaveClass(/is-warn/);
+  await expect(card('美西住宅出口').locator('.vps-expiry')).toHaveClass(/is-expired/);
+  await expect(card('美西住宅出口')).toContainText('已过期 3 天');
+  await expect(card('商城主站')).toContainText('自动续费');
+  await expect(card('洛杉矶中转')).toContainText('约 $3.83/月');
+
+  await page.getByLabel('按商家筛选').selectOption('vps.cat');
+  await expect(page.locator('.vps-card')).toHaveCount(2);
+  await page.getByLabel('按商家筛选').selectOption('');
+  await page.getByRole('radio', { name: /备用/ }).click();
+  await expect(page.locator('.vps-card')).toHaveCount(1);
+  await page.getByRole('radio', { name: /全部/ }).click();
+
+  await card('香港入口机').getByRole('button', { name: '香港入口机 的操作' }).click();
+  await page.getByRole('menuitem', { name: '编辑' }).click();
+  await page.locator('.modal label:has-text("本月已用") input').fill('950');
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await expect.poll(() => captured.find((c) => c.path === '/vps/save')?.body).toMatchObject({
+    id: 1, name: '香港入口机', provider: 'RakSmart', traffic_used_gb: '950', machine_id: '3', status: 'active', auto_renew: false,
+    expires_at: vpsFetch().items[0].expires_at, // 没改日期时保留原时间戳
+  });
+
+  // 菜单遇到滚动会自动关闭：先把卡片滚到视口中间再打开
+  // 弹窗关闭后焦点会回到原来的菜单按钮（页面会滚回去），等弹窗完全关掉再操作
+  await expect(page.locator('.modal')).toHaveCount(0);
+  await expect(page.getByText('已保存')).toBeVisible();
+  // 「已保存」提示会盖住手机底部的动作面板，等它消失
+  await expect(page.getByText('已保存')).toBeHidden({ timeout: 10_000 });
+  // 滚动事件在下一帧才派发，等两帧再点，免得刚打开的菜单被滚动关掉
+  await card('新加坡灾备').evaluate((el) => new Promise<void>((resolve) => {
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
+  await card('新加坡灾备').getByRole('button', { name: '新加坡灾备 的操作' }).click();
+  await page.getByRole('menuitem', { name: '删除' }).click();
+  await expect(page.getByRole('heading', { name: '删除「新加坡灾备」？' })).toBeVisible();
+  expect(captured.find((c) => c.path === '/vps/drop')).toBeUndefined();
   expect(errors).toEqual([]);
 });
 

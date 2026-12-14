@@ -25,6 +25,10 @@ class RequestLog
             $action = $this->resolveAction($request->path());
             // 递归脱敏：系统配置、支付方式、插件配置里的密钥都在请求体里，不能明文落库
             $data = AuditLogRedactor::redact($request->all());
+            // VPS 资产的公网 IP 只在后台可见，操作日志里也打码
+            if (str_starts_with($action, 'vps.') && !empty($data['ip'])) {
+                $data['ip'] = AuditLogRedactor::MASK;
+            }
 
             AdminAuditLog::insert([
                 'admin_id' => $admin->id,

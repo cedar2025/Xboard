@@ -1553,6 +1553,111 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   .coupon-stats-head { margin-top: 0; }
 }
 
+/* ---------- VPS 资产 ---------- */
+.vps-kpis .kpi-value small { font-size: 14px; font-weight: 600; color: var(--text-3); margin-left: 2px; letter-spacing: 0; }
+button.vps-kpi { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+button.vps-kpi:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vps-kpi-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; color: var(--text-3); line-height: 1.5; }
+.vps-rate { color: var(--accent-text); font-weight: 550; white-space: nowrap; }
+:root:not([data-theme]) .vps-kpis .kpi-1 .vps-kpi-sub, :root[data-theme='soft'] .vps-kpis .kpi-1 .vps-kpi-sub,
+:root:not([data-theme]) .vps-kpis .kpi-1 .kpi-value small, :root[data-theme='soft'] .vps-kpis .kpi-1 .kpi-value small { color: rgba(255, 255, 255, 0.85); }
+.vps-filters { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.vps-filter-status { overflow-x: auto; scrollbar-width: none; margin: -2px; padding: 2px; }
+.vps-filter-status::-webkit-scrollbar { display: none; }
+.vps-filter-status .segmented { flex-wrap: nowrap; }
+.vps-filter-status .segmented-item { white-space: nowrap; }
+.seg-count { margin-left: 6px; font-size: 11.5px; font-variant-numeric: tabular-nums; opacity: 0.6; }
+.vps-filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.vps-filter-row .search { position: relative; flex: 1 1 260px; max-width: 360px; }
+.vps-filter-row .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-3); }
+.vps-filter-row .search .input { padding-left: 34px; }
+.vps-filter-row .select { width: auto; min-width: 128px; }
+
+.vps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.vps-card { display: flex; flex-direction: column; gap: 14px; padding: 18px; min-width: 0; transition: box-shadow 0.2s, transform 0.2s var(--ease); }
+@media (hover: hover) { .vps-card:hover { box-shadow: var(--shadow-md); } }
+.vps-card.is-terminated { opacity: 0.62; }
+.vps-head { display: flex; align-items: flex-start; gap: 12px; }
+.vps-icon { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); }
+.vps-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vps-title b { font-size: 15.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vps-title span { font-size: 12.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vps-head .icon-btn { margin: -4px -6px 0 0; }
+.vps-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vps-tags .tag-chip { gap: 3px; }
+.vps-purpose { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); font-weight: 550; }
+
+.vps-expiry {
+  --exp-fg: var(--success); --exp-bg: var(--success-soft);
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; row-gap: 1px; align-items: center;
+  padding: 11px 14px; border-radius: var(--radius-sm); background: var(--exp-bg); color: var(--exp-fg);
+}
+.vps-expiry > svg { grid-row: 1 / span 2; }
+.vps-expiry-main { font-size: 14px; font-weight: 600; }
+.vps-expiry-main b { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin: 0 2px; }
+.vps-expiry-date { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
+.vps-renew { display: inline-flex; align-items: center; gap: 3px; color: var(--success); font-weight: 600; }
+.vps-expiry.is-ok { --exp-fg: var(--text); --exp-bg: var(--surface-2); }
+.vps-expiry.is-ok > svg { color: var(--text-3); }
+.vps-expiry.is-soon { --exp-fg: var(--info); --exp-bg: var(--info-soft); }
+.vps-expiry.is-warn { --exp-fg: var(--warning); --exp-bg: var(--warning-soft); }
+.vps-expiry.is-danger { --exp-fg: var(--danger); --exp-bg: var(--danger-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 30%, transparent); }
+.vps-expiry.is-expired { --exp-fg: var(--text-3); --exp-bg: var(--surface-2); }
+.vps-expiry.is-none { --exp-fg: var(--text-3); --exp-bg: var(--surface-2); grid-template-rows: auto; }
+.vps-expiry.is-none > svg { grid-row: auto; }
+.vps-expiry.is-none .vps-expiry-main { font-weight: 500; font-size: 13px; }
+
+.vps-meta { margin: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px 14px; }
+.vps-meta > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vps-meta-full { grid-column: 1 / -1; }
+.vps-meta dt { font-size: 12px; color: var(--text-3); }
+.vps-meta dd { margin: 0; font-size: 13.5px; min-width: 0; }
+.vps-sub { display: block; font-size: 12px; color: var(--text-3); }
+.vps-ip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 0; border: none; background: none; font: inherit; color: var(--text); cursor: pointer; }
+.vps-ip code { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: none; padding: 0; color: var(--text); }
+.vps-ip > svg { color: var(--text-3); flex: none; }
+@media (hover: hover) { .vps-ip:hover code, .vps-ip:hover > svg { color: var(--accent-text); } }
+.vps-specs { display: flex; flex-wrap: wrap; gap: 6px; }
+.vps-specs > span:not(.muted) { font-size: 12.5px; padding: 2px 9px; border-radius: var(--radius-xs); background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
+
+.vps-traffic { display: flex; flex-direction: column; gap: 6px; }
+.vps-traffic-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--text-3); }
+.vps-traffic-head b { color: var(--text); font-size: 13.5px; }
+.vps-traffic-head b.text-danger { color: var(--danger); }
+.vps-traffic-foot { display: flex; justify-content: space-between; font-size: 11.5px; }
+
+.vps-foot { margin-top: auto !important; display: flex; align-items: center; gap: 10px; padding-top: 12px; margin-top: -2px; border-top: 1px dashed var(--border-strong); font-size: 12.5px; color: var(--text-3); min-width: 0; }
+.vps-link { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--text-2); }
+.vps-notes { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vps-panel { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; flex: none; font-weight: 550; }
+.vps-footnote { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; margin: 18px 2px 0; }
+.vps-footnote > span { display: inline-flex; align-items: center; gap: 6px; }
+
+.vps-price-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; }
+.vps-form .switch { min-height: 38px; }
+.overlay-foot .form-error { flex: 1 1 auto; }
+
+:root[data-theme='classic'] .vps-icon { border-radius: 50%; }
+:root[data-theme='classic'] .vps-card { padding: 16px; }
+:root[data-theme='classic'] .vps-specs > span:not(.muted) { border-radius: 4px; }
+:root[data-theme='dark'] .vps-card { background: linear-gradient(180deg, #121316, #0d0e10); }
+:root[data-theme='dark'] .vps-icon { background: #1a1b1e; color: #b4bcd0; border: 1px solid #26272b; }
+:root[data-theme='dark'] .vps-expiry.is-ok { background: #141517; }
+:root[data-theme='dark'] .vps-purpose { background: rgba(124, 132, 255, 0.14); }
+
+@media (max-width: 900px) {
+  .vps-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .vps-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .vps-card { padding: 16px; gap: 12px; }
+  .vps-filters { padding: 10px; margin-bottom: 12px; }
+  .vps-filter-row .search { flex-basis: 100%; max-width: none; }
+  .vps-filter-row .select { flex: 1 1 0; min-width: 0; }
+  .vps-kpis .kpi-value { font-size: 20px; }
+  .vps-kpi-sub { font-size: 11.5px; }
+}
+
 /* ---------- 活动管理 ---------- */
 /* 票券：左侧渐变大字，右侧信息；两个缺口用 mask 挖出来（与用户端一致） */
 .act-ticket { display: flex; height: 112px; min-width: 0; filter: drop-shadow(0 4px 10px rgba(30, 34, 53, 0.1)); }

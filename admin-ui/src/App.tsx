@@ -19,6 +19,7 @@ const OrdersPage = lazy(() => import('./pages/orders/OrdersPage'));
 const PlansPage = lazy(() => import('./pages/plans/PlansPage'));
 const NodesPage = lazy(() => import('./pages/servers/NodesPage'));
 const MachinesPage = lazy(() => import('./pages/servers/MachinesPage'));
+const VpsPage = lazy(() => import('./pages/servers/VpsPage'));
 const GroupsPage = lazy(() => import('./pages/servers/GroupsPage'));
 const RoutesPage = lazy(() => import('./pages/servers/RoutesPage'));
 const TicketsPage = lazy(() => import('./pages/tickets/TicketsPage'));
@@ -93,6 +94,7 @@ const router = createHashRouter([
       { path: '/plans', element: <PlansPage /> },
       { path: '/nodes', element: <NodesPage /> },
       { path: '/machines', element: <MachinesPage /> },
+      { path: '/vps', element: <VpsPage /> },
       { path: '/server-groups', element: <GroupsPage /> },
       { path: '/routes', element: <RoutesPage /> },
       { path: '/tickets', element: <TicketsPage /> },

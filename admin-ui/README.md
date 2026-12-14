@@ -42,6 +42,7 @@ npm run test:e2e       # Playwright 冒烟测试（接口桩，不需要后端�
 - 系统配置（`src/pages/settings/`）：字段定义在 `schema.ts`，每个分组单独保存，只提交改动过的键；密钥类字段接口返回 16 个星号的掩码，原样发回或留空都表示不修改。`force_https`、`stop_register` 是 0/1 数字，提交时保持数字
 - 订阅模板没有内置兜底：模板为空时该客户端的订阅会生成失败
 - 支付方式：固定手续费库里是分，界面用元；接口配置和插件配置用 `src/components/DynamicFields.tsx` 按后端声明渲染
+- VPS 资产（`src/pages/servers/VpsPage.tsx`，接口 `vps/fetch|save|drop|rates`）：只存资产信息，备注/面板链接里写了密码、token 会被后端拒绝；表单没改日期时提交原时间戳。截图脚本 `tests/vps-shots.spec.ts`（设 `SHOTS_DIR` 才运行），桩数据在 `tests/vps-fixture.ts`
 - 主题、插件上传走 `api.upload`（multipart，字段名 `file`）；切换前端主题就是保存 `frontend_theme`
 
 ## 界面风格

@@ -6,6 +6,7 @@ use App\Models\MailLog;
 use App\Models\Order;
 use App\Models\Server;
 use App\Models\Ticket;
+use App\Models\VpsAsset;
 use App\Utils\CacheKey;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Horizon\Contracts\JobRepository;
@@ -33,6 +34,8 @@ class AlertService
             $this->mailFailures(),
             $this->waitingTickets(),
             $this->pendingCommissions(),
+            ...$this->vpsExpiry(),
+            $this->vpsTraffic(),
         ]);
         $rank = ['danger' => 0, 'warning' => 1, 'info' => 2];
         usort($alerts, fn ($a, $b) => $rank[$a['level']] <=> $rank[$b['level']]);
@@ -145,6 +148,63 @@ class AlertService
             return null;
         }
         return $this->alert('commission_pending', 'info', "{$count} 笔佣金待确认", '已关闭佣金自动确认，需要手动确认后才会发放。', $count, '/commission');
+    }
+
+    /**
+     * VPS 到期：已过期但状态仍是 active、或 3 天内到期且未自动续费 → danger；7 天内到期且未自动续费 → warning。
+     * 已退订（terminated）的不提醒。
+     *
+     * @return list<array>
+     */
+    private function vpsExpiry(): array
+    {
+        $now = time();
+        $danger = [];
+        $warning = [];
+        VpsAsset::query()->whereNotNull('expires_at')->where('expires_at', '<=', $now + 7 * 86400)
+            ->where('status', '!=', VpsAsset::STATUS_TERMINATED)->orderBy('expires_at')->get()
+            ->each(function (VpsAsset $a) use ($now, &$danger, &$warning) {
+                $label = $a->name . '（' . $a->provider . '）';
+                if ($a->expires_at <= $now) {
+                    if ($a->status === VpsAsset::STATUS_ACTIVE) {
+                        $danger[] = $label . ' 已过期 ' . max(1, intdiv($now - $a->expires_at, 86400)) . ' 天，状态仍是使用中';
+                    }
+                    return;
+                }
+                if ($a->auto_renew) {
+                    return;
+                }
+                $days = VpsAssetService::daysLeft($a->expires_at, $now);
+                $text = $label . ' ' . date('m-d', $a->expires_at) . ' 到期，还剩 ' . $days . ' 天';
+                if ($days <= 3) {
+                    $danger[] = $text;
+                } else {
+                    $warning[] = $text;
+                }
+            });
+        $alerts = [];
+        if ($danger) {
+            $alerts[] = $this->alert('vps_expiry_danger', 'danger', count($danger) . ' 台 VPS 即将到期或已过期',
+                '3 天内到期且没开自动续费，或已过期但状态仍是使用中。请尽快续费，或把状态改成已退订。', count($danger), '/vps', $danger);
+        }
+        if ($warning) {
+            $alerts[] = $this->alert('vps_expiry', 'warning', count($warning) . ' 台 VPS 7 天内到期',
+                '这些机器没开自动续费，到期后会被商家停机。', count($warning), '/vps', $warning);
+        }
+        return $alerts;
+    }
+
+    private function vpsTraffic(): ?array
+    {
+        $items = VpsAsset::query()->where('traffic_quota_gb', '>', 0)->whereNotNull('traffic_used_gb')
+            ->where('status', '!=', VpsAsset::STATUS_TERMINATED)->orderBy('name')->get()
+            ->filter(fn (VpsAsset $a) => (float) $a->traffic_used_gb >= $a->traffic_quota_gb * self::TRAFFIC_RATIO)
+            ->map(fn (VpsAsset $a) => sprintf('%s 已用 %s / %d GB（%d%%）', $a->name, rtrim(rtrim(number_format((float) $a->traffic_used_gb, 2, '.', ''), '0'), '.'), $a->traffic_quota_gb, (int) round((float) $a->traffic_used_gb / $a->traffic_quota_gb * 100)))
+            ->values()->all();
+        if (!$items) {
+            return null;
+        }
+        return $this->alert('vps_traffic', 'warning', count($items) . ' 台 VPS 月流量将用完', '已用流量达到商家月流量额度的 90%，超出后可能限速或额外计费。', count($items), '/vps', $items);
     }
 
     private static function ago(int $seconds): string
