@@ -195,6 +195,18 @@ class InviteRewardServiceTest extends TestCase
 
     // ---------- 过期 ----------
 
+    public function test_list_summary_exposes_rule_fields_and_next_reward_type(): void
+    {
+        $monthly = $this->makeUser(['plan_id' => $this->makePlan()->id]);
+        $summary = $this->service()->listForUser($monthly)['summary'];
+        $this->assertSame(InviteReward::TYPE_RESET, $summary['next_reward_type']);
+        $this->assertSame(InviteRewardService::MIN_PAID_AMOUNT, $summary['min_paid_amount']);
+        $this->assertSame(InviteRewardService::MAX_HOLD, $summary['max_hold']);
+
+        $traffic = $this->makeUser(['plan_id' => $this->makePlan(['group_id' => 4])->id]);
+        $this->assertSame(InviteReward::TYPE_TOPUP, $this->service()->listForUser($traffic)['summary']['next_reward_type']);
+    }
+
     public function test_expire_overdue_only_expires_unused_rewards_past_deadline(): void
     {
         $user = $this->makeUser();

@@ -27,7 +27,6 @@
   <div id="app"></div>
   <script src="/theme/{{$theme}}/assets/ios-qr.js?v={{ urlencode($version) }}"></script>
   <script src="/theme/{{$theme}}/assets/ios-app.js?v={{ urlencode($version) }}"></script>
-  <script src="/theme/{{$theme}}/assets/invite-rewards.js?v={{ urlencode($version) }}"></script>
   {!! $theme_config['custom_html'] ?? '' !!}
 </body>
 

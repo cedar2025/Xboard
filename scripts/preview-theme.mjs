@@ -97,7 +97,7 @@ const article = {
 const config = {
   app_name: values.title, app_description: values.description, email_verify: 0, is_recaptcha: 0,
   is_register: 1, currency: 'CNY', currency_symbol: '¥', is_telegram: 0,
-  withdraw_methods: ['支付宝'], withdraw_close: 0, commission_distribution_enable: 0
+  withdraw_methods: ['支付宝'], withdraw_close: 0, commission_withdraw_limit: 100, commission_distribution_enable: 0
 };
 
 function readJsonBody(req) {
@@ -150,8 +150,22 @@ function demoGet(url) {
       return found ? found.status : 0;
     }
     case 'user/order/getPaymentMethod': return paymentMethods;
-    case 'user/invite/fetch': return { codes: [{ id: 1, code: 'DEMOONLY', status: 0, created_at: now, updated_at: now }], stat: [3, 800, 200, 10, 300] };
-    case 'user/invite/details': return [];
+    case 'user/invite/fetch': return { codes: [{ id: 1, code: 'DEMOONLY', status: 0, created_at: now, updated_at: now }], stat: [3, 800, 200, 10, 300], coupon: { code: 'DEMO9OFF', used_count: 1 } };
+    case 'user/invite/details': return [
+      { id: 2, trade_no: '2026121312345678901', order_amount: 3888, get_amount: 389, created_at: now - 86400 },
+      { id: 1, trade_no: '2026120998765432101', order_amount: 6888, get_amount: 689, created_at: now - 5 * 86400 }
+    ];
+    case 'user/invite/rewards': return {
+      summary: { reset_count: 1, reset_nearest_expires_at: now + 20 * 86400, reset_used_this_month: 0, reset_monthly_limit: 1, valid_days: 30,
+        topup_count: 1, topup_total_amount: 20 * gb, topup_nearest_expires_at: now + 2 * 86400,
+        next_reward_type: 'reset', max_hold: 3, min_paid_amount: 1000, topup_rate_percent: 10, topup_cap_gb: 100 },
+      list: [
+        { id: 3, type: 'topup', type_name: '流量加油包', amount: 20 * gb, amount_gb: 20, status: 0, status_name: '未使用', invitee_email: 'abc***@***', created_at: now - 28 * 86400, expires_at: now + 2 * 86400, used_at: null },
+        { id: 2, type: 'reset', type_name: '重置卡', amount: 0, amount_gb: 0, status: 0, status_name: '未使用', invitee_email: 'zha***@***', created_at: now - 10 * 86400, expires_at: now + 20 * 86400, used_at: null },
+        { id: 1, type: 'topup', type_name: '流量加油包', amount: 10 * gb, amount_gb: 10, status: 1, status_name: '已使用', invitee_email: 'lee***@***', created_at: now - 40 * 86400, expires_at: now - 10 * 86400, used_at: now - 35 * 86400 }
+      ],
+      total: 3
+    };
     case 'user/ticket/fetch': return url.searchParams.get('id') ? ticket : [ticket];
     case 'user/knowledge/fetch': return url.searchParams.get('id') ? article : { '开始使用': [article] };
     case 'user/stat/getTrafficLog':

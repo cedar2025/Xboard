@@ -290,6 +290,12 @@ class InviteRewardService
                 'topup_count' => $unusedTopup->count(),
                 'topup_total_amount' => (int) $unusedTopup->sum('amount'),
                 'topup_nearest_expires_at' => $unusedTopup->first()?->expires_at,
+                // 以下给前台「邀请规则」展示用
+                'next_reward_type' => self::nextRewardTypeFor($user),
+                'max_hold' => self::maxHold(),
+                'min_paid_amount' => self::minPaidAmount(),
+                'topup_rate_percent' => round(self::topupRate() * 100, 2),
+                'topup_cap_gb' => self::topupCapGb(),
             ],
             'list' => $rows->map(function (InviteReward $r) use ($typeNames, $statusNames) {
                 return [
@@ -308,6 +314,15 @@ class InviteRewardService
             })->values(),
             'total' => $total,
         ];
+    }
+
+    /**
+     * 按邀请人当前套餐，好友首单后会发哪种奖励（与 doGrantForOrder 的判断一致）。
+     */
+    public static function nextRewardTypeFor(User $user): string
+    {
+        $plan = $user->plan;
+        return ($plan && (int) $plan->group_id === 4) ? InviteReward::TYPE_TOPUP : InviteReward::TYPE_RESET;
     }
 
     public static function maskEmail(?string $email): string

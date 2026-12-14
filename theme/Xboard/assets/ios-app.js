@@ -65,6 +65,11 @@
     sub: null,
     info: null,
     invite: null,
+    inviteRewards: null,
+    inviteRewardsPage: 1,
+    inviteDetailsTotal: 0,
+    inviteDetailsPage: 1,
+    inviteTab: 'all',
     notices: [],
     plans: null,
     servers: null,
@@ -592,12 +597,12 @@
   }
 
   // 确认弹窗：说明 + 危险按钮，确认后执行 onOk（可返回 Promise，期间按钮显示处理中）
-  function confirmSheet(title, message, okText, onOk) {
+  function confirmSheet(title, message, okText, onOk, okClass) {
     openSheet(title,
       '<p class="sl-muted" style="font-size:13.5px;margin:0 0 16px;line-height:1.6">' + esc(message) + '</p>' +
       '<div style="display:flex;gap:10px">' +
         '<button type="button" id="sl-confirm-cancel" class="ios-btn ios-btn-gray" style="flex:1">取消</button>' +
-        '<button type="button" id="sl-confirm-ok" class="ios-btn ios-btn-danger" style="flex:1">' + esc(okText) + '</button>' +
+        '<button type="button" id="sl-confirm-ok" class="ios-btn ' + (okClass || 'ios-btn-danger') + '" style="flex:1">' + esc(okText) + '</button>' +
       '</div>',
       function (root) {
         root.querySelector('#sl-confirm-cancel').addEventListener('click', closeSheet);
@@ -1005,7 +1010,12 @@
       return Promise.all([
         loadDashboardData(false),
         api('user/invite/fetch').then(function (r) { state.invite = r.data; }),
-        api('user/invite/details').then(function (r) { state.inviteDetails = Array.isArray(r.data) ? r.data : []; }).catch(function () {})
+        api('user/invite/details').then(function (r) {
+          state.inviteDetails = Array.isArray(r.data) ? r.data : [];
+          state.inviteDetailsTotal = Number(r.total) || state.inviteDetails.length;
+          state.inviteDetailsPage = 1;
+        }).catch(function () {}),
+        api('user/invite/rewards').then(function (r) { state.inviteRewards = r.data || null; state.inviteRewardsPage = 1; }).catch(function () {})
       ]);
     }
     if (route === 'traffic') {
@@ -2898,50 +2908,346 @@
     );
   }
 
+  /* -------------------- 我的邀请 -------------------- */
+  // 金额固定两位小数（¥3.00），邀请页的钱都用这个，避免「¥3」看着像整数积分
+  function money2(cents) {
+    return currencySymbol() + ((Number(cents) || 0) / 100).toFixed(2);
+  }
+
+  function inviteLink(code) {
+    return (location.origin || '') + '/#/register?code=' + encodeURIComponent(code);
+  }
+
+  // 剩余天数文案：3 天内过期标红
+  function inviteExpiryHtml(ts) {
+    var days = Math.ceil(((Number(ts) || 0) * 1000 - Date.now()) / 86400000);
+    var text = days <= 0 ? '今天过期' : (days === 1 ? '明天过期' : days + ' 天后过期');
+    return '<span class="sl-inv-exp' + (days <= 3 ? ' is-soon' : '') + '">' + text + '</span>';
+  }
+
+  function inviteShortDate(ts, withTime) {
+    var s = fmtDate(ts, withTime);
+    return /^\d{4}-/.test(s) ? s.slice(5) : s;
+  }
+
+  var INV_ICON_QR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>';
+  var INV_ICON_COPY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+  var INV_ICON_RESET = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+
+  // 规则相关的数字：奖励接口给了就用接口的，接口没回来时用保守的通用说法
+  function inviteRuleInfo() {
+    var inv = state.invite || {};
+    var stat = Array.isArray(inv.stat) ? inv.stat : [0, 0, 0, 10, 0];
+    var sum = (state.inviteRewards && state.inviteRewards.summary) || {};
+    var nextType = sum.next_reward_type === 'topup' ? 'topup' : 'reset';
+    var minPaid = sum.min_paid_amount != null ? Number(sum.min_paid_amount) : null;
+    return {
+      rate: stat[3],
+      nextType: nextType,
+      rewardWord: nextType === 'topup' ? '流量加油包' : '重置卡',
+      threshold: minPaid ? '首单实付满 ' + money(minPaid) : '完成首单',
+      sum: sum
+    };
+  }
+
+  function inviteTicketHtml(r, sum) {
+    var isTopup = r.type === 'topup';
+    var left = isTopup
+      ? '<div class="sl-inv-ticket-big sl-tabular">' + esc(r.amount_gb) + '<small>GB</small></div><div class="sl-inv-ticket-kind">流量加油包</div>'
+      : '<div class="sl-inv-ticket-icon">' + INV_ICON_RESET + '</div><div class="sl-inv-ticket-kind">重置卡</div>';
+    var sub, btn;
+    if (isTopup) {
+      sub = (r.invitee_email ? '来自 ' + esc(r.invitee_email) + ' · ' : '') + inviteExpiryHtml(r.expires_at);
+      btn = '<button type="button" class="ios-btn ios-btn-primary ios-btn-sm" data-use-reward="' + esc(r.id) + '" data-reward-type="topup">使用</button>';
+    } else {
+      var limit = sum.reset_monthly_limit != null ? Number(sum.reset_monthly_limit) : 1;
+      var remain = Math.max(0, limit - (Number(sum.reset_used_this_month) || 0));
+      sub = '本月还可用 ' + remain + ' 张 · ' + inviteExpiryHtml(r.expires_at);
+      btn = remain > 0
+        ? '<button type="button" class="ios-btn ios-btn-primary ios-btn-sm" data-use-reward="' + esc(r.id) + '" data-reward-type="reset">使用</button>'
+        : '<button type="button" class="ios-btn ios-btn-gray ios-btn-sm" disabled>本月已用完</button>';
+    }
+    return '<div class="sl-inv-ticket is-' + (isTopup ? 'topup' : 'reset') + '">' +
+      '<div class="sl-inv-ticket-l">' + left + '</div>' +
+      '<div class="sl-inv-ticket-r">' +
+        '<div style="flex:1;min-width:0"><div class="sl-inv-ticket-title">' + (isTopup ? '直接加到当前套餐' : '已用流量清零') + '</div><div class="sl-inv-ticket-sub">' + sub + '</div></div>' +
+        btn +
+      '</div>' +
+    '</div>';
+  }
+
+  function inviteRecordsHtml() {
+    var tab = state.inviteTab || 'all';
+    var details = Array.isArray(state.inviteDetails) ? state.inviteDetails : [];
+    var rewards = (state.inviteRewards && Array.isArray(state.inviteRewards.list)) ? state.inviteRewards.list : [];
+    var items = [];
+    if (tab !== 'reward') {
+      details.forEach(function (d) {
+        var tn = String(d.trade_no || d.id || '');
+        items.push({ ts: Number(d.created_at) || 0, html:
+          '<div class="sl-inv-rec">' +
+            '<div class="sl-inv-rec-ico is-money" aria-hidden="true">¥</div>' +
+            '<div style="flex:1;min-width:0"><div class="sl-inv-rec-title">好友下单 <span class="sl-tabular">' + money2(d.order_amount) + '</span></div>' +
+            '<div class="sl-inv-rec-sub sl-tabular">' + inviteShortDate(d.created_at, true) + (tn ? ' · 订单尾号 ' + esc(tn.slice(-4)) : '') + '</div></div>' +
+            '<strong class="sl-tabular" style="color:var(--ios-green)">+' + money2(d.get_amount) + '</strong>' +
+          '</div>' });
+      });
+    }
+    if (tab !== 'commission') {
+      rewards.forEach(function (r) {
+        var st = Number(r.status);
+        var name = r.type === 'topup' ? esc(r.amount_gb) + 'GB 加油包' : '重置卡';
+        items.push({ ts: Number(r.created_at) || 0, html:
+          '<div class="sl-inv-rec' + (st === 0 ? '' : ' is-done') + '">' +
+            '<div class="sl-inv-rec-ico is-gift" aria-hidden="true">🎁</div>' +
+            '<div style="flex:1;min-width:0"><div class="sl-inv-rec-title">获得 ' + name + '</div>' +
+            '<div class="sl-inv-rec-sub">' + inviteShortDate(r.created_at) + (r.invitee_email ? ' · 好友 ' + esc(r.invitee_email) + ' 首单' : '') + '</div></div>' +
+            '<span class="sl-inv-tag' + (st === 0 ? ' is-on' : '') + '">' + esc(r.status_name || (st === 0 ? '未使用' : '已失效')) + '</span>' +
+          '</div>' });
+      });
+    }
+    items.sort(function (a, b) { return b.ts - a.ts; });
+    var more = (tab !== 'reward' && (Number(state.inviteDetailsTotal) || 0) > details.length) ||
+      (tab !== 'commission' && state.inviteRewards && (Number(state.inviteRewards.total) || 0) > rewards.length);
+    var empty = { all: '还没有记录。分享给好友后，返佣和奖励都会出现在这里', commission: '还没有返佣。好友通过你的链接或 9 折码下单后到账', reward: '还没有奖励。好友首单完成后发放' }[tab];
+    return '<div class="ios-card sl-inv-recs">' +
+      (items.length ? items.map(function (i) { return i.html; }).join('') : '<div class="sl-inv-empty">' + empty + '</div>') +
+      (more ? '<button type="button" id="sl-inv-more" class="ios-btn ios-btn-gray ios-btn-sm ios-btn-block" style="margin:6px 0 10px">加载更多</button>' : '') +
+    '</div>';
+  }
+
   function renderInvite() {
     var inv = state.invite || {};
     var stat = Array.isArray(inv.stat) ? inv.stat : [0, 0, 0, 10, 0];
     var codes = Array.isArray(inv.codes) ? inv.codes : [];
-    var details = Array.isArray(state.inviteDetails) ? state.inviteDetails : [];
-    var cfg = state.userConfig || {};
-    var origin = location.origin || '';
+    var code = codes.length ? codes[0].code : '';
+    var coupon = inv.coupon && inv.coupon.code ? inv.coupon : null;
+    var rule = inviteRuleInfo();
+    var rw = state.inviteRewards;
+    var unused = rw && Array.isArray(rw.list) ? rw.list.filter(function (r) { return Number(r.status) === 0; }) : [];
+    unused.sort(function (a, b) { return (Number(a.expires_at) || 0) - (Number(b.expires_at) || 0); });
+    var tab = state.inviteTab || 'all';
+
+    var hero =
+      '<section class="sl-inv-hero">' +
+        '<div class="sl-inv-eyebrow">邀请好友 · 一起用</div>' +
+        '<h2 class="sl-inv-headline">' + (coupon ? '好友立享 9 折' : '邀请好友一起用') + '<br>你拿 ' + esc(rule.rate) + '% 返佣 + ' + rule.rewardWord + '</h2>' +
+        '<div class="sl-inv-sub">好友' + rule.threshold + ' 即发奖励，体验包不算</div>' +
+        '<div class="sl-inv-actions">' +
+          (code
+            ? '<button type="button" id="sl-inv-share" class="ios-btn sl-inv-share">分享邀请链接</button>' +
+              '<button type="button" id="sl-inv-qr" class="ios-btn sl-inv-qr" aria-label="邀请二维码">' + INV_ICON_QR + '</button>'
+            : '<button type="button" id="sl-gen-invite" class="ios-btn sl-inv-share">生成我的邀请链接</button>') +
+        '</div>' +
+        '<div class="sl-inv-chips">' +
+          (code ? '<button type="button" class="sl-inv-chip" data-copy="' + esc(inviteLink(code)) + '" data-copy-msg="邀请链接已复制"><span>邀请码</span><b class="sl-tabular">' + esc(code) + '</b>' + INV_ICON_COPY + '</button>' : '') +
+          (coupon
+            ? '<button type="button" class="sl-inv-chip" data-copy="' + esc(coupon.code) + '" data-copy-msg="9 折码已复制"><span>9 折码</span><b class="sl-tabular">' + esc(coupon.code) + '</b>' + INV_ICON_COPY + '</button>'
+            : '<button type="button" id="sl-gen-coupon" class="sl-inv-chip"><span>9 折码</span><b>点此生成</b></button>') +
+        '</div>' +
+      '</section>';
+
+    var steps =
+      '<div class="ios-card sl-inv-steps">' +
+        '<div class="sl-inv-step"><b>1</b><strong>发给好友</strong><div>' + (coupon ? '链接注册，或下单用 9 折码' : '用你的链接注册') + '</div></div>' +
+        '<div class="sl-inv-step"><b>2</b><strong>好友下单</strong><div>' + rule.threshold + '</div></div>' +
+        '<div class="sl-inv-step"><b>3</b><strong>你拿奖励</strong><div>' + esc(rule.rate) + '% 返佣 + ' + rule.rewardWord + '</div></div>' +
+      '</div>';
+
+    var stats =
+      '<div class="ios-card sl-inv-stats">' +
+        '<div class="sl-inv-stat"><strong class="sl-tabular">' + esc(stat[0]) + '</strong><span>已邀请</span></div>' +
+        '<div class="sl-inv-stat"><strong class="sl-tabular" style="color:var(--ios-green)">' + money2(stat[1]) + '</strong><span>累计返佣</span></div>' +
+        '<button type="button" id="sl-inv-wallet" class="sl-inv-stat"><strong class="sl-tabular" style="color:var(--ios-accent)">' + money2(stat[4]) + '</strong><span>可用佣金 ›</span></button>' +
+      '</div>' +
+      (Number(stat[2]) > 0 ? '<div class="sl-faint sl-tabular" style="font-size:12px;margin:-6px 4px 0">另有 ' + money2(stat[2]) + ' 确认中，好友订单确认后到账</div>' : '');
+
+    var rewards =
+      '<div>' +
+        '<div class="sl-inv-sec"><span>我的奖励' + (unused.length ? ' · ' + unused.length + ' 张可用' : '') + '</span><button type="button" id="sl-inv-rules" class="sl-inv-link">奖励规则</button></div>' +
+        (rw == null
+          ? '<div class="ios-card ios-card-pad sl-muted" style="font-size:13px">奖励暂时没加载出来，稍后刷新再看</div>'
+          : (unused.length
+            ? '<div class="sl-inv-tickets">' + unused.map(function (r) { return inviteTicketHtml(r, rule.sum); }).join('') + '</div>'
+            : '<div class="sl-inv-ticket is-empty"><div class="sl-inv-ticket-l">' + (rule.nextType === 'topup' ? '<div class="sl-inv-ticket-big">GB</div>' : '<div class="sl-inv-ticket-icon">' + INV_ICON_RESET + '</div>') + '<div class="sl-inv-ticket-kind">' + rule.rewardWord + '</div></div>' +
+              '<div class="sl-inv-ticket-r"><div><div class="sl-inv-ticket-title">还没有可用奖励</div><div class="sl-inv-ticket-sub">好友' + rule.threshold + ' 后，这里会出现一张' + rule.rewardWord + '</div></div></div></div>')) +
+      '</div>';
+
+    var records =
+      '<div>' +
+        '<div class="ios-seg sl-inv-tabs" role="tablist">' +
+          [['all', '全部记录'], ['commission', '返佣'], ['reward', '奖励']].map(function (t) {
+            return '<button type="button" role="tab" aria-selected="' + (tab === t[0]) + '" data-inv-tab="' + t[0] + '" class="' + (tab === t[0] ? 'is-active' : '') + '">' + t[1] + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div id="sl-inv-recs">' + inviteRecordsHtml() + '</div>' +
+      '</div>';
 
     return (
-      '<div class="sl-stack-col">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center">' +
-          '<h2 class="sl-view-title" style="margin:0;font-size:22px;font-weight:700">我的邀请与佣金</h2>' +
-          '<button type="button" id="sl-gen-invite" class="ios-btn ios-btn-primary ios-btn-sm">＋ 生成邀请码</button>' +
+      '<div class="sl-inv-layout">' +
+        '<div class="sl-stack-col">' +
+          '<h2 class="sl-view-title" style="margin:0;font-size:22px;font-weight:700">我的邀请</h2>' +
+          hero + steps + stats +
         '</div>' +
-        '<div class="sl-grid-3">' +
-          '<div class="ios-card ios-card-pad"><div class="sl-muted" style="font-size:12.5px">可用佣金</div><div class="sl-tabular" style="font-size:26px;font-weight:700;color:var(--ios-accent);margin-top:4px">' + money(stat[4]) + '</div><div style="display:flex;gap:8px;margin-top:12px"><button type="button" id="sl-transfer-btn" class="ios-btn ios-btn-tinted ios-btn-sm">划转余额</button>' + (!cfg.withdraw_close ? '<button type="button" id="sl-withdraw-btn" class="ios-btn ios-btn-gray ios-btn-sm">申请提现</button>' : '') + '</div></div>' +
-          '<div class="ios-card ios-card-pad"><div class="sl-muted" style="font-size:12.5px">已邀注册人数</div><div class="sl-tabular" style="font-size:26px;font-weight:700;margin-top:4px">' + stat[0] + ' 人</div><div class="sl-muted" style="font-size:12px;margin-top:12px">当前返佣比例 ' + stat[3] + '%</div></div>' +
-          '<div class="ios-card ios-card-pad"><div class="sl-muted" style="font-size:12.5px">累计有效佣金</div><div class="sl-tabular" style="font-size:26px;font-weight:700;color:var(--ios-green);margin-top:4px">' + money(stat[1]) + '</div><div class="sl-muted" style="font-size:12px;margin-top:12px">确认中：' + money(stat[2]) + '</div></div>' +
-        '</div>' +
-        '<div><div class="ios-section-title">专属邀请码（点击复制邀请链接）</div><div class="ios-group">' +
-          (codes.length ? codes.map(function (c) {
-            var link = origin + '/#/register?code=' + encodeURIComponent(c.code);
-            return '<div class="ios-row ios-row-clickable no-inset" data-copy="' + esc(link) + '">' +
-              '<div style="flex:1;min-width:0"><strong class="sl-tabular" style="font-size:15px">' + esc(c.code) + '</strong><div class="sl-muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(link) + '</div></div>' +
-              '<span class="ios-btn ios-btn-tinted ios-btn-sm">复制链接</span>' +
-            '</div>';
-          }).join('') : '<div class="ios-row no-inset"><span class="sl-muted">暂无邀请码，请点击右上角生成</span></div>') +
-        '</div></div>' +
-        '<div><div class="ios-section-title">好友 9 折优惠码</div><div class="ios-group">' +
-          (inv.coupon && inv.coupon.code
-            ? '<div class="ios-row ios-row-clickable no-inset" data-copy="' + esc(inv.coupon.code) + '">' +
-              '<div style="flex:1;min-width:0"><strong class="sl-tabular" style="font-size:15px">' + esc(inv.coupon.code) + '</strong>' +
-              '<div class="sl-muted" style="font-size:12px">发给朋友，下单立享 9 折；朋友首单使用后自动成为你的邀请用户，你拿佣金和邀请奖励。已使用 ' + (inv.coupon.used_count || 0) + ' 次</div></div>' +
-              '<span class="ios-btn ios-btn-tinted ios-btn-sm">复制</span></div>'
-            : '<div class="ios-row no-inset"><div style="flex:1" class="sl-muted">生成你的专属 9 折码，发给朋友下单立减，朋友首单使用后你拿佣金和邀请奖励</div>' +
-              '<button type="button" id="sl-gen-coupon" class="ios-btn ios-btn-primary ios-btn-sm">生成优惠码</button></div>') +
-        '</div></div>' +
-        (details.length ? '<div><div class="ios-section-title">返佣明细</div><div class="ios-group">' +
-          details.map(function (d) {
-            return '<div class="ios-row no-inset"><div style="flex:1"><div style="font-size:14px;font-weight:600">订单 #' + esc(d.trade_no || d.id) + '</div><div class="sl-muted" style="font-size:12px">' + fmtDate(d.created_at, true) + '</div></div><strong class="sl-tabular" style="color:var(--ios-green)">+' + money(d.get_amount) + '</strong></div>';
-          }).join('') +
-        '</div></div>' : '') +
+        '<div class="sl-stack-col">' + rewards + records + '</div>' +
       '</div>'
     );
+  }
+
+  function inviteShareText(link) {
+    var coupon = state.invite && state.invite.coupon && state.invite.coupon.code;
+    return '我在用' + siteTitle() + '，用我的链接注册' + (coupon ? '，下单时填 9 折码 ' + coupon + ' 立减' : '') + '：' + link;
+  }
+
+  function openInviteQrSheet(code) {
+    var link = inviteLink(code);
+    var coupon = state.invite && state.invite.coupon && state.invite.coupon.code;
+    var qrSvg = window.SLQR ? window.SLQR.toSvg(link, 196) : '';
+    openSheet('邀请二维码',
+      '<div style="text-align:center">' +
+        '<div style="display:inline-block;padding:12px;background:#fff;border-radius:18px;box-shadow:var(--ios-shadow);line-height:0">' + qrSvg + '</div>' +
+        '<div class="sl-muted" style="font-size:12.5px;margin-top:10px">好友用手机相机扫码注册，自动绑定为你的邀请用户</div>' +
+        '<div class="sl-inv-qr-codes">' +
+          '<div><span class="sl-muted">邀请码</span><b class="sl-tabular">' + esc(code) + '</b></div>' +
+          (coupon ? '<div><span class="sl-muted">9 折码</span><b class="sl-tabular">' + esc(coupon) + '</b></div>' : '') +
+        '</div>' +
+        '<button type="button" id="sl-inv-qr-copy" class="ios-btn ios-btn-tinted ios-btn-block">复制邀请链接</button>' +
+        '<div class="sl-faint" style="font-size:11.5px;margin-top:8px">想发到群里，可以直接截图这张二维码</div>' +
+      '</div>',
+      function (root) {
+        root.querySelector('#sl-inv-qr-copy').addEventListener('click', function () { copyText(link, '邀请链接已复制'); });
+      });
+  }
+
+  function openInviteRulesSheet() {
+    var rule = inviteRuleInfo();
+    var s = rule.sum;
+    var coupon = state.invite && state.invite.coupon;
+    var validDays = s.valid_days || 30;
+    var item = function (title, body) {
+      return '<div class="sl-inv-rule"><strong>' + title + '</strong><div>' + body + '</div></div>';
+    };
+    openSheet('邀请奖励规则',
+      '<div class="sl-inv-rules">' +
+        item('怎么邀请', '把邀请链接发给好友，好友通过链接注册就会绑定为你的邀请用户。也可以把 9 折码发给好友，好友首单用了这个码也会自动绑定。') +
+        item('好友得到', '用你的 9 折码下单立享 9 折，每位好友限用 1 次，体验包不能用。' + (coupon ? '你的码已被用 ' + (Number(coupon.used_count) || 0) + ' 次。' : '')) +
+        item('你得到：返佣', '好友下单后你拿 ' + esc(rule.rate) + '% 返佣，订单确认后到账，可以转入余额买套餐，或申请提现。') +
+        item('你得到：奖励', '好友' + rule.threshold + '（体验包、流量重置包不算），再送你一份奖励：' +
+          '<ul>' +
+            '<li><b>月付套餐或还没套餐</b>：重置卡。套餐有效期内把已用流量清零，每月限用 ' + (s.reset_monthly_limit != null ? esc(s.reset_monthly_limit) : 1) + ' 张。</li>' +
+            '<li><b>流量包套餐</b>：流量加油包。额度是好友所买套餐流量的 ' + esc(s.topup_rate_percent != null ? s.topup_rate_percent : 10) + '%，最多 ' + esc(s.topup_cap_gb != null ? s.topup_cap_gb : 100) + 'GB，直接加到你的套餐。</li>' +
+          '</ul>' +
+          '你现在的套餐会拿到<b>' + rule.rewardWord + '</b>。') +
+        item('有效期和上限', '奖励发放后 ' + esc(validDays) + ' 天内有效，过期作废。每种奖励最多同时持有 ' + esc(s.max_hold || 3) + ' 张，满了要先用掉才会发新的。') +
+      '</div>');
+  }
+
+  function openInviteWalletSheet() {
+    var stat = (state.invite && Array.isArray(state.invite.stat)) ? state.invite.stat : [0, 0, 0, 10, 0];
+    var cfg = state.userConfig || {};
+    var avail = Number(stat[4]) || 0;
+    var limit = cfg.commission_withdraw_limit != null ? Number(cfg.commission_withdraw_limit) : null;
+    var canWithdraw = limit == null || avail / 100 >= limit;
+    openSheet('我的佣金',
+      '<div class="sl-inv-wallet-head">' +
+        '<div class="sl-muted" style="font-size:12.5px">可用佣金</div>' +
+        '<div class="sl-tabular" style="font-size:32px;font-weight:800;letter-spacing:-.5px">' + money2(avail) + '</div>' +
+        '<div class="sl-muted sl-tabular" style="font-size:12px">累计返佣 ' + money2(stat[1]) + (Number(stat[2]) > 0 ? ' · 确认中 ' + money2(stat[2]) : '') + '</div>' +
+      '</div>' +
+      '<div class="ios-section-title" style="padding-left:2px">转入账户余额</div>' +
+      '<div style="display:flex;gap:8px;margin-bottom:10px">' +
+        '<input id="sl-tr-amt" type="number" inputmode="decimal" step="0.01" min="0" class="ios-field-box" style="flex:1" placeholder="转入金额（元）" />' +
+        '<button type="button" id="sl-tr-all" class="ios-btn ios-btn-gray"' + (avail > 0 ? '' : ' disabled') + '>全部</button>' +
+      '</div>' +
+      '<button type="button" id="sl-tr-ok" class="ios-btn ios-btn-primary ios-btn-block"' + (avail > 0 ? '' : ' disabled') + '>转入余额</button>' +
+      '<div class="sl-faint" style="font-size:12px;margin:8px 2px 0">转入后可以直接用来买套餐、续费</div>' +
+      (!cfg.withdraw_close
+        ? '<div class="sl-inv-wallet-wd">' +
+            '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">提现到你的收款账户</div><div class="sl-muted" style="font-size:12px">' +
+              (limit != null ? (canWithdraw ? '满 ' + money(limit * 100) + ' 可提现，提交后客服处理' : '满 ' + money(limit * 100) + ' 可提现，还差 ' + money2(Math.round(limit * 100) - avail)) : '提交后客服处理') +
+            '</div></div>' +
+            '<button type="button" id="sl-wd-open" class="ios-btn ios-btn-tinted ios-btn-sm"' + (canWithdraw ? '' : ' disabled') + '>申请提现</button>' +
+          '</div>'
+        : ''),
+      function (root) {
+        var amt = root.querySelector('#sl-tr-amt');
+        root.querySelector('#sl-tr-all').addEventListener('click', function () { amt.value = (avail / 100).toFixed(2); });
+        var ok = root.querySelector('#sl-tr-ok');
+        ok.addEventListener('click', function () {
+          var cents = Math.round(Number(amt.value) * 100);
+          if (!cents || cents <= 0) { toast('请输入转入金额', true); return; }
+          if (cents > avail) { toast('最多可转入 ' + money2(avail), true); return; }
+          runBusy(ok, '转入中...', function () { return api('user/transfer', { method: 'POST', body: { transfer_amount: cents } }).then(function () {
+            toast('已转入余额 ' + money2(cents));
+            state.info = null;
+            closeSheet();
+            loadRouteData('invite').then(render);
+          }); });
+        });
+        var wd = root.querySelector('#sl-wd-open');
+        if (wd) wd.addEventListener('click', function () { openWithdrawSheet(avail); });
+      });
+  }
+
+  function openWithdrawSheet(avail) {
+    var methods = (state.userConfig && state.userConfig.withdraw_methods) || ['支付宝'];
+    openSheet('申请佣金提现',
+      '<div style="display:grid;gap:12px">' +
+        '<div class="sl-muted sl-tabular" style="font-size:13px">本次提现 ' + money2(avail) + '（全部可用佣金），提交后会生成一张工单，客服处理后打款</div>' +
+        '<select id="sl-wd-method" class="ios-field-box">' + methods.map(function (m) { return '<option value="' + esc(m) + '">' + esc(m) + '</option>'; }).join('') + '</select>' +
+        '<input id="sl-wd-acc" class="ios-field-box" placeholder="收款账号" />' +
+        '<button type="button" id="sl-wd-ok" class="ios-btn ios-btn-primary ios-btn-block">提交提现申请</button>' +
+      '</div>',
+      function (root) {
+        root.querySelector('#sl-wd-ok').addEventListener('click', function () {
+          var m = root.querySelector('#sl-wd-method').value;
+          var acc = root.querySelector('#sl-wd-acc').value.trim();
+          if (!acc) { toast('请输入收款账号', true); return; }
+          runBusy(root.querySelector('#sl-wd-ok'), '提交中...', function () { return api('user/ticket/withdraw', { method: 'POST', body: { withdraw_method: m, withdraw_account: acc } }).then(function () {
+            toast('提现申请已提交，可在工单里查看进度');
+            state.tickets = null;
+            closeSheet();
+          }); });
+        });
+      });
+  }
+
+  function useInviteReward(id, type) {
+    var isTopup = type === 'topup';
+    confirmSheet(isTopup ? '使用流量加油包' : '使用重置卡',
+      isTopup ? '加油包的流量会直接加到你当前的套餐里，用掉后不能退回。' : '你当前已用的流量会清零，套餐到期时间不变。本月可用张数减 1，用掉后不能退回。',
+      isTopup ? '确认使用' : '确认清零',
+      function () {
+        return api('user/invite/rewards/' + (isTopup ? 'use-topup' : 'use-reset'), { method: 'POST', body: { id: Number(id) } }).then(function (r) {
+          toast((r && r.data && r.data.message) || '使用成功');
+          state.sub = null;
+          closeSheet();
+          loadRouteData('invite').then(render);
+        });
+      }, 'ios-btn-primary');
+  }
+
+  function loadMoreInviteRecords(btn) {
+    var tab = state.inviteTab || 'all';
+    var jobs = [];
+    var details = state.inviteDetails || [];
+    if (tab !== 'reward' && (Number(state.inviteDetailsTotal) || 0) > details.length) {
+      var dp = (state.inviteDetailsPage || 1) + 1;
+      jobs.push(api('user/invite/details?current=' + dp).then(function (r) {
+        state.inviteDetails = details.concat(Array.isArray(r.data) ? r.data : []);
+        state.inviteDetailsPage = dp;
+      }));
+    }
+    var rw = state.inviteRewards;
+    if (tab !== 'commission' && rw && (Number(rw.total) || 0) > (rw.list || []).length) {
+      var rp = (state.inviteRewardsPage || 1) + 1;
+      jobs.push(api('user/invite/rewards?current=' + rp).then(function (r) {
+        var d = r.data || {};
+        rw.list = (rw.list || []).concat(Array.isArray(d.list) ? d.list : []);
+        state.inviteRewardsPage = rp;
+      }));
+    }
+    runBusy(btn, '加载中...', function () { return Promise.all(jobs).then(function () { softRender('invite'); }); });
   }
 
   function renderTraffic() {
@@ -3671,7 +3977,7 @@
       });
     });
     document.querySelectorAll('[data-copy]').forEach(function (el) {
-      el.addEventListener('click', function () { copyText(el.getAttribute('data-copy')); });
+      el.addEventListener('click', function () { copyText(el.getAttribute('data-copy'), el.getAttribute('data-copy-msg') || undefined); });
     });
 
     document.querySelectorAll('[data-action="go-back"]').forEach(function (el) {
@@ -3741,7 +4047,7 @@
     if (genInv) {
       genInv.addEventListener('click', function () {
         runBusy(genInv, '生成中...', function () { return api('user/invite/save').then(function () {
-          toast('邀请码已生成');
+          toast('邀请链接已生成');
           loadRouteData('invite').then(render);
         }); });
       });
@@ -3750,51 +4056,60 @@
     if (genCoupon) {
       genCoupon.addEventListener('click', function () {
         runBusy(genCoupon, '生成中...', function () { return api('user/invite/coupon').then(function () {
-          toast('优惠码已生成');
+          toast('9 折码已生成，点它就能复制');
           loadRouteData('invite').then(render);
         }); });
       });
     }
-    var trBtn = document.getElementById('sl-transfer-btn');
-    if (trBtn) {
-      trBtn.addEventListener('click', function () {
-        openSheet('划转佣金到余额', '<div style="display:grid;gap:12px"><input id="sl-tr-amt" type="number" step="0.01" class="ios-field-box" placeholder="输入划转金额（元）" /><button type="button" id="sl-tr-ok" class="ios-btn ios-btn-primary ios-btn-block">确认划转</button></div>', function (root) {
-          root.querySelector('#sl-tr-ok').addEventListener('click', function () {
-            var yuanVal = Number(root.querySelector('#sl-tr-amt').value);
-            if (!yuanVal || yuanVal <= 0) { toast('请输入有效金额', true); return; }
-            runBusy(root.querySelector('#sl-tr-ok'), '划转中...', function () { return api('user/transfer', { method: 'POST', body: { transfer_amount: Math.round(yuanVal * 100) } }).then(function () {
-              toast('划转成功');
-              state.info = null;
-              closeSheet();
-              loadRouteData('invite').then(render);
-            }); });
+    var invShare = document.getElementById('sl-inv-share');
+    if (invShare) {
+      invShare.addEventListener('click', function () {
+        var codes = (state.invite && state.invite.codes) || [];
+        if (!codes.length) return;
+        var link = inviteLink(codes[0].code);
+        var text = inviteShareText(link);
+        // 手机上优先调系统分享面板；电脑或不支持时复制整段文案
+        if (navigator.share && isMobileLike()) {
+          navigator.share({ title: siteTitle(), text: text }).catch(function (e) {
+            if (e && e.name === 'AbortError') return;
+            copyText(text, '邀请文案已复制，粘贴发给好友即可');
           });
+        } else {
+          copyText(text, '邀请文案已复制，粘贴发给好友即可');
+        }
+      });
+    }
+    var invQr = document.getElementById('sl-inv-qr');
+    if (invQr) {
+      invQr.addEventListener('click', function () {
+        var codes = (state.invite && state.invite.codes) || [];
+        if (codes.length) openInviteQrSheet(codes[0].code);
+      });
+    }
+    var invRules = document.getElementById('sl-inv-rules');
+    if (invRules) invRules.addEventListener('click', openInviteRulesSheet);
+    var invWallet = document.getElementById('sl-inv-wallet');
+    if (invWallet) invWallet.addEventListener('click', openInviteWalletSheet);
+    document.querySelectorAll('[data-use-reward]').forEach(function (el) {
+      el.addEventListener('click', function () { useInviteReward(el.getAttribute('data-use-reward'), el.getAttribute('data-reward-type')); });
+    });
+    document.querySelectorAll('[data-inv-tab]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        state.inviteTab = el.getAttribute('data-inv-tab');
+        document.querySelectorAll('[data-inv-tab]').forEach(function (b) {
+          var on = b === el;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
         });
+        var box = document.getElementById('sl-inv-recs');
+        if (box) { box.innerHTML = inviteRecordsHtml(); bindInviteMore(); }
       });
+    });
+    function bindInviteMore() {
+      var more = document.getElementById('sl-inv-more');
+      if (more) more.addEventListener('click', function () { loadMoreInviteRecords(more); });
     }
-    var wdBtn = document.getElementById('sl-withdraw-btn');
-    if (wdBtn) {
-      wdBtn.addEventListener('click', function () {
-        var methods = (state.userConfig && state.userConfig.withdraw_methods) || ['支付宝'];
-        openSheet('申请佣金提现',
-          '<div style="display:grid;gap:12px">' +
-            '<select id="sl-wd-method" class="ios-field-box">' + methods.map(function (m) { return '<option value="' + esc(m) + '">' + esc(m) + '</option>'; }).join('') + '</select>' +
-            '<input id="sl-wd-acc" class="ios-field-box" placeholder="输入提现收款账号" />' +
-            '<button type="button" id="sl-wd-ok" class="ios-btn ios-btn-primary ios-btn-block">提交提现工单</button>' +
-          '</div>',
-          function (root) {
-            root.querySelector('#sl-wd-ok').addEventListener('click', function () {
-              var m = root.querySelector('#sl-wd-method').value;
-              var acc = root.querySelector('#sl-wd-acc').value.trim();
-              if (!acc) { toast('请输入收款账号', true); return; }
-              runBusy(root.querySelector('#sl-wd-ok'), '提交中...', function () { return api('user/ticket/withdraw', { method: 'POST', body: { withdraw_method: m, withdraw_account: acc } }).then(function () {
-                toast('提现申请已提交');
-                closeSheet();
-              }); });
-            });
-          });
-      });
-    }
+    bindInviteMore();
 
     // Knowledge
     function bindKnowledgeItems() {
