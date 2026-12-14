@@ -2168,6 +2168,146 @@
     mail: svgIcon('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>', 30)
   };
 
+  /* -------------------- 人机验证（发送邮箱验证码前） -------------------- */
+  // 后台「系统配置 → 安全」开启人机验证后，发送邮箱验证码（注册 / 找回密码）前要先过验证；
+  // 没开邮箱验证时改在注册提交时验证。只是页面里的一个组件，不影响支付回调等其它接口。
+  // 首选 Cloudflare Turnstile（Managed 模式多数人自动通过，只有可疑时才需要点一下），
+  // 也兼容 reCAPTCHA v2 / v3（走 recaptcha.net，大陆可访问）。令牌只能用一次，每次请求后都要重置。
+  var captcha = { conf: null, el: null, id: null, token: '', waiters: [], failed: '' };
+  var captchaScriptP = {};
+
+  function captchaConf() {
+    var cfg = state.guestConfig || {};
+    if (!cfg.is_captcha) return null;
+    var type = cfg.captcha_type || 'recaptcha';
+    var key = type === 'turnstile' ? cfg.turnstile_site_key : (type === 'recaptcha-v3' ? cfg.recaptcha_v3_site_key : cfg.recaptcha_site_key);
+    return key ? { type: type, key: key } : null;
+  }
+
+  function loadCaptchaScript(conf) {
+    var id = conf.type === 'recaptcha-v3' ? 'v3:' + conf.key : conf.type;
+    if (captchaScriptP[id]) return captchaScriptP[id];
+    captchaScriptP[id] = new Promise(function (resolve, reject) {
+      var cb = '__slCaptchaReady' + Object.keys(captchaScriptP).length;
+      window[cb] = function () { resolve(); };
+      var src = conf.type === 'turnstile'
+        ? 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=' + cb
+        : 'https://www.recaptcha.net/recaptcha/api.js?hl=zh-CN&onload=' + cb + '&render=' + (conf.type === 'recaptcha-v3' ? encodeURIComponent(conf.key) : 'explicit');
+      var sc = document.createElement('script');
+      sc.src = src; sc.async = true; sc.defer = true;
+      sc.onerror = function () { delete captchaScriptP[id]; reject(new Error('人机验证加载失败，请检查网络后重试')); };
+      document.head.appendChild(sc);
+    });
+    return captchaScriptP[id];
+  }
+
+  function captchaSettle(token, err) {
+    var ws = captcha.waiters; captcha.waiters = [];
+    ws.forEach(function (w) { if (token) w.resolve(token); else w.reject(err); });
+  }
+
+  function captchaStatus(text, isErr) {
+    if (!captcha.el) return;
+    var st = captcha.el.querySelector('.sl-captcha-status');
+    if (st) { st.textContent = text || ''; st.classList.toggle('is-error', !!isErr); }
+    captcha.el.classList.toggle('is-error', !!isErr);
+  }
+
+  // 拆掉上一个组件（页面重渲染、换步骤、切深浅色时都会重新挂载）
+  function destroyCaptcha() {
+    if (captcha.id != null && captcha.conf) {
+      try {
+        if (captcha.conf.type === 'turnstile' && window.turnstile) window.turnstile.remove(captcha.id);
+      } catch (e) { /* 元素可能已不在页面上 */ }
+    }
+    captcha.id = null; captcha.el = null; captcha.token = ''; captcha.failed = '';
+    captchaSettle('', new Error('人机验证已重置，请重试'));
+  }
+
+  function mountCaptcha(el) {
+    destroyCaptcha();
+    var conf = captchaConf();
+    if (!el || !conf) return;
+    captcha.conf = conf; captcha.el = el;
+    el.hidden = false;
+    if (conf.type === 'recaptcha-v3') { el.classList.add('is-invisible'); return; }
+    var box = el.querySelector('.sl-captcha-box');
+    captchaStatus('正在加载人机验证…');
+    loadCaptchaScript(conf).then(function () {
+      if (captcha.el !== el || !document.body.contains(el)) return;
+      var dark = document.documentElement.getAttribute('data-sl-theme') === 'dark';
+      var onToken = function (t) { captcha.token = t; captcha.failed = ''; el.classList.add('is-done'); captchaStatus(''); captchaSettle(t); };
+      var onExpired = function () { captcha.token = ''; el.classList.remove('is-done'); };
+      var onError = function () {
+        captcha.token = ''; captcha.failed = '人机验证出错，请刷新页面重试';
+        captchaStatus(captcha.failed, true);
+        captchaSettle('', new Error(captcha.failed));
+      };
+      if (conf.type === 'turnstile') {
+        captcha.id = window.turnstile.render(box, {
+          sitekey: conf.key,
+          theme: dark ? 'dark' : 'light',
+          size: box.clientWidth >= 300 ? 'flexible' : 'compact',
+          language: 'zh-cn',
+          callback: onToken,
+          'expired-callback': onExpired,
+          'timeout-callback': onExpired,
+          'error-callback': function () { onError(); return true; }
+        });
+      } else {
+        captcha.id = window.grecaptcha.render(box, {
+          sitekey: conf.key, theme: dark ? 'dark' : 'light',
+          callback: onToken, 'expired-callback': onExpired, 'error-callback': onError
+        });
+      }
+      el.classList.add('is-ready');
+      captchaStatus('');
+    }).catch(function (e) {
+      if (captcha.el !== el) return;
+      captcha.failed = e.message;
+      captchaStatus(e.message, true);
+      captchaSettle('', e);
+    });
+  }
+
+  // 拿一次性令牌，返回要合并进请求体的字段；没开人机验证时返回空对象。
+  // 组件还没出结果（加载中，或需要用户点一下）就等着，出结果后自动继续，按钮保持「请稍候」状态。
+  function captchaPayload(action) {
+    var conf = captcha.conf;
+    if (!conf || !captcha.el) return Promise.resolve({});
+    if (conf.type === 'recaptcha-v3') {
+      return loadCaptchaScript(conf).then(function () {
+        return new Promise(function (resolve, reject) {
+          window.grecaptcha.ready(function () {
+            window.grecaptcha.execute(conf.key, { action: action || 'submit' }).then(function (t) { resolve({ recaptcha_v3_token: t }); }, reject);
+          });
+        });
+      });
+    }
+    var field = conf.type === 'turnstile' ? 'turnstile_token' : 'recaptcha_data';
+    var wrap = function (t) { var o = {}; o[field] = t; return o; };
+    if (captcha.token) return Promise.resolve(wrap(captcha.token));
+    if (captcha.failed) return Promise.reject(new Error(captcha.failed));
+    captchaStatus('请先完成上方的人机验证');
+    return new Promise(function (resolve, reject) { captcha.waiters.push({ resolve: resolve, reject: reject }); }).then(wrap);
+  }
+
+  // 令牌用过一次就作废：请求结束后（不论成败）重置组件，下一次请求重新取
+  function captchaReset() {
+    if (!captcha.conf || captcha.id == null) { captcha.token = ''; return; }
+    captcha.token = '';
+    if (captcha.el) captcha.el.classList.remove('is-done');
+    try {
+      if (captcha.conf.type === 'turnstile') window.turnstile.reset(captcha.id);
+      else if (captcha.conf.type === 'recaptcha') window.grecaptcha.reset(captcha.id);
+    } catch (e) { /* 忽略 */ }
+  }
+
+  function captchaSlot(hidden) {
+    return '<div id="sl-captcha" class="sl-captcha"' + (hidden ? ' hidden' : '') + '>' +
+      '<div class="sl-captcha-box"></div><p class="sl-captcha-status" role="status" aria-live="polite"></p></div>';
+  }
+
   // 注册 / 找回密码是分步流程：填邮箱 → 查收邮件填验证码 → 设置密码。登录只有一屏。
   // 流程状态放在内存里，切换深浅色等重渲染不会丢；换了页面（登录/注册/找回）就从第一步重新开始。
   var authFlow = { mode: '', step: 'email', email: '', code: '', invite: '', cooldownUntil: 0, codeError: '' };
@@ -2208,6 +2348,7 @@
       return '<h1 class="sl-auth-title">' + (isReset ? '找回密码' : '创建账号') + '</h1>' +
         '<p class="sl-auth-sub">' + (isReset ? '输入注册时用的邮箱，我们会发送验证码' : (needCode ? '先填写邮箱，我们会发送一个验证码' : '先填写你的邮箱')) + '</p>' +
         authField('sl-auth-email', '邮箱', emailInput) +
+        (needCode && captchaConf() ? captchaSlot(false) : '') +
         '<button type="submit" id="sl-auth-submit" class="sl-auth-submit">' + (needCode ? '发送验证码' : '下一步') + '</button>';
     }
 
@@ -2229,6 +2370,7 @@
         (authFlow.codeError ? '<p class="sl-otp-err">' + esc(authFlow.codeError) + '</p>' : '') +
         (box ? '<a class="sl-open-mail" href="' + box.url + '" target="_blank" rel="noopener">打开 ' + esc(box.name) + ' ↗</a>' : '') +
         '<button type="submit" id="sl-auth-submit" class="sl-auth-submit"' + (authFlow.code.length === 6 ? '' : ' disabled') + '>下一步：' + (isReset ? '设置新密码' : '设置密码') + '</button>' +
+        (captchaConf() ? captchaSlot(true) : '') +
         '<p class="sl-auth-hint">没收到？<button type="button" id="sl-resend" class="sl-af-link"' + (left ? ' disabled' : '') + '>' + (left ? left + ' 秒后可重新发送' : '重新发送') + '</button></p>' +
         '<p class="sl-auth-hint sl-auth-hint-sub">请检查垃圾邮件，或在邮箱里搜索「' + esc(siteTitle()) + '」</p>';
     }
@@ -2240,6 +2382,7 @@
       authField('sl-auth-pwd', isReset ? '新密码' : '密码', pwdInput(true)) +
       (showInvite ? authField('sl-auth-invite', '邀请码' + (cfg.is_invite_force ? '' : '<span class="sl-af-opt">选填</span>'),
         '<input id="sl-auth-invite" class="sl-af-input" type="text" value="' + esc(authFlow.invite || localStorage.getItem(INVITE_KEY) || '') + '" placeholder="' + (cfg.is_invite_force ? '必填' : '有就填，没有可以留空') + '" />') : '') +
+      (showInvite && authSteps(mode).indexOf('code') < 0 && captchaConf() ? captchaSlot(false) : '') +
       '<button type="submit" id="sl-auth-submit" class="sl-auth-submit">' + (isReset ? '重置密码' : '注册并登录') + '</button>';
   }
 
@@ -3262,6 +3405,20 @@
     var steps = authSteps(mode);
     var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+    // 人机验证组件：当前这一步要发受保护的请求时直接显示；验证码页的组件等点「重新发送」才出现
+    var capEl = document.getElementById('sl-captcha');
+    if (capEl && !capEl.hidden) mountCaptcha(capEl);
+    else destroyCaptcha();
+    function withCaptcha(body, action, btn, busyText) {
+      // 组件还没出结果时按钮写明在等什么，出结果后换回原来的「发送中」
+      if (btn && captcha.el && !captcha.token && captcha.conf && captcha.conf.type !== 'recaptcha-v3') btn.textContent = '等待人机验证…';
+      return captchaPayload(action).then(function (extra) {
+        if (btn && busyText && document.body.contains(btn)) btn.textContent = busyText;
+        for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) body[k] = extra[k];
+        return body;
+      });
+    }
+
     document.querySelectorAll('[data-auth-nav]').forEach(function (b) {
       b.addEventListener('click', function () { navigate(b.getAttribute('data-auth-nav')); });
     });
@@ -3305,21 +3462,27 @@
 
     function sendCode(btn, busyText, isResend) {
       return runBusy(btn, busyText, function () {
-        return api('passport/comm/sendEmailVerify', { method: 'POST', noAuth: true, body: { email: authFlow.email } }).then(function () {
+        return withCaptcha({ email: authFlow.email }, 'email_verify', btn, busyText).then(function (body) {
+          return api('passport/comm/sendEmailVerify', { method: 'POST', noAuth: true, body: body });
+        }).then(function () {
           authFlow.cooldownUntil = Date.now() + 60000;
           authFlow.code = '';
           authFlow.codeError = '';
           goStep('code');
           tickCooldown();
           if (isResend) toast('已重新发送验证码');
-        });
+        }, function (err) { captchaReset(); throw err; });
       });
     }
 
     var resend = document.getElementById('sl-resend');
     if (resend) {
       if (authCooldownLeft()) tickCooldown();
-      resend.addEventListener('click', function () { sendCode(resend, '发送中…', true); });
+      resend.addEventListener('click', function () {
+        // 重新发送也要过人机验证：先在按钮上方展开组件，验证通过后自动发送
+        if (capEl && capEl.hidden) mountCaptcha(capEl);
+        sendCode(resend, '发送中…', true);
+      });
     }
 
     // 验证码：一个真实输入框盖在 6 个格子上，粘贴、系统自动填充都能用；填满 6 位自动进入下一步
@@ -3391,8 +3554,11 @@
         payload.email_code = authFlow.code;
       }
 
+      var needCaptcha = mode === 'register' && steps.indexOf('code') < 0;
       runBusy(btn, mode === 'login' ? '登录中…' : '请稍候…', function () {
-        return api(endpoint, { method: 'POST', noAuth: true, body: payload }).then(function (r) {
+        return (needCaptcha ? withCaptcha(payload, 'register', btn, '请稍候…') : Promise.resolve(payload)).then(function (body) {
+          return api(endpoint, { method: 'POST', noAuth: true, body: body });
+        }).then(function (r) {
           if (mode === 'reset') {
             authFlow.step = 'email'; authFlow.code = '';
             toast('密码已重置，请登录');
@@ -3406,6 +3572,7 @@
           toast(mode === 'register' ? '注册成功，欢迎加入' : '欢迎回来');
           navigate('dashboard');
         }).catch(function (err) {
+          if (needCaptcha) captchaReset();
           // 验证码错误/过期：回到验证码那一步并标红，而不是停在密码页让人摸不着头脑
           if (steps.indexOf('code') >= 0 && /验证码/.test(err.message || '')) {
             authFlow.code = '';

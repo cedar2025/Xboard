@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use ReCaptcha\ReCaptcha;
 
 class CaptchaService
@@ -39,19 +40,25 @@ class CaptchaService
     private function verifyTurnstile(Request $request): array
     {
         $turnstileToken = $request->input('turnstile_token');
-        if (!$turnstileToken) {
-            return [false, [400, __('Invalid code is incorrect')]];
+        if (!is_string($turnstileToken) || $turnstileToken === '') {
+            return [false, [400, __('Human verification failed, please try again')]];
         }
 
-        $response = Http::post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-            'secret' => admin_setting('turnstile_secret_key'),
-            'response' => $turnstileToken,
-            'remoteip' => $request->ip()
-        ]);
+        // Cloudflare 偶发超时或返回非 JSON 时按未通过处理，不让接口直接 500
+        try {
+            $response = Http::asForm()->timeout(5)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+                'secret' => admin_setting('turnstile_secret_key'),
+                'response' => $turnstileToken,
+                'remoteip' => $request->ip()
+            ]);
+            $result = $response->json();
+        } catch (\Throwable $e) {
+            Log::warning('Turnstile 校验请求失败: ' . $e->getMessage());
+            return [false, [400, __('Human verification failed, please try again')]];
+        }
 
-        $result = $response->json();
-        if (!$result['success']) {
-            return [false, [400, __('Invalid code is incorrect')]];
+        if (!is_array($result) || empty($result['success'])) {
+            return [false, [400, __('Human verification failed, please try again')]];
         }
 
         return [true, null];
@@ -67,21 +74,21 @@ class CaptchaService
     {
         $recaptchaV3Token = $request->input('recaptcha_v3_token');
         if (!$recaptchaV3Token) {
-            return [false, [400, __('Invalid code is incorrect')]];
+            return [false, [400, __('Human verification failed, please try again')]];
         }
 
         $recaptcha = new ReCaptcha(admin_setting('recaptcha_v3_secret_key'));
         $recaptchaResp = $recaptcha->verify($recaptchaV3Token, $request->ip());
 
         if (!$recaptchaResp->isSuccess()) {
-            return [false, [400, __('Invalid code is incorrect')]];
+            return [false, [400, __('Human verification failed, please try again')]];
         }
 
         // 检查分数阈值（如果有的话）
         $score = $recaptchaResp->getScore();
         $threshold = admin_setting('recaptcha_v3_score_threshold', 0.5);
         if ($score < $threshold) {
-            return [false, [400, __('Invalid code is incorrect')]];
+            return [false, [400, __('Human verification failed, please try again')]];
         }
 
         return [true, null];
@@ -97,14 +104,14 @@ class CaptchaService
     {
         $recaptchaData = $request->input('recaptcha_data');
         if (!$recaptchaData) {
-            return [false, [400, __('Invalid code is incorrect')]];
+            return [false, [400, __('Human verification failed, please try again')]];
         }
 
         $recaptcha = new ReCaptcha(admin_setting('recaptcha_key'));
         $recaptchaResp = $recaptcha->verify($recaptchaData);
 
         if (!$recaptchaResp->isSuccess()) {
-            return [false, [400, __('Invalid code is incorrect')]];
+            return [false, [400, __('Human verification failed, please try again')]];
         }
 
         return [true, null];

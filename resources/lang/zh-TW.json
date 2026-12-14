@@ -51,6 +51,7 @@
     "The coupon code cannot be used for this subscription": "該訂閱無法使用此優惠碼",
     "Invalid coupon": "優惠券無效",
     "Invalid code is incorrect": "驗證碼有誤",
+    "Human verification failed, please try again": "人機驗證未通過，請重試",
     "Email suffix is not in the Whitelist": "郵箱後綴不處於白名單中",
     "Email suffix is not in whitelist": "郵箱後綴不在白名單中",
     "Gmail alias is not supported": "不支持 Gmail 別名郵箱",

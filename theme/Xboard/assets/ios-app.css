@@ -950,6 +950,22 @@ html[data-sl-theme="dark"] .sl-auth-card { box-shadow: 0 30px 80px rgba(0, 0, 0,
 }
 .sl-open-mail:hover { background: var(--ios-fill-2); }
 
+/* 人机验证组件（Turnstile / reCAPTCHA）：嵌在表单里，加载前占位，避免按钮跳动 */
+.sl-captcha { margin: 2px 0 12px; }
+.sl-captcha[hidden], .sl-captcha.is-invisible { display: none; }
+.sl-captcha-box { min-height: 65px; border-radius: 12px; overflow: hidden; display: flex; justify-content: center; }
+.sl-captcha:not(.is-ready) .sl-captcha-box {
+  background: linear-gradient(90deg, var(--ios-fill) 0%, var(--ios-fill-2) 50%, var(--ios-fill) 100%);
+  background-size: 200% 100%; animation: sl-captcha-shimmer 1.4s linear infinite;
+}
+.sl-captcha-box > div { width: 100%; }
+.sl-captcha-box iframe { display: block; max-width: 100%; }
+@keyframes sl-captcha-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.sl-captcha-status { margin: 6px 2px 0; font-size: 12.5px; color: var(--ios-muted); min-height: 0; }
+.sl-captcha-status:empty { display: none; }
+.sl-captcha-status.is-error { color: var(--ios-red); }
+.sl-auth-step-code .sl-captcha { margin: 14px 0 0; }
+
 .sl-auth-submit {
   height: 48px; margin-top: 6px;
   border: 0; border-radius: 13px; cursor: pointer;
@@ -982,7 +998,7 @@ html[data-sl-theme="dark"] .sl-auth-card { box-shadow: 0 30px 80px rgba(0, 0, 0,
   .sl-otp-cells { gap: 7px; }
   .sl-otp-cell { height: 52px; }
 }
-@media (prefers-reduced-motion: reduce) { .sl-auth-form, .sl-mail-badge i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sl-auth-form, .sl-mail-badge i, .sl-captcha-box { animation: none; } }
 
 /* Knowledge Article Prose */
 .sl-prose {

@@ -44,11 +44,14 @@ class RegisterService
             }
         }
 
-        // 检查验证码
-        $captchaService = app(CaptchaService::class);
-        [$captchaValid, $captchaError] = $captchaService->verify($request);
-        if (!$captchaValid) {
-            return [false, $captchaError];
+        // 人机验证：开了邮箱验证时已在发送邮箱验证码那一步做过，拿到验证码就说明通过了。
+        // Turnstile 等令牌只能校验一次，注册时再验一次必然失败，所以只在没开邮箱验证时这里验。
+        if (!(int) admin_setting('email_verify', 0)) {
+            $captchaService = app(CaptchaService::class);
+            [$captchaValid, $captchaError] = $captchaService->verify($request);
+            if (!$captchaValid) {
+                return [false, $captchaError];
+            }
         }
 
         // 检查邮箱白名单
