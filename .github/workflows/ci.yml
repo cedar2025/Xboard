@@ -112,6 +112,10 @@ jobs:
       - name: 运行 ESLint（no-undef）
         run: npm run lint:theme
 
+      # 用 jsdom 跑用户端页面：脚本/CSS 能解析、首页、下单、公告、导出订阅等关键流程
+      - name: 运行主题测试
+        run: npm run test:theme
+
   admin-ui:
     name: 新版后台检查
     runs-on: ubuntu-latest

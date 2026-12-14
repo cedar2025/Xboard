@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\V2\Admin\UserController;
+use App\Jobs\NodeUserSyncJob;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\StatUser;
@@ -11,6 +12,7 @@ use App\Services\DeviceStateService;
 use App\Services\RiskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 
@@ -70,6 +72,35 @@ class UserBatchAndRiskTest extends TestCase
         $this->assertSame(['matched' => 1, 'updated' => 1], $res);
         $this->assertSame(0, (int) $a->fresh()->banned);
         $this->assertSame(1, (int) $other->fresh()->banned);
+    }
+
+    public function test_ban_saves_each_user_so_nodes_drop_them_right_away(): void
+    {
+        $a = $this->user(['email' => 'bad-a@example.com', 'group_id' => 3]);
+        $b = $this->user(['email' => 'bad-b@example.com', 'group_id' => 3]);
+        $already = $this->user(['email' => 'bad-c@example.com', 'banned' => 1]);
+        $keep = $this->user(['email' => 'good@example.com']);
+        $a->createToken('t');
+
+        Queue::fake();
+        $res = app(UserController::class)->ban(Request::create('/', 'POST', [
+            'scope' => 'filtered', 'filter' => [['id' => 'email', 'value' => 'bad-']],
+        ]));
+        $this->assertSame(200, $res->getStatusCode(), $res->getContent());
+
+        $this->assertSame([1, 1, 1, 0], [
+            (int) $a->fresh()->banned, (int) $b->fresh()->banned,
+            (int) $already->fresh()->banned, (int) $keep->fresh()->banned,
+        ]);
+        $this->assertSame(0, $a->tokens()->count());
+        // 每个新封禁的用户都触发一次节点同步，已封禁的和没选中的不触发
+        $synced = [];
+        Queue::assertPushed(NodeUserSyncJob::class, function (NodeUserSyncJob $job) use (&$synced) {
+            $synced[] = (fn () => $this->userId)->call($job);
+            return true;
+        });
+        sort($synced);
+        $this->assertSame([$a->id, $b->id], $synced);
     }
 
     public function test_batch_requires_parameters_for_action(): void

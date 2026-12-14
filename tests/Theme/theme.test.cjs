@@ -10,6 +10,22 @@ const root = path.resolve(__dirname, '../../theme/Xboard');
 const read = name => fs.readFileSync(path.join(root, `${name}.blade.php`), 'utf8');
 const readAsset = rel => fs.readFileSync(path.join(root, 'assets', rel), 'utf8');
 const scripts = source => [...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match => match[1]);
+// 把 Blade 的 @json(...) 换成占位值；按括号配对找结尾，参数里可以再有括号，如 @json((int) ($x ?? 0))
+const stubJson = (source, value = '"sample"') => {
+  let out = '';
+  let i = 0;
+  for (let at; (at = source.indexOf('@json(', i)) !== -1;) {
+    let depth = 0;
+    let end = at + 5;
+    for (; end < source.length; end++) {
+      if (source[end] === '(') depth++;
+      else if (source[end] === ')' && --depth === 0) break;
+    }
+    out += source.slice(i, at) + value;
+    i = end + 1;
+  }
+  return out + source.slice(i);
+};
 const landingScript = scripts(read('landing')).find(script => script.includes('var TOKEN_KEY'));
 
 async function guest(data, { hash = '', fail = false, token = null } = {}) {
@@ -61,7 +77,7 @@ test('shared CSS and client scripts parse', () => {
       css.parse(block[1]);
     }
     for (let script of scripts(read(name))) {
-      script = script.replace(/@json\([^\n]+?\)/g, '"sample"').replace(/\{\{[\s\S]*?\}\}/g, 'sample');
+      script = stubJson(script).replace(/\{\{[\s\S]*?\}\}/g, 'sample');
       new vm.Script(script);
     }
   }
@@ -251,7 +267,8 @@ test('dashboard export uses same-origin HTTPS path when subscribe_url is plain H
   try {
     const doc = dom.window.document;
     assert.ok(doc.querySelector('.sl-stack-col'));
-    assert.ok(doc.querySelector('.sl-notice-summary'));
+    // 首页公告在 PR #12 改成了紧凑公告条
+    assert.ok(doc.getElementById('sl-notice-bar'));
     doc.querySelector('[data-action="export-yaml"]').click();
     await new Promise(resolve => setTimeout(resolve, 30));
     assert.ok(calls.some(c => String(c[0]).startsWith('https://example.test/s/token123?flag=meta')));

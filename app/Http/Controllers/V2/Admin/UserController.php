@@ -738,33 +738,34 @@ class UserController extends Controller
             }
         }
 
-        $sortType = in_array($request->input('sort_type'), ['ASC', 'DESC']) ? $request->input('sort_type') : 'DESC';
-        $sort = $request->input('sort') ? $request->input('sort') : 'created_at';
-
-        $builder = User::query()->orderBy('id', 'desc');
-
+        $builder = User::query();
         if ($scope === 'filtered') {
-            // filtered: keep current semantics
-            $builder->orderBy($sort, $sortType);
-            $this->applyFiltersAndSorts($request, $builder);
+            // 包一层括号：筛选条件里可能有 or，不能和下面追加的条件混在一起
+            $builder->where(fn ($q) => $this->applyFilters($request, $q));
         } elseif ($scope === 'selected') {
             $builder->whereIn('id', $userIds);
-        } // all: ignore filter/sort
+        } // all: 不加条件
+        // 已封禁的不用再处理
+        $builder->where(fn ($q) => $q->where('banned', 0)->orWhereNull('banned'));
 
+        // 逐个保存而不是批量 update，这样 UserObserver 会触发节点同步，被封用户立刻从节点移除
+        $banned = 0;
         try {
-            DB::transaction(function () use ($builder): void {
-                $ids = (clone $builder)->reorder()->lockForUpdate()->pluck('id');
-                $builder->update(['banned' => 1]);
-                foreach ($ids->chunk(500) as $chunk) {
+            $builder->chunkById(500, function ($users) use (&$banned) {
+                DB::transaction(function () use ($users, &$banned) {
+                    foreach ($users as $user) {
+                        $user->banned = 1;
+                        $user->save();
+                        $banned++;
+                    }
                     \Laravel\Sanctum\PersonalAccessToken::where('tokenable_type', (new User())->getMorphClass())
-                        ->whereIn('tokenable_id', $chunk)->delete();
-                }
+                        ->whereIn('tokenable_id', $users->pluck('id'))->delete();
+                });
             });
         } catch (\Exception $e) {
             Log::error($e);
-            return $this->fail([500, '处理失败']);
+            return $this->fail([500, '处理失败，已封禁 ' . $banned . ' 个用户']);
         }
-        // Full refresh not implemented.
         return $this->success(true);
     }
 
