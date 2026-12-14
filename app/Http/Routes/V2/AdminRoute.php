@@ -18,6 +18,7 @@ use App\Http\Controllers\V2\Admin\ServerTrendController;
 use App\Http\Controllers\V2\Admin\MailLogController;
 use App\Http\Controllers\V2\Admin\MailScheduleController;
 use App\Http\Controllers\V2\Admin\ActivityController;
+use App\Http\Controllers\V2\Admin\CheckinController;
 use App\Http\Controllers\V2\Admin\AlertController;
 use App\Http\Controllers\V2\Admin\VpsAssetController;
 use App\Http\Controllers\V2\Admin\NoticeController;
@@ -224,6 +225,16 @@ class AdminRoute
                 $router->post('/show', [ActivityController::class, 'show']);
                 $router->post('/drop', [ActivityController::class, 'drop']);
                 $router->post('/sort', [ActivityController::class, 'sort']);
+            });
+
+            // 每日签到
+            $router->group([
+                'prefix' => 'checkin'
+            ], function ($router) {
+                $router->get('/config', [CheckinController::class, 'config']);
+                $router->post('/config/save', [CheckinController::class, 'saveConfig']);
+                $router->get('/logs', [CheckinController::class, 'logs']);
+                $router->get('/stats', [CheckinController::class, 'stats']);
             });
 
             // Notice

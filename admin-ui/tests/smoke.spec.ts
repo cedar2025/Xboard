@@ -469,6 +469,18 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
         return json({ data: activities });
       case '/activity/coupons':
         return json({ data: coupons });
+      case '/checkin/config':
+      case '/checkin/config/save':
+        return json({ data: { enable: true, rewards: [100, 100, 200, 200, 300, 300, 1024], plan_ids: [] } });
+      case '/checkin/stats':
+        return json({ data: { today: 38, today_granted_mb: 6420, week_users: 214, week_granted_mb: 40960, max_streak: 23,
+          series: [21, 26, 30, 28, 35, 41, 38].map((users, i) => ({ date: `2026-12-${String(8 + i).padStart(2, '0')}`, users, granted_mb: users * 170 })) } });
+      case '/checkin/logs':
+        return json({ data: [
+          { id: 3, user_id: 12, email: 'alice@example.com', date: '2026-12-14', streak: 7, reward_bytes: 1024 * 1048576, granted_bytes: 1024 * 1048576, created_at: NOW - 300 },
+          { id: 2, user_id: 15, email: 'bob@example.com', date: '2026-12-14', streak: 3, reward_bytes: 200 * 1048576, granted_bytes: 52 * 1048576, created_at: NOW - 900 },
+          { id: 1, user_id: 18, email: 'carol@example.com', date: '2026-12-14', streak: 1, reward_bytes: 100 * 1048576, granted_bytes: 100 * 1048576, created_at: NOW - 3600 },
+        ], total: 3 });
       default:
         return json({ data: true });
     }
@@ -1385,5 +1397,21 @@ test('活动管理：列表、新建活动提交的字段、关联优惠码提�
   const save = captured.find((c) => c.path === '/activity/save');
   expect(save?.body).toMatchObject({ title: '周年庆 7 折', type: 'coupon', badge_value: '7', badge_unit: '折', color: 'sunset', action_type: 'plan', action_text: '领券购买', coupon_id: 61, show: true, home: true, plan_ids: null });
   expect(save?.body.id).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('每日签到：统计、改奖励档位后保存的字段 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/checkin');
+  await expect(page.getByRole('heading', { name: '每日签到' })).toBeVisible();
+  await expect(page.getByText('alice@example.com')).toBeVisible();
+  await expect(page.getByText(/实抵 52/)).toBeVisible();
+  await page.getByLabel('第 1 天奖励').fill('150');
+  await page.getByRole('button', { name: '减一档' }).click();
+  await page.getByRole('button', { name: '保存规则' }).click();
+  const save = captured.find((c) => c.path === '/checkin/config/save');
+  expect(save?.body).toMatchObject({ enable: true, rewards: [150, 100, 200, 200, 300, 300], plan_ids: [] });
   expect(errors).toEqual([]);
 });

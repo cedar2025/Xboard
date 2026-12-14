@@ -206,8 +206,23 @@ function demoGet(url) {
       return Array.from({ length: 7 }, (_, index) => ({ d: (index + 1) * .4 * gb, u: .1 * gb, record_at: now - index * 86400, server_rate: 1 }));
     case 'user/getActiveSession': return [];
     case 'user/activity/fetch': return activities;
+    case 'user/checkin/status': return checkinStatus();
     default: return undefined;
   }
+}
+
+// 演示签到：昨天签到后连续 3 天，今天还没签；签到后变成第 4 天
+const demoCheckin = { streak: 3, checked: false, rewards: [100, 100, 200, 200, 300, 300, 1024] };
+function checkinStatus() {
+  const { streak, checked, rewards } = demoCheckin;
+  const n = rewards.length;
+  const pos = checked ? (streak - 1) % n : streak % n;
+  return {
+    enable: true, can_checkin: !checked, reason: null, reason_text: null, checked_today: checked, streak,
+    today_reward_mb: rewards[pos], today_granted_mb: checked ? rewards[pos] : null,
+    days: rewards.map((mb, i) => ({ day: i + 1, mb, state: i < pos ? 'done' : i === pos ? (checked ? 'done_today' : 'today') : 'todo' })),
+    month_days: checked ? 9 : 8, month_granted_mb: 1500, used_mb: 41 * 1024
+  };
 }
 
 async function handleApiPost(url, req, res) {
@@ -217,6 +232,19 @@ async function handleApiPost(url, req, res) {
 
   if (endpoint === 'user/activity/track') {
     res.end(JSON.stringify({ data: true }));
+    return;
+  }
+
+  if (endpoint === 'user/checkin') {
+    if (demoCheckin.checked) {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ status: 'fail', message: '今天已经签到过了' }));
+      return;
+    }
+    demoCheckin.checked = true;
+    demoCheckin.streak += 1;
+    const st = checkinStatus();
+    res.end(JSON.stringify({ data: { message: `签到成功，已抵扣 ${st.today_reward_mb} MB 已用流量`, streak: st.streak, reward_mb: st.today_reward_mb, granted_mb: st.today_reward_mb, status: st } }));
     return;
   }
 

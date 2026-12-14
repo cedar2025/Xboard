@@ -72,6 +72,7 @@
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
   };
 
@@ -1021,6 +1022,7 @@
       }).catch(function () {}),
       api('user/server/fetch').then(function (r) { state.servers = Array.isArray(r.data) ? r.data : []; }).catch(function () {}),
       api('user/activity/fetch').then(function (r) { state.activities = Array.isArray(r.data) ? r.data : []; }).catch(function () {}),
+      api('user/checkin/status').then(function (r) { state.checkin = r.data || null; }).catch(function () {}),
       api('user/comm/config').then(function (r) { state.userConfig = r.data; }).catch(function () {}),
       api('user/getStat').then(function (r) { state.stat = r.data; }).catch(function () {}),
       api('user/stat/getTrafficLog').then(function (r) { state.trafficLogs = Array.isArray(r.data) ? r.data : []; }).catch(function () {})
@@ -1115,7 +1117,8 @@
     if (route === 'activity') {
       return Promise.all([
         loadDashboardData(false),
-        api('user/activity/fetch').then(function (r) { state.activities = Array.isArray(r.data) ? r.data : []; })
+        api('user/activity/fetch').then(function (r) { state.activities = Array.isArray(r.data) ? r.data : []; }),
+        api('user/checkin/status').then(function (r) { state.checkin = r.data || null; }).catch(function () {})
       ]);
     }
     if (route === 'knowledge') {
@@ -4359,16 +4362,108 @@
   // 首页「限时活动」：进行中且勾了「首页展示」的活动，一排横滑票券；没有就整块不显示
   function renderHomeActivities() {
     var list = activityList().filter(function (a) { return a.home && activityStatus(a) === 'ongoing'; }).slice(0, 8);
-    if (!list.length) return '';
+    var checkinRow = renderHomeCheckin();
+    if (!list.length && !checkinRow) return '';
     var total = activityList().filter(function (a) { return activityStatus(a) !== 'ended'; }).length;
     return (
       '<section class="sl-act-home" aria-label="限时活动">' +
-        '<div class="sl-act-sec"><b>限时活动</b><button type="button" data-nav="activity">活动中心' + (total > list.length ? ' ' + total : '') + ' ›</button></div>' +
-        '<div class="sl-act-scroll' + (list.length === 1 ? ' is-single' : '') + '">' +
-          list.map(function (a) { return activityTicketHtml(a, { wide: list.length === 1 }); }).join('') +
-        '</div>' +
+        '<div class="sl-act-sec"><b>' + (list.length ? '限时活动' : '每日签到') + '</b><button type="button" data-nav="activity">活动中心' + (total > list.length ? ' ' + total : '') + ' ›</button></div>' +
+        checkinRow +
+        (list.length ?
+          '<div class="sl-act-scroll' + (list.length === 1 ? ' is-single' : '') + '">' +
+            list.map(function (a) { return activityTicketHtml(a, { wide: list.length === 1 }); }).join('') +
+          '</div>' : '') +
       '</section>'
     );
+  }
+
+  /* ---- 每日签到 ---- */
+  function checkinMbText(mb, spaced) {
+    mb = Number(mb) || 0;
+    var sp = spaced ? ' ' : '';
+    if (mb >= 1024) return (Math.round(mb / 102.4) / 10) + sp + 'G' + (spaced ? 'B' : '');
+    return mb + sp + 'M' + (spaced ? 'B' : '');
+  }
+
+  // 首页：今天还能签到时显示一条，签完就收起
+  function renderHomeCheckin() {
+    var c = state.checkin;
+    if (!c || !c.enable || !c.can_checkin) return '';
+    return (
+      '<div class="sl-ck-home">' +
+        '<span class="sl-ck-home-icon" aria-hidden="true">' + ICONS.calendar + '<i class="sl-ck-dot"></i></span>' +
+        '<span class="sl-ck-home-text"><b>今日签到可领 ' + esc(checkinMbText(c.today_reward_mb, true)) + '</b>' +
+          '<span>' + (c.streak > 0 ? '已连续签到 ' + esc(c.streak) + ' 天，别断哦' : '连续签到奖励越来越多') + '</span></span>' +
+        '<button type="button" class="sl-ck-home-btn" data-action="do-checkin">签到</button>' +
+      '</div>'
+    );
+  }
+
+  function checkinNextHint(c) {
+    var days = c.days || [];
+    if (!days.length) return '';
+    var max = days.reduce(function (m, d) { return d.mb > m.mb ? d : m; }, days[0]);
+    if (c.streak > 0) return '已连续签到 <b>' + esc(c.streak) + '</b> 天，第 ' + esc(max.day) + ' 天领 ' + esc(checkinMbText(max.mb, true));
+    return '连续签到奖励递增，第 ' + esc(max.day) + ' 天领 ' + esc(checkinMbText(max.mb, true));
+  }
+
+  // 活动中心顶部的签到卡
+  function renderCheckinCard() {
+    var c = state.checkin;
+    if (!c || !c.enable) return '';
+    var days = c.days || [];
+    var strip = days.map(function (d) {
+      var label = d.state === 'today' || d.state === 'done_today' ? '今天' : d.day + '天';
+      var foot = d.state === 'done' || d.state === 'done_today' ? '已领' : (d.state === 'today' ? (c.can_checkin ? '可领' : '') : '');
+      var isMax = d.day === days.length && days.length > 1;
+      return '<span class="sl-ck-day is-' + d.state + (isMax ? ' is-max' : '') + '">' +
+        '<i>' + label + '</i><b>' + esc(checkinMbText(d.mb)) + '</b>' + '<em>' + foot + '</em></span>';
+    }).join('');
+    var btn;
+    if (c.can_checkin) {
+      btn = '<button type="button" class="sl-ck-btn" data-action="do-checkin">签到领 ' + esc(checkinMbText(c.today_reward_mb, true)) + ' 流量</button>';
+    } else if (c.checked_today) {
+      var next = days.length ? days[(days.findIndex(function (d) { return d.state === 'done_today'; }) + 1) % days.length] : null;
+      btn = '<button type="button" class="sl-ck-btn is-done" disabled>今日已签到' + (next ? ' · 明天可领 ' + esc(checkinMbText(next.mb, true)) : '') + '</button>';
+    } else if (c.reason === 'no_plan') {
+      btn = '<button type="button" class="sl-ck-btn is-muted" data-nav="plan">' + esc(c.reason_text || '开通订阅后即可签到') + ' ›</button>';
+    } else {
+      btn = '<button type="button" class="sl-ck-btn is-done" disabled>' + esc(c.reason_text || '暂不可签到') + '</button>';
+    }
+    var granted = c.checked_today && c.today_granted_mb != null && c.today_granted_mb < c.today_reward_mb
+      ? '<div class="sl-ck-note">今天本期已用流量不足，实际抵扣了 ' + esc(c.today_granted_mb) + ' MB</div>' : '';
+    return (
+      '<section class="ios-card sl-ck-card" aria-label="每日签到">' +
+        '<div class="sl-ck-head">' +
+          '<div><div class="sl-ck-title">每日签到</div><div class="sl-ck-sub">' + checkinNextHint(c) + '</div></div>' +
+          '<div class="sl-ck-badge"><b>' + esc(c.streak || 0) + '</b><span>天</span></div>' +
+        '</div>' +
+        '<div class="sl-ck-days" style="--n:' + days.length + '">' + strip + '</div>' +
+        btn + granted +
+        '<div class="sl-ck-foot">奖励直接抵扣本期已用流量，下次流量重置时清零 · 断签从第 1 天重新算' +
+          (c.month_days ? ' · 本月已签 ' + esc(c.month_days) + ' 天' : '') + '</div>' +
+      '</section>'
+    );
+  }
+
+  var checkinBusy = false;
+  function doCheckin(btn) {
+    if (checkinBusy) return;
+    checkinBusy = true;
+    if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+    api('user/checkin', { method: 'POST', body: {} }).then(function (r) {
+      var d = r.data || {};
+      if (d.status) state.checkin = d.status;
+      toast(d.message || '签到成功');
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) { /* 不支持就算了 */ } }
+      render();
+      // 已用流量变了，后台刷新首页数据
+      loadDashboardData(true).then(function () { render(); }).catch(function () {});
+    }).catch(function (e) {
+      toast((e && e.message) || '签到失败，请稍后再试', true);
+      api('user/checkin/status').then(function (r) { state.checkin = r.data || null; render(); }).catch(function () {});
+      if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+    }).finally(function () { checkinBusy = false; });
   }
 
   function renderActivities() {
@@ -4390,10 +4485,12 @@
           return '<button type="button" role="tab" aria-selected="' + (filter === t[0]) + '" class="' + (filter === t[0] ? 'is-active' : '') + '" data-activity-filter="' + esc(t[0]) + '">' + esc(t[1]) + '</button>';
         }).join('') +
       '</div>' : '';
+    var checkinCard = renderCheckinCard();
     return (
       '<div class="sl-stack-col">' +
+        checkinCard +
         tabs +
-        (body || (
+        (body || (checkinCard ? '' :
           '<div class="ios-card ios-card-pad sl-act-empty">' +
             '<div class="sl-act-empty-icon" aria-hidden="true">' + ICONS.sparkle + '</div>' +
             '<div style="font-weight:600">暂时没有活动</div>' +
@@ -5085,6 +5182,9 @@
         var a = findActivity(el.getAttribute('data-activity-id'));
         if (a) openActivitySheet(a);
       });
+    });
+    document.querySelectorAll('[data-action="do-checkin"]').forEach(function (el) {
+      el.addEventListener('click', function (ev) { ev.stopPropagation(); doCheckin(el); });
     });
     document.querySelectorAll('[data-activity-filter]').forEach(function (el) {
       el.addEventListener('click', function () {

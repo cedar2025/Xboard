@@ -2,6 +2,7 @@
 namespace App\Http\Routes\V1;
 
 use App\Http\Controllers\V1\User\ActivityController;
+use App\Http\Controllers\V1\User\CheckinController;
 use App\Http\Controllers\V1\User\CommController;
 use App\Http\Controllers\V1\User\CouponController;
 use App\Http\Controllers\V1\User\GiftCardController;
@@ -63,6 +64,8 @@ class UserRoute
             // 活动
             $router->get('/activity/fetch', [ActivityController::class, 'fetch']);
             $router->post('/activity/track', [ActivityController::class, 'track']);
+            $router->get('/checkin/status', [CheckinController::class, 'status']);
+            $router->post('/checkin', [CheckinController::class, 'checkin']);
             // Ticket
             $router->post('/ticket/reply', [TicketController::class, 'reply']);
             $router->post('/ticket/close', [TicketController::class, 'close']);
