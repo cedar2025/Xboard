@@ -83,7 +83,7 @@ const orders = [
 ];
 
 const ticket = {
-  id: 1, subject: '如何导入订阅？（演示工单）', level: 1, status: 0, reply_status: 1,
+  id: 1, subject: '[无法连接] 如何导入订阅？（演示工单）', level: 1, status: 0, reply_status: 1,
   created_at: now - 86400, updated_at: now,
   message: [
     { id: 1, is_me: true, message: '这是用于预览样式的演示工单。', created_at: now - 86400 },
@@ -94,6 +94,11 @@ const article = {
   id: 1, category: '开始使用', title: '安装客户端与导入订阅（演示）', updated_at: now,
   body: '## 开始使用\n\n> 演示优惠码：可输入 `DEMO80`（8折）或 `DEMO5`（立减¥5）测试下单。\n\n1. 安装适合设备的客户端。\n2. 在 **仪表盘** 点击一键导入或复制订阅链接。'
 };
+const extraArticles = [
+  { id: 2, category: '常见问题', title: '节点连不上 / 超时怎么办（演示）', updated_at: now, body: '1. 先在客户端里更新订阅。\n2. 换一个节点测试延迟。\n3. 检查系统时间是否准确。' },
+  { id: 3, category: '常见问题', title: '付款后订单没有开通（演示）', updated_at: now, body: '到「我的订单」点「刷新订单状态」；仍未开通请提交工单并附订单号。' },
+  { id: 4, category: '常见问题', title: '三网优化线路定制说明（演示）', updated_at: now, body: '提交工单写明地区与运营商，我们会为你分配优化线路。' }
+];
 const config = {
   app_name: values.title, app_description: values.description, email_verify: 0, is_recaptcha: 0,
   is_register: 1, currency: 'CNY', currency_symbol: '¥', is_telegram: 0,
@@ -132,8 +137,12 @@ function demoGet(url) {
     case 'user/notice/fetch':
       return [{ id: 1, title: '欢迎体验新版 iOS 风格界面', content: '<p>当前为本地演示环境，购买订阅支持优惠码（<code>DEMO80</code> / <code>DEMO5</code>）、下单、选择支付方式及扫码模拟确认。</p>', tags: [], show: 1, created_at: now, updated_at: now }];
     case 'user/server/fetch':
-      return ['日本住宅 IP · 演示', '美国住宅 IP · 演示', '香港机房节点 · 演示', '新加坡优化节点 · 演示'].map((name, index) => ({
-        id: index + 1, type: 'vless', name, rate: '1.0', tags: ['演示'], is_online: index !== 3, cache_key: 'preview-' + index, last_check_at: now
+      // 演示：多个地区，新加坡 3 小时前掉线、台湾 2 天前掉线（看「最后在线」）
+      return [
+        ['日本住宅 IP 01 · 演示', 0], ['日本住宅 IP 02 · 演示', 0], ['美国住宅 IP · 演示', 0], ['香港机房节点 · 演示', 0],
+        ['新加坡优化节点 · 演示', 3 * 3600], ['台湾家宽节点 · 演示', 2 * 86400], ['日本机房 · 演示', 0]
+      ].map(([name, off], index) => ({
+        id: index + 1, type: 'vless', name, rate: '1.0', tags: ['演示'], is_online: !off, cache_key: 'preview-' + index, last_check_at: now - (off || 30)
       }));
     case 'user/order/fetch': {
       const st = url.searchParams.get('status');
@@ -167,7 +176,11 @@ function demoGet(url) {
       total: 3
     };
     case 'user/ticket/fetch': return url.searchParams.get('id') ? ticket : [ticket];
-    case 'user/knowledge/fetch': return url.searchParams.get('id') ? article : { '开始使用': [article] };
+    case 'user/knowledge/fetch': {
+      const id = Number(url.searchParams.get('id'));
+      if (id) return [article, ...extraArticles].find(a => a.id === id) ?? article;
+      return { '开始使用': [article], '常见问题': extraArticles };
+    }
     case 'user/stat/getTrafficLog':
       return Array.from({ length: 7 }, (_, index) => ({ d: (index + 1) * .4 * gb, u: .1 * gb, record_at: now - index * 86400, server_rate: 1 }));
     case 'user/getActiveSession': return [];
@@ -188,6 +201,39 @@ async function handleApiPost(url, req, res) {
       return;
     }
     res.end(JSON.stringify({ data: c }));
+    return;
+  }
+
+  if (endpoint === 'user/order/preview') {
+    // 演示：当前是 2 号套餐（200G 月付），换小流量月付算降级被拒，换大套餐按剩余价值折抵（封顶一半）
+    const plan = examples.find(p => p.id === Number(body.plan_id));
+    if (!plan || plan[body.period] == null) {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ message: '套餐或周期无效' }));
+      return;
+    }
+    const original = Number(plan[body.period]);
+    const isReset = body.period === 'reset_price';
+    const isOneTime = body.period === 'onetime_price';
+    if (!isReset && !isOneTime && plan.id !== 2 && plan.transfer_enable < 200) {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ message: '当前订阅未到期，不支持降级更换套餐，请到期后再购买或联系客服' }));
+      return;
+    }
+    let coupon = 0;
+    if (body.coupon_code) {
+      const c = checkCoupon(body.coupon_code);
+      if (c) coupon = c.type === 1 ? Math.min(original, c.value) : Math.round(original * (c.value / 100));
+    }
+    const type = isReset ? 4 : plan.id === 2 ? 2 : 3;
+    const afterCoupon = original - coupon;
+    const surplus = type === 3 ? Math.min(1200, Math.floor(afterCoupon / 2)) : 0;
+    const total = afterCoupon - surplus;
+    const balance = Math.min(Number(user.balance || 0), total);
+    res.end(JSON.stringify({ data: {
+      type, original_amount: original, coupon_amount: coupon, vip_amount: 0,
+      surplus_amount: surplus, balance_amount: balance, payable_amount: total - balance
+    } }));
     return;
   }
 

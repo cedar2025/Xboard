@@ -1533,3 +1533,59 @@ button.sl-inv-stat span { color: var(--ios-accent); }
 .sl-tg-cmd code { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sl-tg-cmd .ios-btn { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 36px; }
 .sl-tg-cmd .ios-btn svg { width: 14px; height: 14px; stroke-width: 2; }
+
+/* ---------- 订阅卡：流量用完预测 ---------- */
+.sl-forecast { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; opacity: 0.9; }
+.sl-forecast svg { width: 14px; height: 14px; stroke-width: 2.2; flex: none; }
+.sl-forecast span { flex: 1; min-width: 0; line-height: 1.45; }
+.sl-forecast.is-short { opacity: 1; padding: 8px 8px 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.18); }
+.sl-forecast-btn { flex: none; border: 0; border-radius: 9px; padding: 6px 10px; min-height: 32px; font: inherit; font-size: 12px; font-weight: 700; background: #fff; color: var(--ios-accent); cursor: pointer; }
+
+/* 下单弹窗：服务端试算（升级折抵 / 不可购买提示 / 实付明细） */
+.sl-quote-card { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ios-accent) 9%, transparent); }
+.sl-quote-ic { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--ios-accent); color: #fff; }
+.sl-quote-ic svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.sl-quote-title { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+.sl-quote-text { font-size: 12px; color: var(--ios-muted); margin-top: 3px; line-height: 1.5; }
+.sl-quote-detail { font-size: 11.5px; color: var(--ios-green, #34c759); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-quote-warn { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.45; color: var(--ios-orange, #ff9500); background: color-mix(in srgb, var(--ios-orange, #ff9500) 12%, transparent); }
+.sl-quote-warn svg { width: 16px; height: 16px; stroke-width: 2.2; flex: none; margin-top: 1px; }
+
+/* 节点页：地区分组 / 收藏 / 最后在线 */
+.sl-node-list { display: flex; flex-direction: column; gap: 14px; }
+.sl-node-sec-head { display: flex; align-items: center; gap: 6px; padding: 0 6px 7px; font-size: 13px; font-weight: 700; color: var(--ios-text); }
+.sl-node-sec-flag { font-size: 16px; line-height: 1; }
+.sl-node-sec-ic { display: inline-grid; place-items: center; width: 18px; height: 18px; }
+.sl-node-sec-ic svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.sl-node-sec-ic.is-fav { color: var(--ios-orange, #ff9500); }
+.sl-node-sec-ic.is-fav svg { fill: currentColor; }
+.sl-node-sec-count { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--ios-muted); }
+.sl-node-status { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+.sl-node-seen { font-size: 11px; color: var(--ios-muted); white-space: nowrap; }
+.sl-node-row.is-off > span:first-child { filter: grayscale(.7); opacity: .7; }
+.sl-node-fav { flex: none; width: 34px; height: 34px; margin-right: -6px; border: 0; border-radius: 10px; background: transparent; color: var(--ios-faint, #c7c7cc); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sl-node-fav svg { width: 20px; height: 20px; stroke-width: 1.9; transition: transform .15s ease; }
+.sl-node-fav:active svg { transform: scale(.85); }
+.sl-node-fav.is-on { color: var(--ios-orange, #ff9500); }
+.sl-node-fav.is-on svg { fill: currentColor; }
+.sl-node-tip { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 0 4px; margin-top: -4px; }
+.sl-node-tip svg { width: 14px; height: 14px; stroke-width: 2.2; flex: none; }
+.sl-node-fav-mark { display: inline-block; vertical-align: -2px; margin-right: 4px; color: var(--ios-orange, #ff9500); }
+.sl-node-fav-mark svg { width: 13px; height: 13px; fill: currentColor; stroke-width: 2; }
+
+/* 发工单：问题分类 / 填写提示 / 文档匹配 */
+.sl-tk-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sl-tk-cat { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-radius: 14px; border: 1.5px solid transparent; background: var(--ios-surface); color: var(--ios-text); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, background .15s ease; }
+.sl-tk-cat.is-active { border-color: var(--ios-accent); background: color-mix(in srgb, var(--ios-accent) 8%, var(--ios-surface)); }
+.sl-tk-cat-ic { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; }
+.sl-tk-cat-ic svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.sl-tk-hint { display: flex; gap: 7px; align-items: flex-start; margin: 0 0 8px; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.5; color: var(--ios-text); background: color-mix(in srgb, var(--ios-accent) 8%, transparent); }
+.sl-tk-hint[hidden] { display: none; }
+.sl-tk-hint svg { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--ios-accent); stroke-width: 2.2; }
+.sl-tk-kb { border-radius: 14px; background: color-mix(in srgb, var(--ios-green, #34c759) 10%, var(--ios-surface)); padding: 10px 6px 6px; }
+.sl-tk-kb-head { display: flex; align-items: center; gap: 6px; padding: 0 8px 6px; font-size: 12.5px; font-weight: 700; color: var(--ios-green, #34c759); }
+.sl-tk-kb-head svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.sl-tk-kb-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--ios-text); font-size: 13.5px; text-align: left; cursor: pointer; }
+.sl-tk-kb-item:active { background: var(--ios-fill); }
+.sl-tk-back { display: grid; gap: 8px; margin-top: 22px; padding-top: 16px; border-top: 0.5px solid var(--ios-separator, rgba(60,60,67,.18)); text-align: center; }
+.sl-tk-tag { display: inline-block; vertical-align: 1px; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; color: var(--ios-accent); background: color-mix(in srgb, var(--ios-accent) 12%, transparent); }

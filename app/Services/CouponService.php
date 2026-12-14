@@ -27,6 +27,24 @@ class CouponService
         $this->setUserId($order->user_id);
         $this->setPeriod($order->period);
         $this->check();
+        $this->applyDiscount($order);
+        if ($this->coupon->limit_use !== NULL) {
+            if ($this->coupon->limit_use <= 0)
+                return false;
+            $this->coupon->limit_use = $this->coupon->limit_use - 1;
+            if (!$this->coupon->save()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 只按券面计算并写入订单的 discount_amount，不扣减券的可用次数。
+     * 下单（use）和下单前试算（OrderService::preview）共用。
+     */
+    public function applyDiscount(Order $order): void
+    {
         switch ($this->coupon->type) {
             case 1:
                 $order->discount_amount = $this->coupon->value;
@@ -38,15 +56,6 @@ class CouponService
         if ($order->discount_amount > $order->total_amount) {
             $order->discount_amount = $order->total_amount;
         }
-        if ($this->coupon->limit_use !== NULL) {
-            if ($this->coupon->limit_use <= 0)
-                return false;
-            $this->coupon->limit_use = $this->coupon->limit_use - 1;
-            if (!$this->coupon->save()) {
-                return false;
-            }
-        }
-        return true;
     }
 
     public function getId()

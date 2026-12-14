@@ -69,6 +69,7 @@
     megaphone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>',
     alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
     cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 7H6"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
   };
@@ -457,6 +458,55 @@
   function nodeDisplayName(name) {
     var out = String(name || '').replace(new RegExp(FLAG_EMOJI_RE.source, 'g'), '').replace(/^[\s\-_|·]+/, '').trim();
     return out || String(name || '');
+  }
+
+  // 国旗 → 地区名，节点页按地区分组用；识别不出的归到「其他地区」
+  var REGION_NAME = {
+    '🇭🇰': '香港', '🇹🇼': '台湾', '🇯🇵': '日本', '🇸🇬': '新加坡', '🇰🇷': '韩国', '🇺🇸': '美国', '🇬🇧': '英国',
+    '🇩🇪': '德国', '🇨🇦': '加拿大', '🇮🇳': '印度', '🇫🇷': '法国', '🇳🇱': '荷兰', '🇦🇺': '澳大利亚', '🇷🇺': '俄罗斯',
+    '🇹🇷': '土耳其', '🇲🇾': '马来西亚', '🇹🇭': '泰国', '🇻🇳': '越南', '🇵🇭': '菲律宾'
+  };
+  function regionOf(name) {
+    var f = flagOf(name);
+    return { flag: f, name: REGION_NAME[f] || (f === '🌐' ? '其他地区' : f) };
+  }
+
+  // 节点收藏：只存在本机浏览器（节点 id 列表），首页「常用节点」优先显示收藏的
+  var NODE_FAV_KEY = 'SL_NODE_FAV';
+  function nodeFavs() {
+    try {
+      var v = JSON.parse(localStorage.getItem(NODE_FAV_KEY) || '[]');
+      return Array.isArray(v) ? v.map(String) : [];
+    } catch (e) { return []; }
+  }
+  function isNodeFav(id) { return nodeFavs().indexOf(String(id)) !== -1; }
+  function toggleNodeFav(id) {
+    var list = nodeFavs();
+    var k = String(id);
+    var i = list.indexOf(k);
+    if (i === -1) list.push(k); else list.splice(i, 1);
+    try { localStorage.setItem(NODE_FAV_KEY, JSON.stringify(list)); } catch (e) {}
+    return i === -1;
+  }
+  // 首页常用节点：收藏的排前面，不足 4 个用其余节点补齐
+  function dashboardNodes() {
+    var all = Array.isArray(state.servers) ? state.servers : [];
+    var favs = nodeFavs();
+    var fav = all.filter(function (s) { return favs.indexOf(String(s.id)) !== -1; });
+    var rest = all.filter(function (s) { return favs.indexOf(String(s.id)) === -1; });
+    return { list: fav.concat(rest).slice(0, 4), hasFav: fav.length > 0 };
+  }
+
+  // 离线节点的「最后在线」：last_check_at 是节点最后一次上报的时间
+  function lastSeenText(ts) {
+    var t = Number(ts) || 0;
+    if (!t) return '暂无在线记录';
+    var sec = Math.max(0, Math.floor(Date.now() / 1000) - t);
+    if (sec < 60) return '刚刚还在线';
+    if (sec < 3600) return Math.floor(sec / 60) + ' 分钟前在线';
+    if (sec < 86400) return Math.floor(sec / 3600) + ' 小时前在线';
+    if (sec < 86400 * 30) return Math.floor(sec / 86400) + ' 天前在线';
+    return '最后在线 ' + fmtDate(t);
   }
 
   // 手机/平板：触屏为主的设备或窄屏
@@ -1429,6 +1479,40 @@
     var couponInfo = null;
     var couponErr = '';
     var pendingOrders = null;
+    // 服务端试算（user/order/preview）：含旧套餐折抵、会员折扣和余额抵扣；拿不到时退回本地只算优惠券
+    var quote = null;
+    var quoteErr = '';
+    var quoteSeq = 0;
+    var sheetRoot = null;
+
+    function fetchQuote() {
+      var seq = ++quoteSeq;
+      quote = null;
+      quoteErr = '';
+      api('user/order/preview', {
+        method: 'POST',
+        body: { plan_id: plan.id, period: selectedPeriod, coupon_code: couponInfo ? couponInfo._code : undefined }
+      }).then(function (r) {
+        if (seq !== quoteSeq) return;
+        quote = r && r.data && typeof r.data === 'object' ? r.data : null;
+        if (sheetRoot) renderCheckout(sheetRoot);
+      }).catch(function (e) {
+        if (seq !== quoteSeq) return;
+        var msg = String((e && e.message) || '');
+        // 网络失败或后端还没有这个接口（404）就静默退回本地估算，不挡下单
+        if (!(e instanceof TypeError) && msg.indexOf('(404)') === -1) quoteErr = msg;
+        if (sheetRoot) renderCheckout(sheetRoot);
+      });
+    }
+
+    function quoteBreakdown(q) {
+      var parts = [];
+      if (Number(q.coupon_amount) > 0) parts.push('优惠券 -' + money(q.coupon_amount));
+      if (Number(q.vip_amount) > 0) parts.push('会员折扣 -' + money(q.vip_amount));
+      if (Number(q.surplus_amount) > 0) parts.push('旧套餐折抵 -' + money(q.surplus_amount));
+      if (Number(q.balance_amount) > 0) parts.push('余额 -' + money(q.balance_amount));
+      return parts.join(' · ');
+    }
 
     function calcFinal(baseCents) {
       if (!couponInfo) return baseCents;
@@ -1466,6 +1550,13 @@
             '</button>';
           }).join('') +
         '</div>' +
+        (quote && Number(quote.type) === 3 ?
+          '<div class="sl-quote-card" style="margin:0 0 14px">' +
+            '<span class="sl-quote-ic">' + ICONS.sparkle + '</span>' +
+            '<div><div class="sl-quote-title">升级换套餐' + (Number(quote.surplus_amount) > 0 ? '，旧套餐折抵 ' + money(quote.surplus_amount) : '') + '</div>' +
+            '<div class="sl-quote-text">' + (Number(quote.surplus_amount) > 0 ? '当前套餐还没用完的部分已折算抵扣（最多抵新套餐价的一半）。' : '当前套餐没有可折抵的剩余价值。') +
+            '付款后立即换成新套餐，到期时间从付款当天起按所选周期计算。</div></div>' +
+          '</div>' : '') +
         '<div class="ios-section-title">优惠券（可选）</div>' +
         '<div style="display:flex;gap:8px;margin-bottom:8px">' +
           '<input id="sl-coupon-input" class="ios-field-box" placeholder="输入优惠码" value="' + esc(couponInputVal) + '" />' +
@@ -1474,7 +1565,7 @@
         '</div>' +
         (couponErr ? '<div style="font-size:12px;color:var(--ios-red);margin-bottom:10px;padding-left:4px">' + esc(couponErr) + '</div>' : '') +
         (couponInfo ? '<div class="ios-pill ios-pill-green" style="margin-bottom:12px">✓ 已应用优惠：' + esc(couponInfo.name || couponInfo._code) + '</div>' : '') +
-        (userBal > 0 ? '<div class="sl-muted" style="font-size:12px;padding-left:4px">当前账户余额 ' + money(userBal) + '，下单时将自动抵扣</div>' : '') +
+        (userBal > 0 && !quote ? '<div class="sl-muted" style="font-size:12px;padding-left:4px">当前账户余额 ' + money(userBal) + '，下单时将自动抵扣</div>' : '') +
         (pendingOrders && pendingOrders.length ?
           '<div class="ios-card ios-card-pad" style="margin-top:12px;border:1px solid var(--ios-orange)">' +
             '<div style="font-size:13.5px;font-weight:700;color:var(--ios-orange)">存在未付款订单</div>' +
@@ -1489,22 +1580,31 @@
 
     function buildFootHtml() {
       var base = Number(plan[selectedPeriod]) || 0;
-      var finalAmt = calcFinal(base);
+      var finalAmt = quote ? Number(quote.payable_amount) || 0 : calcFinal(base);
+      var detail = quote ? quoteBreakdown(quote) : '';
+      var label = quote ? (detail ? '实付' : '应付金额') : '预估金额' + (finalAmt < base ? ' · 已优惠 ' + money(base - finalAmt) : '');
       return (
+        (quoteErr ?
+          '<div class="sl-quote-warn">' + ICONS.alert + '<span>' + esc(quoteErr) + '</span></div>' : '') +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">' +
-          '<div>' +
-            '<div class="sl-muted" style="font-size:11.5px">预估金额' + (finalAmt < base ? ' · 已优惠 ' + money(base - finalAmt) : '') + '</div>' +
+          '<div style="min-width:0">' +
+            '<div class="sl-muted" style="font-size:11.5px">' + label + '</div>' +
             '<div style="display:flex;align-items:baseline;gap:6px">' +
               '<strong class="sl-tabular" style="font-size:22px;color:var(--ios-accent)">' + money(finalAmt) + '</strong>' +
               (finalAmt < base ? '<del class="sl-muted sl-tabular" style="font-size:13px">' + money(base) + '</del>' : '') +
             '</div>' +
+            (detail ? '<div class="sl-quote-detail sl-tabular">' + esc(detail) + '</div>' : '') +
           '</div>' +
-          '<button type="button" id="sl-order-submit" class="ios-btn ios-btn-primary" style="flex:1;max-width:240px">提交订单并支付</button>' +
+          '<button type="button" id="sl-order-submit" class="ios-btn ios-btn-primary" style="flex:1;max-width:240px"' + (quoteErr ? ' disabled' : '') + '>' + (quoteErr ? '暂不可购买' : '提交订单并支付') + '</button>' +
         '</div>'
       );
     }
 
     function renderCheckout(root) {
+      sheetRoot = root;
+      // 试算异步回来会重绘，先保住用户正在输入的优惠码
+      var liveInp = root.querySelector('#sl-coupon-input');
+      if (liveInp) couponInputVal = liveInp.value;
       var sheet = root.querySelector('.ios-sheet');
       root.querySelector('.ios-sheet-body').innerHTML = buildBodyHtml();
       var foot = sheet.querySelector('.ios-sheet-foot');
@@ -1525,6 +1625,7 @@
           selectedPeriod = el.getAttribute('data-period');
           couponInfo = null;
           couponErr = '';
+          fetchQuote();
           renderCheckout(root);
         });
       });
@@ -1534,6 +1635,9 @@
           couponInfo = null;
           couponInputVal = '';
           couponErr = '';
+          var ci = root.querySelector('#sl-coupon-input');
+          if (ci) ci.value = '';
+          fetchQuote();
           renderCheckout(root);
         });
       }
@@ -1551,6 +1655,7 @@
           couponInfo._code = code;
           couponErr = '';
           toast('优惠码验证成功');
+          fetchQuote();
           renderCheckout(root);
         }).catch(function (e) {
           couponInfo = null;
@@ -1606,6 +1711,7 @@
 
     openSheet('确认订阅方案', '', function (root) {
       renderCheckout(root);
+      fetchQuote();
     });
   }
 
@@ -1860,28 +1966,139 @@
     });
   }
 
+  // 工单问题分类：标题自动加前缀方便客服分拣，并给出「需要写清楚什么」的提示和匹配文档的关键词
+  var TICKET_CATS = [
+    { key: 'connect', label: '无法连接', icon: 'globe', color: 'var(--ios-red)', level: 1,
+      hint: '请写明：使用的系统和客户端、哪个节点连不上（全部还是个别）、报错提示或截图。',
+      placeholder: '例如：Windows + Clash Verge，日本节点都超时，香港正常',
+      kw: ['连接', '连不上', '超时', '节点', '客户端', '导入', '订阅', '更新', '延迟', 'clash', 'shadowrocket', 'v2ray', '教程'] },
+    { key: 'pay', label: '支付 / 订单', icon: 'wallet', color: 'var(--ios-orange)', level: 1,
+      hint: '请写明：订单号（在「我的订单」里可复制）、支付方式、付款时间；已扣款未开通请附付款截图。',
+      placeholder: '例如：订单 2026121400001 已用支付宝付款，套餐未开通',
+      kw: ['支付', '付款', '订单', '开通', '续费', '退款', '优惠', '余额'] },
+    { key: 'route', label: '线路定制', icon: 'rocket', color: 'var(--ios-indigo)', level: 0,
+      hint: '请写明：所在地区和运营商（电信/联通/移动）、主要用途、想要的节点地区。',
+      placeholder: '例如：上海电信，晚上看视频卡，想要日本住宅线路',
+      kw: ['三网', '线路', '定制', '优化', '运营商', '电信', '联通', '移动', '住宅'] },
+    { key: 'other', label: '账号 / 其他', icon: 'chat', color: 'var(--ios-teal)', level: 0,
+      hint: '把遇到的情况和期望的结果写清楚，客服能更快处理。',
+      placeholder: '请详细描述遇到的问题或需求...',
+      kw: ['账号', '邮箱', '密码', '邀请', '佣金', '设备'] }
+  ];
+  // 关闭弹窗去看文档后再回来，已填内容不丢
+  var ticketDraft = null;
+
+  // 按分类关键词 + 标题里的词给文档打分，标题命中权重高于正文，取前 3 篇
+  function matchTicketArticles(cat, subject) {
+    var groups = state.knowledge && typeof state.knowledge === 'object' ? state.knowledge : {};
+    var all = [];
+    Object.keys(groups).forEach(function (k) { if (Array.isArray(groups[k])) all = all.concat(groups[k]); });
+    if (!all.length) return [];
+    var subj = normDocTitle(subject);
+    var grams = [];
+    for (var i = 0; i + 2 <= subj.length; i++) grams.push(subj.slice(i, i + 2));
+    var kws = (cat ? cat.kw : []);
+    return all.map(function (a) {
+      var t = normDocTitle(a.title);
+      var b = String(a.body || '').toLowerCase().slice(0, 2000);
+      var score = 0;
+      kws.forEach(function (w) { if (t.indexOf(w) !== -1) score += 3; else if (b.indexOf(w) !== -1) score += 1; });
+      grams.forEach(function (g) { if (t.indexOf(g) !== -1) score += 2; else if (b.indexOf(g) !== -1) score += 0.5; });
+      return { a: a, score: score };
+    }).filter(function (x) { return x.score >= 3; })
+      .sort(function (x, y) { return y.score - x.score; })
+      .slice(0, 3)
+      .map(function (x) { return x.a; });
+  }
+
   function openNewTicketSheet() {
+    var d = ticketDraft || { cat: null, subject: '', message: '', level: 0 };
+    ticketDraft = null;
+    var cat = TICKET_CATS.find(function (c) { return c.key === d.cat; }) || null;
+    var lv = d.level;
     var html =
-      '<div style="display:grid;gap:12px">' +
-        '<div><div class="ios-section-title" style="padding-left:4px">工单标题</div><input id="sl-tk-subject" class="ios-field-box" placeholder="例如：定制三网优化线路 / 客户端问题" /></div>' +
-        '<div><div class="ios-section-title" style="padding-left:4px">优先级</div><div class="ios-seg" id="sl-tk-level"><button type="button" data-lv="0" class="is-active">低</button><button type="button" data-lv="1">中</button><button type="button" data-lv="2">高</button></div></div>' +
-        '<div><div class="ios-section-title" style="padding-left:4px">问题描述</div><textarea id="sl-tk-msg" class="ios-field-box" rows="5" placeholder="请详细描述遇到的问题或定制需求..."></textarea></div>' +
+      '<div style="display:grid;gap:14px">' +
+        '<div><div class="ios-section-title" style="padding-left:4px">遇到了什么问题</div>' +
+          '<div class="sl-tk-cats" id="sl-tk-cats">' +
+            TICKET_CATS.map(function (c) {
+              return '<button type="button" class="sl-tk-cat' + (cat && cat.key === c.key ? ' is-active' : '') + '" data-tk-cat="' + c.key + '">' +
+                '<span class="sl-tk-cat-ic" style="background:' + c.color + '">' + ICONS[c.icon] + '</span><span>' + esc(c.label) + '</span></button>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+        '<div id="sl-tk-kb"></div>' +
+        '<div><div class="ios-section-title" style="padding-left:4px">工单标题</div><input id="sl-tk-subject" class="ios-field-box" placeholder="一句话说明问题，例如：日本节点全部超时" value="' + esc(d.subject) + '" /></div>' +
+        '<div><div class="ios-section-title" style="padding-left:4px">优先级</div><div class="ios-seg" id="sl-tk-level">' +
+          ['低', '中', '高'].map(function (t, i) { return '<button type="button" data-lv="' + i + '" class="' + (lv === i ? 'is-active' : '') + '">' + t + '</button>'; }).join('') +
+        '</div></div>' +
+        '<div><div class="ios-section-title" style="padding-left:4px">问题描述</div>' +
+          '<div id="sl-tk-hint" class="sl-tk-hint"' + (cat ? '' : ' hidden') + '>' + ICONS.sparkle + '<span>' + esc(cat ? cat.hint : '') + '</span></div>' +
+          '<textarea id="sl-tk-msg" class="ios-field-box" rows="5" placeholder="' + esc(cat ? cat.placeholder : '请详细描述遇到的问题或定制需求...') + '">' + esc(d.message) + '</textarea></div>' +
         '<button type="button" id="sl-tk-submit" class="ios-btn ios-btn-primary ios-btn-block">提交工单</button>' +
       '</div>';
     openSheet('发起工单', html, function (root) {
-      var lv = 0;
-      root.querySelectorAll('#sl-tk-level button').forEach(function (b) {
+      var subjEl = root.querySelector('#sl-tk-subject');
+      var msgEl = root.querySelector('#sl-tk-msg');
+      var kbEl = root.querySelector('#sl-tk-kb');
+      var kbTimer = null;
+
+      function setLevel(v) {
+        lv = v;
+        root.querySelectorAll('#sl-tk-level button').forEach(function (x) { x.classList.toggle('is-active', Number(x.getAttribute('data-lv')) === v); });
+      }
+      function renderKb() {
+        var list = (cat || subjEl.value.trim().length >= 2) ? matchTicketArticles(cat, subjEl.value) : [];
+        if (!list.length) { kbEl.innerHTML = ''; return; }
+        kbEl.innerHTML = '<div class="sl-tk-kb">' +
+          '<div class="sl-tk-kb-head">' + ICONS.book + '<span>这些文档可能直接解决你的问题</span></div>' +
+          list.map(function (a) {
+            return '<button type="button" class="sl-tk-kb-item" data-tk-kb="' + esc(a.id) + '"><span>' + esc(a.title) + '</span><span class="sl-faint">›</span></button>';
+          }).join('') +
+        '</div>';
+        kbEl.querySelectorAll('[data-tk-kb]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = String(b.getAttribute('data-tk-kb'));
+            var art = list.find(function (a) { return String(a.id) === id; });
+            if (!art) return;
+            ticketDraft = { cat: cat ? cat.key : null, subject: subjEl.value, message: msgEl.value, level: lv };
+            openKnowledgeSheet(art, { backToTicket: true });
+          });
+        });
+      }
+
+      root.querySelectorAll('[data-tk-cat]').forEach(function (b) {
         b.addEventListener('click', function () {
-          root.querySelectorAll('#sl-tk-level button').forEach(function (x) { x.classList.remove('is-active'); });
-          b.classList.add('is-active');
-          lv = Number(b.getAttribute('data-lv'));
+          cat = TICKET_CATS.find(function (c) { return c.key === b.getAttribute('data-tk-cat'); });
+          root.querySelectorAll('[data-tk-cat]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          var hint = root.querySelector('#sl-tk-hint');
+          hint.hidden = false;
+          hint.querySelector('span').textContent = cat.hint;
+          msgEl.setAttribute('placeholder', cat.placeholder);
+          setLevel(cat.level);
+          renderKb();
         });
       });
+      root.querySelectorAll('#sl-tk-level button').forEach(function (b) {
+        b.addEventListener('click', function () { setLevel(Number(b.getAttribute('data-lv'))); });
+      });
+      subjEl.addEventListener('input', function () {
+        clearTimeout(kbTimer);
+        kbTimer = setTimeout(renderKb, 250);
+      });
+      // 文档列表没加载过就补拉一次，拿到后再匹配
+      if (state.knowledge == null) {
+        api('user/knowledge/fetch?language=zh-CN').then(function (r) { state.knowledge = r.data || {}; renderKb(); }).catch(function () {});
+      } else {
+        renderKb();
+      }
+
       root.querySelector('#sl-tk-submit').addEventListener('click', function () {
-        var subject = root.querySelector('#sl-tk-subject').value.trim();
-        var message = root.querySelector('#sl-tk-msg').value.trim();
+        var subject = subjEl.value.trim();
+        var message = msgEl.value.trim();
+        if (!cat) { toast('请先选择问题类型', true); return; }
         if (!subject || !message) { toast('请填写标题和问题描述', true); return; }
-        runBusy(root.querySelector('#sl-tk-submit'), '提交中...', function () { return api('user/ticket/save', { method: 'POST', body: { subject: subject, level: lv, message: message } }).then(function () {
+        var fullSubject = '[' + cat.label.replace(/\s*\/\s*/g, '/') + '] ' + subject;
+        runBusy(root.querySelector('#sl-tk-submit'), '提交中...', function () { return api('user/ticket/save', { method: 'POST', body: { subject: fullSubject, level: lv, message: message } }).then(function () {
           toast('工单已提交');
           closeSheet();
           loadRouteData('ticket').then(render);
@@ -2228,12 +2445,17 @@
     }
   }
 
-  function openKnowledgeSheet(article) {
+  function openKnowledgeSheet(article, opts) {
+    opts = opts || {};
     var html =
       '<div style="font-size:18px;font-weight:700;margin-bottom:6px">' + esc(article.title) + '</div>' +
       '<div class="sl-muted" style="font-size:12px;margin-bottom:14px">' + esc(article.category || '文档') + ' · 更新于 ' + fmtDate(article.updated_at, false) + '</div>' +
-      '<div class="sl-prose">' + renderMarkdown(article.body || '') + '</div>';
+      '<div class="sl-prose">' + renderMarkdown(article.body || '') + '</div>' +
+      // 从发工单弹窗点进来的：看完没解决可以直接回去接着填
+      (opts.backToTicket ? '<div class="sl-tk-back"><div class="sl-muted" style="font-size:12.5px">按文档操作后还是不行？</div><button type="button" id="sl-tk-back" class="ios-btn ios-btn-tinted ios-btn-block">继续提交工单</button></div>' : '');
     openSheet('使用文档', html, function (root) {
+      var back = root.querySelector('#sl-tk-back');
+      if (back) back.addEventListener('click', openNewTicketSheet);
       var prose = root.querySelector('.sl-prose');
       linkBookTitleRefs(prose, article.id);
       root.querySelectorAll('[data-dead-doc-link]').forEach(function (a) {
@@ -2561,6 +2783,59 @@
   /* -------------------- 流量柱状图（单序列，强调色） -------------------- */
   function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
+  // 流量用完预测：按最近几天（最多 7 个整天，不含今天，乘节点倍率，和订阅扣量口径一致）的日均用量估算剩余流量还能用几天
+  function trafficForecast() {
+    var s = state.sub || {};
+    if (planState() !== 'ok') return null;
+    var total = Number(s.transfer_enable) || 0;
+    var used = (Number(s.u) || 0) + (Number(s.d) || 0);
+    if (total <= 0 || used >= total) return null;
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var from = new Date(today.getTime() - 7 * 86400000);
+    var byDay = {};
+    (state.trafficLogs || []).forEach(function (l) {
+      var ts = Number(l.record_at); if (!ts) return;
+      var d = new Date(ts > 1e12 ? ts : ts * 1000);
+      if (d < from || d >= today) return;
+      var k = dayKey(d);
+      byDay[k] = (byDay[k] || 0) + ((Number(l.u) || 0) + (Number(l.d) || 0)) * (Number(l.server_rate) || 1);
+    });
+    var keys = Object.keys(byDay);
+    // 统计从有记录的第一天到昨天（中间没用流量的天也算进去），至少 3 天才估算
+    if (!keys.length) return null;
+    var first = keys.map(function (k) { return new Date(k.replace(/-/g, '/')).getTime(); }).reduce(function (a, b) { return Math.min(a, b); });
+    var span = Math.round((today.getTime() - first) / 86400000);
+    if (span < 3) return null;
+    var sum = keys.reduce(function (a, k) { return a + byDay[k]; }, 0);
+    var avg = sum / span;
+    if (avg <= 0) return null;
+    var days = Math.floor((total - used) / avg);
+    // 本期还剩几天：流量重置和到期取先到的
+    var ends = [];
+    if (s.reset_day != null && s.reset_day !== '') ends.push({ days: Number(s.reset_day), word: '流量重置' });
+    if (s.expired_at) ends.push({ days: Math.ceil((Number(s.expired_at) * 1000 - Date.now()) / 86400000), word: '到期' });
+    ends.sort(function (a, b) { return a.days - b.days; });
+    var end = ends[0] || null;
+    return { avg: avg, days: days, end: end, short: !!end && days < end.days };
+  }
+
+  function trafficForecastHtml() {
+    var f = trafficForecast();
+    if (!f) return '';
+    var s = state.sub || {};
+    var avgText = gb(f.avg).replace(/\.0+ /, ' ');
+    if (!f.short) {
+      return '<div class="sl-forecast">' + ICONS.check + '<span>按近期日均 ' + esc(avgText) + '，本期流量够用' + (f.end ? '' : '，约 ' + f.days + ' 天后用完') + '</span></div>';
+    }
+    var hasReset = !!(s.plan && s.plan.reset_price != null && s.plan.reset_price !== '');
+    var canRenew = !(s.plan && s.plan.renew === false);
+    var btn = hasReset
+      ? '<button type="button" class="sl-forecast-btn" data-nav="plan" data-param="' + esc(s.plan_id) + '" data-checkout-period="reset_price">买重置包</button>'
+      : '<button type="button" class="sl-forecast-btn" data-nav="plan">' + (canRenew ? '升级套餐' : '看看套餐') + '</button>';
+    return '<div class="sl-forecast is-short">' + ICONS.alert +
+      '<span>按近期日均 ' + esc(avgText) + '，约 <b>' + (f.days <= 0 ? '1 天内' : f.days + ' 天后') + '</b>用完，比' + esc(f.end.word) + '早 ' + (f.end.days - Math.max(0, f.days)) + ' 天</span>' + btn + '</div>';
+  }
+
   // 把流量记录按天汇总（同一天可能有多条不同倍率的记录），返回 [{ key, date, u, d, total }]。
   // 接口只返回本月数据，所以起点不早于本月 1 日；days 为空时取本月 1 日到今天
   function trafficByDay(logs, days) {
@@ -2670,7 +2945,8 @@
 
     var inviteStat = (state.invite && Array.isArray(state.invite.stat)) ? state.invite.stat : null;
     var notices = Array.isArray(state.notices) ? state.notices : [];
-    var servers = Array.isArray(state.servers) ? state.servers.slice(0, 4) : [];
+    var dashNodes = dashboardNodes();
+    var servers = dashNodes.list;
 
     // 首页公告条：一行高的紧凑横幅，多条公告时标题上下滚动（5s），点标题看这条详情，点「全部」进公告中心
     var noticeHtml = '';
@@ -2723,6 +2999,7 @@
                   '<span>已用 ' + gb(used) + '（剩余 ' + gb(remain) + '）</span>' +
                   '<span>总计 ' + gb(total) + '</span>' +
                 '</div>' : '') +
+              trafficForecastHtml() +
               '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">' +
                 (subStatus === 'none'
                   ? '<button type="button" class="ios-btn ios-btn-sm" style="background:#fff;color:var(--ios-accent)" data-nav="plan">选购套餐</button>'
@@ -2813,15 +3090,15 @@
 
           '<div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center">' +
-              '<div class="ios-section-title">常用节点状态</div>' +
+              '<div class="ios-section-title">' + (dashNodes.hasFav ? '收藏节点' : '常用节点状态') + '</div>' +
               '<a href="#/node" class="sl-accent" style="font-size:12px;padding:0 10px 7px;text-decoration:none">全部 ›</a>' +
             '</div>' +
             '<div class="ios-group">' +
               (servers.length ? servers.map(function (srv) {
                 return '<div class="ios-row">' +
                   '<span style="font-size:20px">' + flagOf(srv.name) + '</span>' +
-                  '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(nodeDisplayName(srv.name)) + '</div>' +
-                  '<div class="sl-muted" style="font-size:12px">' + esc(String(srv.type || '').toUpperCase()) + ' · ' + esc(srv.rate || '1.0') + 'x 倍率</div></div>' +
+                  '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (isNodeFav(srv.id) ? '<span class="sl-node-fav-mark">' + ICONS.star + '</span>' : '') + esc(nodeDisplayName(srv.name)) + '</div>' +
+                  '<div class="sl-muted" style="font-size:12px">' + (srv.is_online ? esc(String(srv.type || '').toUpperCase()) + ' · ' + esc(srv.rate || '1.0') + 'x 倍率' : esc(lastSeenText(srv.last_check_at))) + '</div></div>' +
                   '<span class="ios-pill ' + (srv.is_online ? 'ios-pill-green' : 'ios-pill-red') + '">' + (srv.is_online ? '● 在线' : '● 离线') + '</span>' +
                 '</div>';
               }).join('') : '<div class="ios-row no-inset"><span class="sl-muted" style="font-size:13px">开通订阅后即可查看可用节点列表</span></div>') +
@@ -3140,26 +3417,61 @@
     openSheet('对比全部套餐', '<div class="sl-cmp-root">' + tableHtml() + barHtml() + '</div>', mount, { wide: true });
   }
 
+  function nodeRowHtml(s) {
+    var tags = Array.isArray(s.tags) && s.tags.length ? ' · ' + s.tags.join(' / ') : '';
+    var fav = isNodeFav(s.id);
+    return '<div class="ios-row sl-node-row' + (s.is_online ? '' : ' is-off') + '">' +
+      '<span style="font-size:22px">' + flagOf(s.name) + '</span>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div style="font-size:14.5px;font-weight:600">' + esc(nodeDisplayName(s.name)) + '</div>' +
+        '<div class="sl-muted" style="font-size:12px">' + esc(String(s.type || '').toUpperCase()) + ' · ' + esc(s.rate || '1.0') + 'x 倍率' + esc(tags) + '</div>' +
+      '</div>' +
+      '<div class="sl-node-status">' +
+        '<span class="ios-pill ' + (s.is_online ? 'ios-pill-green' : 'ios-pill-red') + '">' + (s.is_online ? '● 在线' : '● 离线') + '</span>' +
+        (s.is_online ? '' : '<span class="sl-node-seen">' + esc(lastSeenText(s.last_check_at)) + '</span>') +
+      '</div>' +
+      '<button type="button" class="sl-node-fav' + (fav ? ' is-on' : '') + '" data-node-fav="' + esc(s.id) + '" aria-pressed="' + (fav ? 'true' : 'false') + '" aria-label="' + (fav ? '取消收藏' : '收藏') + '">' + ICONS.star + '</button>' +
+    '</div>';
+  }
+
+  // 节点列表：收藏的单独一组置顶，其余按地区分组（组内在线的排前面），搜索时也能搜地区名
   function renderNodeListItems() {
     var list = Array.isArray(state.servers) ? state.servers : [];
     var q = state.nodeSearch.trim().toLowerCase();
     var filtered = list.filter(function (s) {
       if (state.nodeFilter === 'online' && !s.is_online) return false;
       if (state.nodeFilter === 'residential' && String(s.name || '').indexOf('住宅') === -1) return false;
-      if (q && String(s.name || '').toLowerCase().indexOf(q) === -1) return false;
+      if (q && (String(s.name || '') + ' ' + regionOf(s.name).name).toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
-    return filtered.length ? filtered.map(function (s) {
-      var tags = Array.isArray(s.tags) && s.tags.length ? ' · ' + s.tags.join(' / ') : '';
-      return '<div class="ios-row">' +
-        '<span style="font-size:22px">' + flagOf(s.name) + '</span>' +
-        '<div style="flex:1;min-width:0">' +
-          '<div style="font-size:14.5px;font-weight:600">' + esc(nodeDisplayName(s.name)) + '</div>' +
-          '<div class="sl-muted" style="font-size:12px">' + esc(String(s.type || '').toUpperCase()) + ' · ' + esc(s.rate || '1.0') + 'x 倍率' + esc(tags) + '</div>' +
-        '</div>' +
-        '<span class="ios-pill ' + (s.is_online ? 'ios-pill-green' : 'ios-pill-red') + '">' + (s.is_online ? '● 在线' : '● 离线') + '</span>' +
+    if (!filtered.length) {
+      return '<div class="ios-group"><div class="ios-row no-inset"><span class="sl-muted">暂无匹配的节点（未订阅或订阅已过期时节点列表为空）</span></div></div>';
+    }
+    var favs = nodeFavs();
+    var groups = [];
+    var byName = {};
+    var favList = filtered.filter(function (s) { return favs.indexOf(String(s.id)) !== -1; });
+    filtered.forEach(function (s) {
+      var r = regionOf(s.name);
+      if (!byName[r.name]) { byName[r.name] = { flag: r.flag, name: r.name, items: [] }; groups.push(byName[r.name]); }
+      byName[r.name].items.push(s);
+    });
+    // 「其他地区」放最后，其余保持接口顺序（即后台排序）
+    groups.sort(function (a, b) { return (a.name === '其他地区') - (b.name === '其他地区'); });
+    function section(title, items, extra) {
+      var on = items.filter(function (s) { return s.is_online; }).length;
+      var sorted = items.filter(function (s) { return s.is_online; }).concat(items.filter(function (s) { return !s.is_online; }));
+      return '<div class="sl-node-sec">' +
+        '<div class="sl-node-sec-head">' + title + '<span class="sl-node-sec-count">' + on + '/' + items.length + ' 在线</span>' + (extra || '') + '</div>' +
+        '<div class="ios-group">' + sorted.map(nodeRowHtml).join('') + '</div>' +
       '</div>';
-    }).join('') : '<div class="ios-row no-inset"><span class="sl-muted">暂无匹配的节点（未订阅或订阅已过期时节点列表为空）</span></div>';
+    }
+    var html = '';
+    if (favList.length) html += section('<span class="sl-node-sec-ic is-fav">' + ICONS.star + '</span>我的收藏', favList);
+    // 只有一个地区时不分组标题，避免多余层级
+    if (groups.length === 1 && !favList.length) return '<div class="ios-group">' + filtered.map(nodeRowHtml).join('') + '</div>';
+    html += groups.map(function (g) { return section('<span class="sl-node-sec-flag">' + g.flag + '</span>' + esc(g.name), g.items); }).join('');
+    return html;
   }
 
   function renderNodes() {
@@ -3176,7 +3488,8 @@
           '</div>' +
         '</div>' +
         '<input id="sl-node-search" class="ios-field-box" placeholder="搜索节点地区或名称..." value="' + esc(state.nodeSearch) + '" />' +
-        '<div id="sl-node-list" class="ios-group">' + renderNodeListItems() + '</div>' +
+        (nodeFavs().length ? '' : '<div class="sl-muted sl-node-tip">' + ICONS.star + '<span>点节点右侧的星标收藏，首页会优先显示收藏的节点</span></div>') +
+        '<div id="sl-node-list" class="sl-node-list">' + renderNodeListItems() + '</div>' +
       '</div>'
     );
   }
@@ -3233,6 +3546,13 @@
     );
   }
 
+  // 标题开头的「[分类]」显示成小标签
+  function ticketSubjectHtml(subject) {
+    var m = String(subject || '').match(/^\[([^\]]{1,12})\]\s*/);
+    if (!m) return esc(subject);
+    return '<span class="sl-tk-tag">' + esc(m[1]) + '</span>' + esc(String(subject).slice(m[0].length));
+  }
+
   function renderTickets() {
     var list = Array.isArray(state.tickets) ? state.tickets : [];
     return (
@@ -3247,7 +3567,7 @@
             var replied = Number(t.reply_status) === 1;
             return '<div class="ios-row ios-row-clickable no-inset" data-ticket="' + esc(t.id) + '">' +
               '<div style="flex:1;min-width:0">' +
-                '<div style="font-size:14.5px;font-weight:600">' + esc(t.subject) + '</div>' +
+                '<div style="font-size:14.5px;font-weight:600">' + ticketSubjectHtml(t.subject) + '</div>' +
                 '<div class="sl-muted" style="font-size:12px">更新于 ' + fmtDate(t.updated_at || t.created_at, true) + '</div>' +
               '</div>' +
               '<span class="ios-pill ' + (closed ? 'ios-pill-gray' : (replied ? 'ios-pill-green' : 'ios-pill-orange')) + '">' + (closed ? '已关闭' : (replied ? '已回复' : '待回复')) + '</span>' +
@@ -4393,6 +4713,17 @@
     document.querySelectorAll('[data-node-filter]').forEach(function (b) {
       b.addEventListener('click', function () { state.nodeFilter = b.getAttribute('data-node-filter'); render(); });
     });
+    var nodeListEl = document.getElementById('sl-node-list');
+    if (nodeListEl) {
+      // 列表会因搜索局部重绘，收藏按钮用事件委托
+      nodeListEl.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-node-fav]') : null;
+        if (!btn) return;
+        var added = toggleNodeFav(btn.getAttribute('data-node-fav'));
+        toast(added ? '已收藏，首页会优先显示' : '已取消收藏');
+        render();
+      });
+    }
     var nodeSearch = document.getElementById('sl-node-search');
     if (nodeSearch) {
       nodeSearch.addEventListener('input', function () {

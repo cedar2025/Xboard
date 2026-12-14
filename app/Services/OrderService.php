@@ -118,6 +118,57 @@ class OrderService
         });
     }
 
+    /**
+     * 下单前试算：按与 createFromRequest 相同的顺序（优惠券 → 用户折扣 → 订单类型/旧套餐折抵 → 余额）
+     * 算出各项金额，不建订单、不扣券次数、不动余额、不绑邀请关系。
+     * 不允许的购买（降级、关闭换套餐、售罄等）照常抛 ApiException，前台据此提前提示。
+     *
+     * @return array{type:int,original_amount:int,coupon_amount:int,vip_amount:int,surplus_amount:int,balance_amount:int,payable_amount:int}
+     * @throws ApiException
+     */
+    public static function preview(User $user, Plan $plan, string $period, ?string $couponCode = null): array
+    {
+        (new PlanService($plan))->validatePurchase($user, $period);
+
+        $newPeriod = PlanService::getPeriodKey($period);
+        $original = (int) (optional($plan->prices)[$newPeriod] * 100);
+        $order = new Order([
+            'user_id' => $user->id,
+            'plan_id' => $plan->id,
+            'period' => $newPeriod,
+            'total_amount' => $original,
+        ]);
+        $orderService = new self($order);
+
+        $couponAmount = 0;
+        if ($couponCode) {
+            $couponService = new CouponService($couponCode);
+            $couponService->setPlanId($plan->id);
+            $couponService->setUserId($user->id);
+            $couponService->setPeriod($newPeriod);
+            $couponService->check();
+            $couponService->applyDiscount($order);
+            $couponAmount = (int) $order->discount_amount;
+        }
+
+        $orderService->setVipDiscount($user);
+        $vipAmount = (int) $order->discount_amount - $couponAmount;
+        $orderService->setOrderType($user);
+
+        $total = (int) $order->total_amount;
+        $balance = ($user->balance && $total > 0) ? (int) min((int) $user->balance, $total) : 0;
+
+        return [
+            'type' => (int) $order->type,
+            'original_amount' => $original,
+            'coupon_amount' => $couponAmount,
+            'vip_amount' => max(0, $vipAmount),
+            'surplus_amount' => (int) $order->surplus_amount,
+            'balance_amount' => $balance,
+            'payable_amount' => $total - $balance,
+        ];
+    }
+
     public function open(): void
     {
         $openedOrder = DB::transaction(function () {

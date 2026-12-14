@@ -64,6 +64,28 @@ class OrderController extends Controller
         return $this->success($resource);
     }
 
+    /**
+     * 下单前试算：返回原价、优惠券、旧套餐折抵、余额抵扣和应付金额（单位：分），不建订单。
+     */
+    public function preview(Request $request)
+    {
+        $request->validate([
+            'plan_id' => 'required|integer|exists:App\Models\Plan,id',
+            'period' => 'required|string|max:32',
+            'coupon_code' => 'nullable|string|max:255',
+        ]);
+
+        $user = User::findOrFail($request->user()->id);
+        $plan = Plan::findOrFail($request->input('plan_id'));
+
+        return $this->success(OrderService::preview(
+            $user,
+            $plan,
+            $request->input('period'),
+            $request->input('coupon_code')
+        ));
+    }
+
     public function save(OrderSave $request)
     {
         $request->validate([
