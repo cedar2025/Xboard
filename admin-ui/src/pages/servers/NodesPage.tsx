@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ArrowDown, ArrowUp, ArrowUpDown, Copy, Eye, EyeOff, Network, Pencil, Plus, Power, PowerOff, RefreshCw,
   RotateCcw, Search, Server, Trash2, Users, X,
@@ -111,7 +112,8 @@ export default function NodesPage() {
   const groups = useGroups();
   const { data, loading, reload, setData } = useAsync((signal) => api.get<{ data: ServerNode[] }>('/server/manage/getNodes', { signal }).then((r) => r.data), []);
   const machines = useAsync((signal) => api.get<{ data: Machine[] }>('/server/machine/fetch', { signal }).then((r) => r.data), []);
-  const [q, setQ] = useState('');
+  const [sp] = useSearchParams();
+  const [q, setQ] = useState(() => sp.get('q') ?? '');
   const [type, setType] = useState('');
   const [group, setGroup] = useState('');
   const [status, setStatus] = useState<'all' | '2' | '1' | '0'>('all');

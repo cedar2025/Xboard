@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, CalendarClock, CircleDollarSign, Coins, Mail, Percent, Repeat, RefreshCw, UserCheck, UserMinus, Users } from 'lucide-react';
+import { BarChart3, CalendarClock, Filter, Gift as GiftIcon, CircleDollarSign, Coins, Mail, Percent, Repeat, RefreshCw, UserCheck, UserMinus, Users } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAsync } from '../../lib/hooks';
 import { formatCents, formatDate, formatRelative } from '../../lib/format';
@@ -26,6 +26,13 @@ interface Overview {
 interface Retention {
   calendar: { days: Array<{ date: string; count: number }>; within_7: number; within_7_remind: number };
   cohorts: Array<{ month: string; users: number; rates: Record<string, number | null>; eligible: Record<string, number> }>;
+}
+interface FunnelGroup { registered: number; paid: number; paid_7d: number; repeat: number }
+interface Funnel {
+  groups: Record<'all' | 'invite' | 'organic', FunnelGroup>;
+  median_days_to_first: number | null;
+  same_day_share: number | null;
+  daily: Array<{ date: string; registered: number; converted: number }>;
 }
 interface ChurnRow { id: number; email: string; plan_id: number | null; plan_name: string | null; expired_at: number; total_paid: number; paid_count: number; last_paid_at: number }
 
@@ -164,6 +171,79 @@ function CohortTable({ rows }: { rows: Retention['cohorts'] }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+
+const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : null);
+
+function FunnelCard({ params }: { params: { start_date: string; end_date: string } }) {
+  const [group, setGroup] = useState<'all' | 'invite' | 'organic'>('all');
+  const { data, loading } = useAsync(
+    (signal) => api.get<{ data: Funnel }>('/analytics/funnel', { params, signal }),
+    [params.start_date, params.end_date],
+  );
+  const f = data?.data;
+  const g = f?.groups[group];
+  const steps = g ? [
+    { label: '注册', value: g.registered, sub: '这段时间新注册' },
+    { label: '付过款', value: g.paid, sub: '到现在为止付过款' },
+    { label: '7 天内首付', value: g.paid_7d, sub: '注册 7 天内付了第一单' },
+    { label: '复购', value: g.repeat, sub: '付过 2 单及以上' },
+  ] : [];
+  const compare = f ? (['invite', 'organic'] as const).map((k) => ({ key: k, name: k === 'invite' ? '邀请注册' : '自然注册', ...f.groups[k] })) : [];
+
+  return (
+    <Card
+      className="funnel-card"
+      title={<span className="row"><Filter size={17} />注册转化漏斗</span>}
+      extra={<Segmented size="sm" value={group} onChange={setGroup} options={[{ value: 'all', label: '全部' }, { value: 'invite', label: '邀请' }, { value: 'organic', label: '自然' }]} />}
+    >
+      {!f || !g ? (loading ? <Spinner /> : <Empty title="漏斗数据加载失败" />) : !g.registered ? (
+        <Empty title="这段时间没有新注册用户" icon={<Users size={22} />} />
+      ) : (
+        <div className="funnel-wrap">
+          <ol className="funnel">
+            {steps.map((st, i) => {
+              const w = Math.max((st.value / g.registered) * 100, 2);
+              const prev = i ? steps[i - 1].value : null;
+              return (
+                <li key={st.label} className={`funnel-step funnel-${i + 1}`}>
+                  <div className="funnel-label"><b>{st.label}</b><span>{st.sub}</span></div>
+                  <div className="funnel-track"><div className="funnel-bar" style={{ width: `${w}%` }}><span className="num">{st.value.toLocaleString()}</span></div></div>
+                  <div className="funnel-rate">
+                    <b>{i === 0 ? '100%' : `${pct(st.value, g.registered) ?? 0}%`}</b>
+                    {prev != null && i !== 2 && <span>上一步的 {pct(st.value, prev) ?? 0}%</span>}
+                    {i === 2 && <span>付款用户的 {pct(st.value, g.paid) ?? 0}%</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="funnel-side">
+            <div className="funnel-fact">
+              <span>从注册到首单（中位数）</span>
+              <b>{f.median_days_to_first == null ? '—' : f.median_days_to_first < 1 ? '当天' : `${f.median_days_to_first} 天`}</b>
+              <small>{f.same_day_share == null ? '还没有人付款' : `${f.same_day_share}% 的人注册当天就付了款`}</small>
+            </div>
+            <table className="funnel-compare">
+              <thead><tr><th>来源</th><th>注册</th><th>付费率</th><th>复购率</th></tr></thead>
+              <tbody>
+                {compare.map((r) => (
+                  <tr key={r.key}>
+                    <td><span className="row" style={{ gap: 6 }}>{r.key === 'invite' ? <GiftIcon size={14} /> : <Users size={14} />}{r.name}</span></td>
+                    <td className="num">{r.registered}</td>
+                    <td className="num"><b>{pct(r.paid, r.registered) == null ? '—' : `${pct(r.paid, r.registered)}%`}</b></td>
+                    <td className="num">{pct(r.repeat, r.paid) == null ? '—' : `${pct(r.repeat, r.paid)}%`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="funnel-note">复购率 = 付过 2 单及以上 ÷ 付过款的人</p>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -323,6 +403,8 @@ export default function AnalyticsPage() {
           </div>
         </>
       )}
+
+      <FunnelCard params={params} />
 
       <div className="analytics-grid">
         <Card title={<span className="row"><CalendarClock size={17} />未来 30 天到期</span>}>

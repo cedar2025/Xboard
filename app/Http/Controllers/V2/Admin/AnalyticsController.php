@@ -34,6 +34,25 @@ class AnalyticsController extends Controller
         return $this->success(Cache::remember($key, self::CACHE_TTL, fn () => $this->service->overview($start, $end)));
     }
 
+    public function funnel(Request $request)
+    {
+        [$start, $end] = $this->range($request);
+        if ($end - $start > 367 * 86400) {
+            return $this->fail([422, '时间范围最长一年']);
+        }
+        return $this->success(Cache::remember('ADMIN_ANALYTICS_FUNNEL:' . $start . ':' . $end, self::CACHE_TTL, fn () => $this->service->funnel($start, $end)));
+    }
+
+    /** @return array{0:int,1:int} */
+    private function range(Request $request): array
+    {
+        $data = $request->validate([
+            'start_date' => 'required|date_format:Y-m-d',
+            'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+        ]);
+        return [strtotime($data['start_date']), strtotime('+1 day', strtotime($data['end_date']))];
+    }
+
     public function retention(Request $request)
     {
         return $this->success(Cache::remember('ADMIN_ANALYTICS_RETENTION:' . date('Y-m-d-H'), self::CACHE_TTL, fn () => [

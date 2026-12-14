@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth';
 import { formatBytes, formatCents, formatMinutes } from '../lib/format';
 import { Badge, Button, Card, Empty, Segmented, Spinner } from '../components/ui';
 import { LineChart, Sparkline } from '../components/LineChart';
+import { AlertBanner } from './system/AlertsPage';
 
 interface Traffic { upload: number; download: number; total: number }
 interface Stats {
@@ -255,6 +256,7 @@ export default function DashboardPage() {
           <Button icon={<RefreshCw size={15} />} onClick={reload} loading={loading}>刷新</Button>
         </div>
       </div>
+      <AlertBanner />
       {!s ? (
         loading ? <Spinner /> : <Empty title="统计数据加载失败" action={<Button onClick={reload}>重试</Button>} />
       ) : (

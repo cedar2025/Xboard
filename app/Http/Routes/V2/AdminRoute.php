@@ -13,6 +13,10 @@ use App\Http\Controllers\V2\Admin\UserController;
 use App\Http\Controllers\V2\Admin\StatController;
 use App\Http\Controllers\V2\Admin\AnalyticsController;
 use App\Http\Controllers\V2\Admin\RiskController;
+use App\Http\Controllers\V2\Admin\CommissionController;
+use App\Http\Controllers\V2\Admin\ServerTrendController;
+use App\Http\Controllers\V2\Admin\MailLogController;
+use App\Http\Controllers\V2\Admin\AlertController;
 use App\Http\Controllers\V2\Admin\NoticeController;
 use App\Http\Controllers\V2\Admin\TicketController;
 use App\Http\Controllers\V2\Admin\CouponController;
@@ -163,6 +167,7 @@ class AdminRoute
             ], function ($router) {
                 $router->get('/overview', [AnalyticsController::class, 'overview']);
                 $router->get('/retention', [AnalyticsController::class, 'retention']);
+                $router->get('/funnel', [AnalyticsController::class, 'funnel']);
                 $router->get('/churn', [AnalyticsController::class, 'churn']);
             });
 
@@ -175,6 +180,22 @@ class AdminRoute
                 $router->get('/invite', [RiskController::class, 'invite']);
                 $router->get('/register-ip', [RiskController::class, 'registerIp']);
             });
+
+            // 佣金管理
+            $router->group([
+                'prefix' => 'commission'
+            ], function ($router) {
+                $router->get('/logs', [CommissionController::class, 'logs']);
+                $router->get('/stats', [CommissionController::class, 'stats']);
+                $router->get('/pending', [CommissionController::class, 'pending']);
+                $router->post('/batchUpdate', [CommissionController::class, 'batchUpdate']);
+            });
+
+            // 节点趋势、邮件记录、告警中心
+            $router->get('/server/trend/overview', [ServerTrendController::class, 'overview']);
+            $router->get('/mail/log/fetch', [MailLogController::class, 'fetch']);
+            $router->get('/mail/log/stats', [MailLogController::class, 'stats']);
+            $router->get('/alert/fetch', [AlertController::class, 'fetch']);
 
             // Notice
             $router->group([

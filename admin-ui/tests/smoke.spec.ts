@@ -123,6 +123,79 @@ const churnRows = [
   { id: 204, email: 'zhao@163.com', plan_id: null, plan_name: null, expired_at: NOW - 12 * 86400, total_paid: 4500, paid_count: 1, last_paid_at: NOW - 42 * 86400 },
 ];
 
+
+function analyticsFunnel(startDate: string, endDate: string) {
+  const days = Math.round((Number(new Date(endDate)) - Number(new Date(startDate))) / 86400000) + 1;
+  return {
+    groups: {
+      all: { registered: 486, paid: 172, paid_7d: 131, repeat: 64 },
+      invite: { registered: 138, paid: 61, paid_7d: 49, repeat: 27 },
+      organic: { registered: 348, paid: 111, paid_7d: 82, repeat: 37 },
+    },
+    median_days_to_first: 0.4,
+    same_day_share: 58.1,
+    daily: Array.from({ length: days }, (_, i) => ({ date: startDate, registered: 10 + (i % 7), converted: 3 + (i % 4) })),
+  };
+}
+
+function serverTrend() {
+  const hourStart = NOW - (NOW % 3600) - 23 * 3600;
+  const wave = (base: number, amp: number) => Array.from({ length: 24 }, (_, i) => Math.round(base + amp * Math.sin(((i + 6) / 24) * Math.PI * 2) + amp));
+  const days = (base: number) => Array.from({ length: 14 }, (_, i) => Math.round((base + ((i * 37) % 11) * base * 0.08) * 1024 ** 3));
+  const node = (o: Partial<Record<string, unknown>>) => ({
+    type: 'vless', parent_id: null, enabled: true, is_online: 1, last_check_at: NOW - 20, samples_7d: 2016, offline_minutes_7d: 0,
+    u: 0, d: 0, transfer_enable: 0, ...o,
+  });
+  const mk = (id: number, name: string, base: number, onl: number, extra: Record<string, unknown> = {}) => {
+    const t14 = days(base);
+    return node({ id, name, online: onl, online_24h: wave(onl * 0.6, onl * 0.35), traffic_14d: t14, traffic_today: t14[13], traffic_7d: t14.slice(7).reduce((a, b) => a + b, 0), traffic_month: t14.reduce((a, b) => a + b, 0), ...extra });
+  };
+  return {
+    hour_start: hourStart,
+    day_start: NOW - (NOW % 86400) - 13 * 86400,
+    nodes: [
+      mk(1, '香港 01 · IPLC', 180, 62, { u: 300 * 1024 ** 3, d: 1620 * 1024 ** 3, transfer_enable: 2048 * 1024 ** 3 }),
+      mk(2, '日本 东京 02', 120, 41, { offline_minutes_7d: 35 }),
+      mk(3, '美国 洛杉矶 住宅', 60, 18, { type: 'trojan', u: 80 * 1024 ** 3, d: 300 * 1024 ** 3, transfer_enable: 1024 * 1024 ** 3 }),
+      mk(4, '新加坡 03', 75, 0, { is_online: 0, last_check_at: NOW - 2 * 3600, offline_minutes_7d: 185, online_24h: [...wave(12, 6).slice(0, 22), null, null] }),
+      mk(5, '香港 01 · 备用端口', 30, 62, { parent_id: 1, type: 'vmess' }),
+    ],
+  };
+}
+
+const alertsMock = [
+  { key: 'server_offline', level: 'danger', title: '1 个节点掉线', detail: '启用中的主节点超过 10 分钟没有心跳。', count: 1, link: '/server-trend', items: ['新加坡 03（2 小时前掉线）'] },
+  { key: 'server_traffic', level: 'warning', title: '1 个节点流量将用完', detail: '已用流量达到节点流量上限的 90%，用完后节点会被停用。', count: 1, link: '/server-trend', items: ['香港 01 · IPLC 已用 94%'] },
+  { key: 'mail_failed', level: 'warning', title: '近 24 小时 3 封邮件发送失败', detail: '共发送 128 封。验证码邮件失败会直接导致用户无法注册。', count: 3, link: '/mail-log', items: [] },
+  { key: 'ticket_waiting', level: 'warning', title: '2 个工单超过 24 小时未回复', detail: '', count: 2, link: '/tickets', items: [] },
+  { key: 'commission_pending', level: 'info', title: '5 笔佣金待确认', detail: '已关闭佣金自动确认，需要手动确认后才会发放。', count: 5, link: '/commission', items: [] },
+];
+
+const mailRows = [
+  { id: 905, email: 'li***@gmail.com', subject: '【星链加速】邮箱验证码', template_name: 'verify', error: null, created_at: NOW - 120 },
+  { id: 904, email: 'wang@qq.com', subject: '【星链加速】邮箱验证码', template_name: 'verify', error: 'Expected response code "250" but got code "550", with message "550 5.1.1 The email account that you tried to reach does not exist. Please try double-checking the recipient\'s email address for typos or unnecessary spaces."', created_at: NOW - 900 },
+  { id: 903, email: 'chen@outlook.com', subject: '【星链加速】您的订阅将在 3 天后到期', template_name: 'remindExpire', error: null, created_at: NOW - 3600 },
+  { id: 902, email: 'zhao@163.com', subject: '【星链加速】好久不见，您的订阅已到期', template_name: 'notify', error: 'Connection could not be established with host "smtp.resend.com:465": stream_socket_client(): Connection timed out', created_at: NOW - 5400 },
+  { id: 901, email: 'alice@example.com', subject: '【星链加速】佣金到账通知', template_name: 'commissionEarned', error: null, created_at: NOW - 7200 },
+];
+
+const commissionPending = [
+  { id: 501, trade_no: '2026121409301158842', status: 3, total_amount: 3000, commission_balance: 300, commission_status: 0, user_email: 'wang@qq.com', invite_user_id: 7, inviter_email: 'alice@example.com', created_at: NOW - 3 * 3600 },
+  { id: 502, trade_no: '2026121408115563201', status: 3, total_amount: 8800, commission_balance: 880, commission_status: 0, user_email: 'chen@outlook.com', invite_user_id: 7, inviter_email: 'alice@example.com', created_at: NOW - 5 * 3600 },
+  { id: 503, trade_no: '2026121407220014430', status: 1, total_amount: 1500, commission_balance: 150, commission_status: 0, user_email: 'zhao@163.com', invite_user_id: 9, inviter_email: 'kevin@gmail.com', created_at: NOW - 6 * 3600 },
+];
+
+const commissionStats = {
+  paid: 128650, paid_count: 214, inviters: 37, income: 1286400, rate: 10, pending_count: 3, pending_amount: 1330, approved_count: 1, approved_amount: 450,
+  top: [
+    { invite_user_id: 7, email: 'alice@example.com', amount: 28600, count: 41, order_amount: 286000 },
+    { invite_user_id: 9, email: 'kevin@gmail.com', amount: 19800, count: 30, order_amount: 198000 },
+    { invite_user_id: 12, email: 'yuki@yahoo.co.jp', amount: 12450, count: 18, order_amount: 124500 },
+    { invite_user_id: 15, email: 'tom@proton.me', amount: 8800, count: 9, order_amount: 88000 },
+    { invite_user_id: 21, email: 'linda@qq.com', amount: 5100, count: 6, order_amount: 51000 },
+  ],
+};
+
 interface Captured { path: string; body: any }
 
 async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: string; query: Record<string, string> }> }> {
@@ -168,6 +241,28 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
       case '/analytics/churn':
         if (url.searchParams.get('ids_only')) return json({ data: churnRows.map((r) => r.id) });
         return json({ data: churnRows, total: churnRows.length });
+      case '/analytics/funnel':
+        return json({ data: analyticsFunnel(url.searchParams.get('start_date')!, url.searchParams.get('end_date')!) });
+      case '/commission/stats':
+        return json({ data: commissionStats });
+      case '/commission/pending':
+        return url.searchParams.get('status') === '1'
+          ? json({ data: [{ ...commissionPending[0], id: 510, commission_status: 1, commission_balance: 450 }], total: 1 })
+          : json({ data: commissionPending, total: commissionPending.length });
+      case '/commission/logs':
+        return json({ data: [{ id: 1, invite_user_id: 7, inviter_email: 'alice@example.com', user_id: 30, user_email: 'wang@qq.com', trade_no: '2026121209301158842', order_amount: 3000, get_amount: 300, created_at: NOW - 86400 }], total: 1 });
+      case '/commission/batchUpdate':
+        return json({ data: { updated: body.ids.length, skipped: 0 } });
+      case '/server/trend/overview':
+        return json({ data: serverTrend() });
+      case '/mail/log/fetch':
+        return json({ data: url.searchParams.get('failed') ? mailRows.filter((r) => r.error) : mailRows, total: url.searchParams.get('failed') ? 2 : 128 });
+      case '/mail/log/stats':
+        return json({ data: { sent_24h: 128, failed_24h: 3, sent_7d: 846, failed_7d: 9, templates: [
+          { template_name: 'verify', total: 512, failed: 6 }, { template_name: 'remindExpire', total: 188, failed: 0 }, { template_name: 'notify', total: 120, failed: 3 }, { template_name: 'commissionEarned', total: 26, failed: 0 },
+        ], last_error: { error: mailRows[1].error, created_at: NOW - 900 } } });
+      case '/alert/fetch':
+        return json({ data: alertsMock });
       case '/user/batchUpdate':
         return json({ data: { matched: 2, updated: 2 } });
       case '/risk/shared':
@@ -1031,5 +1126,64 @@ test('异常用户：四类列表、封禁邀请人连同被邀请人、按注�
   await page.getByRole('menuitem', { name: '在用户管理中查看' }).click();
   await expect(page.getByText('注册 IP 等于 5.5.5.5')).toBeVisible();
   await expect.poll(() => captured.filter((c) => c.path === '/user/fetch').at(-1)?.body?.filter).toContainEqual({ id: 'register_ip', value: 'eq:5.5.5.5' });
+  expect(errors).toEqual([]);
+});
+
+test('经营分析：注册转化漏斗按来源切换 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/analytics');
+  await expect(page.getByText('注册转化漏斗')).toBeVisible();
+  await expect(page.getByText('35.4%', { exact: true })).toBeVisible();
+  await expect(page.getByText('58.1% 的人注册当天就付了款')).toBeVisible();
+  await page.getByRole('radio', { name: '邀请', exact: true }).click();
+  await expect(page.getByText('44.2%').first()).toBeVisible();
+  await page.getByRole('radio', { name: '7 天' }).click();
+  await expect.poll(() => captured.gets.filter((g) => g.path === '/analytics/funnel').length).toBeGreaterThan(1);
+  expect(errors).toEqual([]);
+});
+
+test('佣金管理：确认发放只提交已完成订单，切换发放中和流水 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/commission');
+  await expect(page.getByRole('heading', { name: '佣金管理' })).toBeVisible();
+  await expect(page.getByText('¥1286.50')).toBeVisible();
+  await expect(page.getByText('kevin@gmail.com').first()).toBeVisible();
+  // 全选时未完成的订单（开通中）不会被选上
+  await page.locator('input[aria-label="全选本页"]:visible').first().click();
+  await expect(page.getByText('已选 2 笔')).toBeVisible();
+  await page.getByRole('button', { name: '确认发放' }).click();
+  await page.getByRole('button', { name: '确认发放' }).last().click();
+  await expect.poll(() => captured.find((c) => c.path === '/commission/batchUpdate')?.body).toEqual({ ids: [501, 502], commission_status: 1 });
+
+  await page.getByRole('radio', { name: '发放流水' }).click();
+  await expect.poll(() => captured.gets.some((g) => g.path === '/commission/logs')).toBe(true);
+  await expect(page.getByText('¥3.00')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('节点趋势、邮件记录、告警中心与仪表盘告警横幅 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await expect(page.getByText('4 项需要处理')).toBeVisible();
+  await page.getByText('4 项需要处理').click();
+  await expect(page.getByRole('heading', { name: '告警中心' })).toBeVisible();
+  await expect(page.getByText('新加坡 03（2 小时前掉线）')).toBeVisible();
+  await page.getByRole('button', { name: /去处理/ }).first().click();
+
+  await expect(page.getByRole('heading', { name: '节点趋势' })).toBeVisible();
+  await expect(page.getByText('3 小时 5 分')).toBeVisible();
+  await expect(page.getByText('同主节点')).toBeVisible();
+
+  await page.goto('/assets/admin-next/#/mail-log');
+  await expect(page.getByRole('heading', { name: '邮件记录' })).toBeVisible();
+  await expect(page.getByText('邮箱验证码').first()).toBeVisible();
+  await page.getByRole('button', { name: /近 24 小时失败/ }).click();
+  await expect.poll(() => captured.gets.filter((g) => g.path === '/mail/log/fetch').at(-1)?.query.failed).toBe('1');
+  await expect(page.getByText('发送失败').first()).toBeVisible();
   expect(errors).toEqual([]);
 });

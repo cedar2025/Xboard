@@ -10,6 +10,10 @@ import { LoginPage } from './pages/Login';
 const DashboardPage = lazy(() => import('./pages/Dashboard'));
 const AnalyticsPage = lazy(() => import('./pages/analytics/AnalyticsPage'));
 const RiskPage = lazy(() => import('./pages/users/RiskPage'));
+const CommissionPage = lazy(() => import('./pages/finance/CommissionPage'));
+const ServerTrendPage = lazy(() => import('./pages/servers/ServerTrendPage'));
+const MailLogPage = lazy(() => import('./pages/system/MailLogPage'));
+const AlertsPage = lazy(() => import('./pages/system/AlertsPage'));
 const UsersPage = lazy(() => import('./pages/users/UsersPage'));
 const OrdersPage = lazy(() => import('./pages/orders/OrdersPage'));
 const PlansPage = lazy(() => import('./pages/plans/PlansPage'));
@@ -80,6 +84,10 @@ const router = createHashRouter([
       { path: '/analytics', element: <AnalyticsPage /> },
       { path: '/users', element: <UsersPage /> },
       { path: '/risk', element: <RiskPage /> },
+      { path: '/commission', element: <CommissionPage /> },
+      { path: '/server-trend', element: <ServerTrendPage /> },
+      { path: '/mail-log', element: <MailLogPage /> },
+      { path: '/alerts', element: <AlertsPage /> },
       { path: '/orders', element: <OrdersPage /> },
       { path: '/plans', element: <PlansPage /> },
       { path: '/nodes', element: <NodesPage /> },

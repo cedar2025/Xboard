@@ -13,6 +13,10 @@ interface Props {
   series: Series[];
   height?: number;
   format?: (v: number) => string;
+  /** 纵轴刻度的格式，默认同 format */
+  axisFormat?: (v: number) => string;
+  /** 横轴文字，默认把 YYYY-MM-DD 显示成 MM-DD */
+  labelFormat?: (l: string) => string;
 }
 
 function niceMax(v: number): number {
@@ -63,7 +67,7 @@ export function smoothPath(pts: Pt[]): string {
 }
 
 /** 跟随容器宽度的 SVG 曲线面积图，带悬停十字线和提示 */
-export function LineChart({ labels, series, height = 280, format = (v) => String(v) }: Props) {
+export function LineChart({ labels, series, height = 280, format = (v) => String(v), axisFormat = format, labelFormat = (l) => l.slice(5) }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
   const [hover, setHover] = useState<number | null>(null);
@@ -79,12 +83,14 @@ export function LineChart({ labels, series, height = 280, format = (v) => String
 
   const W = width;
   const H = height;
-  const pad = { l: 48, r: 12, t: 12, b: 28 };
+  const max = useMemo(() => niceMax(Math.max(0, ...series.flatMap((s) => s.values))), [series]);
+  // 左边距按最长的刻度文字留，避免「131.3 GB」这类刻度被裁掉
+  const longest = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((t) => axisFormat(t * max).length));
+  const pad = { l: Math.max(48, longest * 7 + 16), r: 12, t: 12, b: 28 };
   const iw = W - pad.l - pad.r;
   const ih = H - pad.t - pad.b;
   const n = labels.length;
 
-  const max = useMemo(() => niceMax(Math.max(0, ...series.flatMap((s) => s.values))), [series]);
   const x = (i: number) => pad.l + (n <= 1 ? iw / 2 : (i / (n - 1)) * iw);
   const y = (v: number) => pad.t + ih - (v / max) * ih;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
@@ -115,7 +121,7 @@ export function LineChart({ labels, series, height = 280, format = (v) => String
           <g key={i}>
             <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className={i === 0 ? 'chart-axis' : 'chart-grid'} />
             <text x={pad.l - 10} y={y(t) + 4} textAnchor="end" className="chart-label">
-              {format(t)}
+              {axisFormat(t)}
             </text>
           </g>
         ))}
@@ -124,7 +130,7 @@ export function LineChart({ labels, series, height = 280, format = (v) => String
           if (!last && (i % labelStep !== 0 || n - 1 - i < labelStep / 2)) return null;
           return (
             <text key={i} x={x(i)} y={H - 8} textAnchor={last && n > 1 ? 'end' : i === 0 ? 'start' : 'middle'} className="chart-label">
-              {l.slice(5)}
+              {labelFormat(l)}
             </text>
           );
         })}

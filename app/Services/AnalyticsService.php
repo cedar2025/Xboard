@@ -122,6 +122,77 @@ class AnalyticsService
     }
 
     /**
+     * 注册转化漏斗：这段时间注册的用户 → 付过款 → 7 天内付款 → 付过 2 次以上；
+     * 分邀请注册和自然注册；首单距注册的中位天数；每天注册数和其中已付款数。
+     */
+    public function funnel(int $start, int $end): array
+    {
+        $daily = [];
+        for ($t = $start; $t < $end; $t = strtotime('+1 day', $t)) {
+            $daily[date('Y-m-d', $t)] = ['registered' => 0, 'converted' => 0];
+        }
+        $blank = ['registered' => 0, 'paid' => 0, 'paid_7d' => 0, 'repeat' => 0];
+        $groups = ['all' => $blank, 'invite' => $blank, 'organic' => $blank];
+        $daysToFirst = [];
+
+        User::where('created_at', '>=', $start)->where('created_at', '<', $end)
+            ->select(['id', 'created_at', 'invite_user_id'])
+            ->orderBy('id')
+            ->chunk(2000, function ($users) use (&$daily, &$groups, &$daysToFirst) {
+                $orders = self::paidOrders()
+                    ->whereIn('user_id', $users->pluck('id')->all())
+                    ->groupBy('user_id')
+                    ->selectRaw('user_id, MIN(created_at) as first_at, COUNT(*) as cnt')
+                    ->toBase()
+                    ->get()
+                    ->keyBy('user_id');
+                foreach ($users as $u) {
+                    $reg = (int) $u->getRawOriginal('created_at');
+                    $day = date('Y-m-d', $reg);
+                    $o = $orders[$u->id] ?? null;
+                    $paid = $o !== null;
+                    foreach (['all', $u->invite_user_id ? 'invite' : 'organic'] as $g) {
+                        $groups[$g]['registered']++;
+                        if ($paid) {
+                            $groups[$g]['paid']++;
+                            if ((int) $o->first_at - $reg <= 7 * 86400) {
+                                $groups[$g]['paid_7d']++;
+                            }
+                            if ((int) $o->cnt > 1) {
+                                $groups[$g]['repeat']++;
+                            }
+                        }
+                    }
+                    if (isset($daily[$day])) {
+                        $daily[$day]['registered']++;
+                        if ($paid) {
+                            $daily[$day]['converted']++;
+                        }
+                    }
+                    if ($paid) {
+                        $daysToFirst[] = max(0, ((int) $o->first_at - $reg) / 86400);
+                    }
+                }
+            });
+
+        sort($daysToFirst);
+        $n = count($daysToFirst);
+        $median = $n ? ($n % 2 ? $daysToFirst[intdiv($n, 2)] : ($daysToFirst[$n / 2 - 1] + $daysToFirst[$n / 2]) / 2) : null;
+        $sameDay = $n ? count(array_filter($daysToFirst, fn ($d) => $d < 1)) : 0;
+
+        $list = [];
+        foreach ($daily as $date => $v) {
+            $list[] = ['date' => $date] + $v;
+        }
+        return [
+            'groups' => $groups,
+            'median_days_to_first' => $median === null ? null : round($median, 1),
+            'same_day_share' => $n ? round($sameDay / $n * 100, 1) : null,
+            'daily' => $list,
+        ];
+    }
+
+    /**
      * 一个时间段的 KPI：收入、付费人数、客单价、新客转化、续费率、佣金。
      */
     public function summary(int $start, int $end): array
