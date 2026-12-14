@@ -39,6 +39,20 @@ class Plugin extends AbstractPlugin
     $this->listen('payment.notify.success', [$this, 'sendPaymentNotify'], 10);
   }
 
+  /**
+   * 用户套餐到期提醒：每小时检查一次，提前 N 天一次、到期前 24 小时一次，发送记录持久去重（见 TelegramRemindService）。
+   */
+  public function schedule(\Illuminate\Console\Scheduling\Schedule $schedule): void
+  {
+    if (!$this->getConfig('enable_expire_remind', true)) {
+      return;
+    }
+    $days = (int) $this->getConfig('expire_remind_days', 3);
+    $schedule->command('telegram:remind-expire', ['--days' => max(0, min(30, $days))])
+      ->hourly()
+      ->onOneServer();
+  }
+
   public function sendPaymentNotify(Order $order): void
   {
     if (!$this->getConfig('enable_payment_notify', true)) {

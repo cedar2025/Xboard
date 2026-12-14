@@ -47,6 +47,29 @@
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>',
+    chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+    palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6C22 5.8 17.5 2 12 2z"/></svg>',
+    gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></svg>',
+    key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M14 9l2 2"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>',
+    logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.3"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>',
+    laptop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>',
+    android: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a7 7 0 0 1 14 0v7H5z"/><path d="M8 3l1.5 2.5M16 3l-1.5 2.5M9 8h.01M15 8h.01M5 20v-3M19 20v-3"/></svg>',
+    rocket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg>',
+    megaphone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 7H6"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
   };
 
@@ -83,7 +106,7 @@
     giftHistory: null,
     sessions: null,
     stat: null,
-    planFilter: 'all',
+    planPeriod: null,
     nodeFilter: 'all',
     nodeSearch: '',
     knowledgeSearch: '',
@@ -988,7 +1011,16 @@
   }
 
   function loadRouteData(route) {
-    if (route === 'dashboard') return loadDashboardData(false);
+    if (route === 'dashboard') {
+      // 未开通订阅时首页要展示推荐套餐和待支付订单，顺带拉一次
+      return loadDashboardData(false).then(function () {
+        if (planState() !== 'none') return;
+        return Promise.all([
+          state.plans ? null : api('user/plan/fetch').then(function (r) { state.plans = Array.isArray(r.data) ? r.data : []; }).catch(function () {}),
+          api('user/order/fetch').then(function (r) { state.orders = Array.isArray(r.data) ? r.data : []; }).catch(function () {})
+        ]);
+      });
+    }
     if (route === 'plan') {
       return Promise.all([
         loadDashboardData(false),
@@ -1123,7 +1155,7 @@
       '</div>' +
       '<div class="ios-group" style="margin-bottom:14px">' +
         '<div class="ios-row ios-row-clickable" data-action="copy-sub">' +
-          '<div class="ios-badge-icon" style="background:var(--ios-accent)">📋</div>' +
+          '<div class="ios-badge-icon" style="background:var(--ios-accent)">' + ICONS.copy + '</div>' +
           '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">复制订阅链接</div><div class="sl-muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(url) + '</div></div>' +
           '<span class="sl-faint">›</span>' +
         '</div>' +
@@ -1132,17 +1164,17 @@
           var pf = userPlatform();
           var rows = [
             { best: ['ios'], html: '<a class="ios-row ios-row-clickable" href="shadowrocket://add/sub://' + esc(b64) + '?remark=' + nameEnc + '">' +
-                '<div class="ios-badge-icon" style="background:#5856d6">🚀</div>' +
+                '<div class="ios-badge-icon" style="background:#5856d6">' + ICONS.rocket + '</div>' +
                 '<div style="flex:1"><div style="font-size:14px;font-weight:600">导入到 Shadowrocket</div><div class="sl-muted" style="font-size:12px">iOS / iPadOS 一键拉起</div></div>' +
                 '<span class="sl-faint">›</span>' +
               '</a>' },
             { best: ['windows', 'mac', 'android', 'linux'], html: '<a class="ios-row ios-row-clickable" href="clash://install-config?url=' + enc + '&name=' + nameEnc + '">' +
-                '<div class="ios-badge-icon" style="background:var(--ios-green)">💻</div>' +
+                '<div class="ios-badge-icon" style="background:var(--ios-green)">' + ICONS.laptop + '</div>' +
                 '<div style="flex:1"><div style="font-size:14px;font-weight:600">导入到 Clash Verge / FlClash</div><div class="sl-muted" style="font-size:12px">Windows / macOS / Android</div></div>' +
                 '<span class="sl-faint">›</span>' +
               '</a>' },
             { best: [], html: '<a class="ios-row ios-row-clickable" href="surge:///install-config?url=' + enc + '">' +
-                '<div class="ios-badge-icon" style="background:var(--ios-orange)">⚡</div>' +
+                '<div class="ios-badge-icon" style="background:var(--ios-orange)">' + ICONS.bolt + '</div>' +
                 '<div style="flex:1"><div style="font-size:14px;font-weight:600">导入到 Surge / Loon</div><div class="sl-muted" style="font-size:12px">Apple 生态专业客户端</div></div>' +
                 '<span class="sl-faint">›</span>' +
               '</a>' }
@@ -1152,7 +1184,7 @@
           return rows.map(function (r) { return r.rec ? r.html.replace('<span class="sl-faint">›</span>', '<span class="ios-pill ios-pill-blue" style="font-size:10.5px">推荐</span><span class="sl-faint">›</span>') : r.html; }).join('');
         })() +
         '<div class="ios-row ios-row-clickable" data-action="export-yaml">' +
-          '<div class="ios-badge-icon" style="background:var(--ios-teal)">↓</div>' +
+          '<div class="ios-badge-icon" style="background:var(--ios-teal)">' + ICONS.download + '</div>' +
           '<div style="flex:1"><div style="font-size:14px;font-weight:600">导出配置文件 (StarLink.yaml)</div><div class="sl-muted" style="font-size:12px">Clash Meta 标准 YAML 直接下载</div></div>' +
           '<span class="sl-faint">›</span>' +
         '</div>' +
@@ -1956,6 +1988,91 @@
     });
   }
 
+  // 绑定 Telegram：后端机器人插件用「/bind 订阅链接」绑定，这里只负责引导（打开机器人 + 复制命令）
+  function telegramEnabled() {
+    return !!(state.userConfig && Number(state.userConfig.is_telegram) === 1);
+  }
+  function openTelegramSheet() {
+    var bot = state.tgBot || null;
+    var loading = !bot;
+    var failed = false;
+
+    function bodyHtml() {
+      var info = state.info || {};
+      var bound = !!info.telegram_id;
+      var subUrl = (state.sub && state.sub.subscribe_url) || '';
+      var cmd = '/bind ' + subUrl;
+      var discuss = state.userConfig && state.userConfig.telegram_discuss_link;
+      var botUrl = bot ? 'https://t.me/' + encodeURIComponent(bot) : '';
+      if (loading) return '<div class="sl-muted" style="text-align:center;padding:40px 0">正在获取机器人信息…</div>';
+      if (failed) return '<div class="sl-muted" style="text-align:center;padding:40px 0">机器人暂时不可用，请稍后再试或提交工单</div>';
+      var benefits =
+        '<div class="sl-tg-ben">' +
+          '<div><i style="background:var(--ios-red)">' + ICONS.bell + '</i>到期提醒<small>提前几天和当天</small></div>' +
+          '<div><i style="background:var(--ios-teal)">' + ICONS.chart + '</i>随时查流量<small>发送 /traffic</small></div>' +
+          '<div><i style="background:var(--ios-indigo)">' + ICONS.link + '</i>找回订阅链接<small>发送 /getlatesturl</small></div>' +
+          (discuss ? '<a href="' + esc(discuss) + '" target="_blank" rel="noopener"><i style="background:var(--ios-orange)">' + ICONS.chat + '</i>加入用户群<small>点这里加入</small></a>' : '') +
+        '</div>';
+      var head =
+        '<div class="sl-tg-head">' +
+          '<div class="sl-tg-logo" aria-hidden="true">' + ICONS.send + '</div>' +
+          '<div class="sl-tg-bot">@' + esc(bot) + '</div>' +
+          (bound
+            ? '<span class="ios-pill ios-pill-green" style="margin-top:6px">已绑定</span>'
+            : '<div class="sl-muted" style="font-size:13px;margin-top:4px">绑定后到期提醒会发到 Telegram，还能随时查流量</div>') +
+        '</div>';
+      if (bound) {
+        return head + benefits +
+          '<a class="ios-btn ios-btn-block sl-tg-open" href="' + esc(botUrl) + '" target="_blank" rel="noopener">在 Telegram 中打开</a>' +
+          '<div class="sl-muted" style="font-size:12px;margin-top:10px;line-height:1.6;text-align:center">要解绑，在机器人里发送 /unbind</div>';
+      }
+      return head + benefits +
+        '<div class="sl-tg-step">第 1 步 · 打开机器人</div>' +
+        '<a class="ios-btn ios-btn-block sl-tg-open" href="' + esc(botUrl) + '" target="_blank" rel="noopener">在 Telegram 中打开</a>' +
+        '<div class="sl-tg-step">第 2 步 · 复制下面这条命令发给它</div>' +
+        (subUrl
+          ? '<div class="sl-tg-cmd"><code>' + esc(cmd) + '</code><button type="button" class="ios-btn ios-btn-tinted ios-btn-sm" data-copy="' + esc(cmd) + '" data-copy-msg="绑定命令已复制，发给机器人即可">' + ICONS.copy + '复制</button></div>'
+          : '<div class="sl-muted" style="font-size:13px">暂时拿不到订阅链接，请刷新页面后再试</div>') +
+        '<div class="sl-muted" style="font-size:12px;margin:10px 4px 0;line-height:1.6">命令里有你的订阅链接，只发给上面这个机器人，不要发到群里。</div>' +
+        '<button type="button" class="ios-btn ios-btn-gray ios-btn-block" id="sl-tg-refresh" style="margin-top:14px;min-height:44px">我已发送，刷新绑定状态</button>';
+    }
+    function mount(root) {
+      root.querySelectorAll('[data-copy]').forEach(function (el) {
+        el.addEventListener('click', function () { copyText(el.getAttribute('data-copy'), el.getAttribute('data-copy-msg') || undefined); });
+      });
+      var refresh = root.querySelector('#sl-tg-refresh');
+      if (refresh) refresh.addEventListener('click', function () {
+        runBusy(refresh, '刷新中...', function () {
+          return api('user/info').then(function (r) {
+            state.info = r.data;
+            if (state.info && state.info.telegram_id) toast('绑定成功');
+            else toast('还没有绑定成功，发送命令后稍等几秒再试', true);
+            paint(root);
+            if (state.route === 'profile') render();
+          });
+        });
+      });
+    }
+    function paint(root) {
+      var body = root.querySelector('.ios-sheet-body');
+      if (!body) return;
+      body.innerHTML = bodyHtml();
+      mount(root);
+    }
+    openSheet('绑定 Telegram', bodyHtml(), function (root) {
+      mount(root);
+      if (!loading) return;
+      api('user/telegram/getBotInfo').then(function (r) {
+        bot = r && r.data && r.data.username;
+        if (!bot) throw new Error('no bot');
+        state.tgBot = bot;
+      }).catch(function () { failed = true; }).then(function () {
+        loading = false;
+        if (document.body.contains(root)) paint(root);
+      });
+    });
+  }
+
   function openGiftCardSheet() {
     var html =
       '<div style="display:grid;gap:12px">' +
@@ -2545,7 +2662,7 @@
     if (alertText) {
       alertHtml =
         '<div class="sl-sub-alert ' + (subStatus === 'expired' ? 'is-danger' : 'is-warn') + '" role="status">' +
-          '<span class="sl-sub-alert-icon" aria-hidden="true">' + (subStatus === 'expired' ? '⛔' : '⚠️') + '</span>' +
+          '<span class="sl-sub-alert-icon" aria-hidden="true">' + ICONS.alert + '</span>' +
           '<span class="sl-sub-alert-text">' + esc(alertText) + '</span>' +
           (alertBtn ? '<button type="button" class="ios-btn ios-btn-sm sl-sub-alert-btn" data-nav="plan"' + ((canRenew || hasReset) ? ' data-param="' + esc(s.plan_id) + '"' : '') + (alertBtn === '购买重置包' ? ' data-checkout-period="reset_price"' : '') + '>' + esc(alertBtn) + '</button>' : '') +
         '</div>';
@@ -2566,7 +2683,7 @@
       noticeHtml =
         '<div class="ios-card sl-notice-bar' + (unreadCount ? ' has-unread' : '') + '" id="sl-notice-bar">' +
           '<button type="button" class="sl-notice-bar-main" data-action="open-notice" aria-label="查看公告详情">' +
-            '<span class="sl-notice-bar-icon" aria-hidden="true">📢<i></i></span>' +
+            '<span class="sl-notice-bar-icon" aria-hidden="true">' + ICONS.megaphone + '<i></i></span>' +
             '<span class="sl-notice-ticker" id="sl-notice-ticker" aria-live="polite">' +
               tickList.map(function (n, i) {
                 return '<span class="sl-notice-tick' + (readKeys.indexOf(noticeKey(n)) === -1 ? ' is-unread' : '') + (i === tickIdx ? ' is-active' : '') + '" data-notice-key="' + esc(noticeKey(n)) + '" data-index="' + i + '"' + (i === tickIdx ? '' : ' aria-hidden="true"') + '>' +
@@ -2582,6 +2699,8 @@
           '</button>' +
         '</div>';
     }
+
+    if (pst === 'none') return renderOnboarding(noticeHtml);
 
     return (
       '<div class="sl-stack-col">' +
@@ -2633,20 +2752,29 @@
             '<div class="sl-muted sl-tabular" style="font-size:12px;display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;background:var(--ios-fill-2)"><span>本期 ↑ ' + gb(s.u) + '</span><span>↓ ' + gb(s.d) + '</span></div>' +
           '</div>' +
 
-          // Invite Summary
-          '<div class="ios-card ios-card-pad" style="display:flex;flex-direction:column;justify-content:space-between">' +
+          // 邀请卡：邀请码 / 9 折码点一下复制，分享按钮与邀请页一致
+          '<div class="ios-card sl-dinv">' +
             '<div style="display:flex;justify-content:space-between;align-items:center">' +
-              '<strong style="font-size:15px">我的邀请</strong>' +
+              '<strong style="font-size:15px">邀请好友</strong>' +
               '<a href="#/invite" class="sl-accent" style="font-size:12.5px;text-decoration:none">管理 ›</a>' +
             '</div>' +
-            (inviteStat ?
-              '<div style="display:grid;gap:12px;margin:16px 0;font-size:13.5px">' +
-                '<div style="display:flex;justify-content:space-between"><span class="sl-muted">已邀请人数</span><strong class="sl-tabular">' + inviteStat[0] + ' 人</strong></div>' +
-                '<div style="display:flex;justify-content:space-between"><span class="sl-muted">返佣比例</span><strong class="sl-tabular" style="color:var(--ios-green)">' + inviteStat[3] + '%</strong></div>' +
-                '<div style="display:flex;justify-content:space-between"><span class="sl-muted">可用佣金</span><strong class="sl-tabular" style="color:var(--ios-accent)">' + money(inviteStat[4]) + '</strong></div>' +
-              '</div>' +
-              '<button type="button" data-nav="invite" class="ios-btn ios-btn-tinted ios-btn-sm ios-btn-block">查看邀请码与提现</button>'
-              : '<div class="sl-muted" style="font-size:13px;padding:20px 0">邀请数据暂不可用</div>') +
+            (function () {
+              var inv = state.invite || {};
+              var st = Array.isArray(inv.stat) ? inv.stat : null;
+              var code = Array.isArray(inv.codes) && inv.codes.length ? inv.codes[0].code : '';
+              var coupon = inv.coupon && inv.coupon.code ? inv.coupon : null;
+              if (!st) return '<div class="sl-muted" style="font-size:13px;padding:20px 0">邀请数据暂不可用</div>';
+              var rule = inviteRuleInfo();
+              return '<div class="sl-dinv-line">' + (coupon ? '好友 9 折，' : '') + '你拿 ' + esc(rule.rate) + '% 返佣 + ' + esc(rule.rewardWord) + '</div>' +
+                (code
+                  ? '<div class="sl-dinv-chips">' +
+                      '<button type="button" class="sl-dinv-chip" data-copy="' + esc(inviteLink(code)) + '" data-copy-msg="邀请链接已复制"><span>邀请码</span><b class="sl-tabular">' + esc(code) + '</b>' + ICONS.copy + '</button>' +
+                      (coupon ? '<button type="button" class="sl-dinv-chip" data-copy="' + esc(coupon.code) + '" data-copy-msg="9 折码已复制"><span>9 折码</span><b class="sl-tabular">' + esc(coupon.code) + '</b>' + ICONS.copy + '</button>' : '') +
+                    '</div>' +
+                    '<button type="button" id="sl-inv-share" class="ios-btn ios-btn-tinted ios-btn-block sl-dinv-share">' + ICONS.share + '分享邀请链接</button>'
+                  : '<button type="button" data-nav="invite" class="ios-btn ios-btn-tinted ios-btn-block sl-dinv-share">生成我的邀请链接</button>') +
+                '<div class="sl-dinv-stats sl-tabular"><span>已邀请 <b>' + esc(st[0]) + '</b> 人</span><span>可用佣金 <b>' + money(st[4]) + '</b></span></div>';
+            })() +
           '</div>' +
         '</div>' +
 
@@ -2656,27 +2784,27 @@
             '<div class="ios-group">' +
               (planState() === 'ok'
                 ? '<div class="ios-row ios-row-clickable" data-action="open-sub-sheet">' +
-                  '<div class="ios-badge-icon" style="background:var(--ios-accent)">📲</div>' +
+                  '<div class="ios-badge-icon" style="background:var(--ios-accent)">' + ICONS.qr + '</div>' +
                   '<div style="flex:1"><div style="font-size:14px;font-weight:600">一键导入 / 二维码订阅</div><div class="sl-muted" style="font-size:12px">Shadowrocket / Clash / Surge / Loon</div></div>' +
                   '<span class="sl-faint">›</span>' +
                 '</div>' +
                 '<div class="ios-row ios-row-clickable" data-action="export-yaml">' +
-                  '<div class="ios-badge-icon" style="background:var(--ios-teal)">↓</div>' +
+                  '<div class="ios-badge-icon" style="background:var(--ios-teal)">' + ICONS.download + '</div>' +
                   '<div style="flex:1"><div style="font-size:14px;font-weight:600">导出配置文件 (StarLink.yaml)</div><div class="sl-muted" style="font-size:12px">Clash Meta 标准 YAML 直接下载</div></div>' +
                   '<span class="sl-faint">›</span>' +
                 '</div>'
                 : '<div class="ios-row ios-row-clickable" data-nav="plan">' +
-                  '<div class="ios-badge-icon" style="background:var(--ios-accent)">🛒</div>' +
+                  '<div class="ios-badge-icon" style="background:var(--ios-accent)">' + ICONS.cart + '</div>' +
                   '<div style="flex:1"><div style="font-size:14px;font-weight:600">选购套餐，开始使用</div><div class="sl-muted" style="font-size:12px">订阅后可一键导入与导出配置</div></div>' +
                   '<span class="sl-faint">›</span>' +
                 '</div>') +
               '<div class="ios-row ios-row-clickable" data-nav="knowledge">' +
-                '<div class="ios-badge-icon" style="background:var(--ios-green)">📖</div>' +
+                '<div class="ios-badge-icon" style="background:var(--ios-green)">' + ICONS.book + '</div>' +
                 '<div style="flex:1"><div style="font-size:14px;font-weight:600">客户端配置教程</div><div class="sl-muted" style="font-size:12px">手把手图文使用指南</div></div>' +
                 '<span class="sl-faint">›</span>' +
               '</div>' +
               '<div class="ios-row ios-row-clickable" data-nav="ticket">' +
-                '<div class="ios-badge-icon" style="background:var(--ios-indigo)">💬</div>' +
+                '<div class="ios-badge-icon" style="background:var(--ios-indigo)">' + ICONS.chat + '</div>' +
                 '<div style="flex:1"><div style="font-size:14px;font-weight:600">工单支持 / 定制三网优化</div><div class="sl-muted" style="font-size:12px">需要更稳定线路可提交工单定制</div></div>' +
                 '<span class="sl-faint">›</span>' +
               '</div>' +
@@ -2711,6 +2839,57 @@
     );
   }
 
+  // 新用户（从未开通订阅）首页：三步上手引导，替代空的订阅卡/流量图/邀请卡
+  function renderOnboarding(noticeHtml) {
+    var pend = pendingOrderList();
+    var plans = Array.isArray(state.plans) ? state.plans.filter(function (p) { return !planSoldOut(p); }) : [];
+    var reco = plans.find(function (p) { return Array.isArray(p.tags) && p.tags.indexOf('推荐') !== -1; }) || plans[0];
+    var client = sortedClients()[0];
+    var pf = userPlatform();
+    var recoHtml = '';
+    if (reco) {
+      var k = PLAN_TAB_PERIODS.find(function (x) { return hasPrice(reco, x); });
+      var unit = k === 'month_price' ? '/ 月' : (k === 'onetime_price' ? '/ 一次性' : '/ ' + periodLabel(k).replace('付', ''));
+      var feat = planFeatureLines(reco.content)[0] || '';
+      recoHtml = '<div><div class="ios-section-title">' + (plans.length > 1 ? '大家都在用' : '可选套餐') + '</div>' +
+        '<button type="button" class="ios-card sl-onb-reco" data-buy-plan="' + esc(reco.id) + '">' +
+          '<span class="sl-onb-reco-ic" aria-hidden="true">' + ICONS.sparkle + '</span>' +
+          '<span class="sl-onb-reco-t"><b>' + esc(reco.name) + '</b><span>' + esc([planTraffic(reco).replace(/&[^;]+;/g, ''), feat].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<span class="sl-onb-reco-p sl-tabular"><b>' + (k ? money(reco[k]) : '') + '</b><span>' + esc(unit) + '</span></span>' +
+        '</button></div>';
+    }
+    return (
+      '<div class="sl-stack-col sl-onb">' +
+        noticeHtml +
+        '<div class="sl-onb-hero">' +
+          '<h2>欢迎来到' + esc(siteTitle()) + '</h2>' +
+          '<p>' + (pend.length ? '还差一步：完成支付就能开始使用' : '3 步就能开始使用，大约 3 分钟') + '</p>' +
+          '<div class="sl-onb-prog" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>' +
+        '</div>' +
+        '<ol class="ios-card sl-onb-steps">' +
+          '<li class="is-cur"><span class="sl-onb-num">1</span><div class="sl-onb-b">' +
+            (pend.length
+              ? '<b>完成支付</b><div>你有 1 笔待支付订单：' + esc((pend[0].plan && pend[0].plan.name) || '订阅订单') + ' · ' + money(pend[0].total_amount) + '</div>' +
+                '<div class="sl-onb-act"><button type="button" class="ios-btn ios-btn-primary ios-btn-sm" data-order="' + esc(pend[0].trade_no) + '">去支付</button><button type="button" class="ios-btn ios-btn-gray ios-btn-sm" data-nav="plan">换个套餐</button></div>'
+              : '<b>选一个套餐</b><div>付款后自动开通，下单时可以填优惠码。</div>' +
+                '<div class="sl-onb-act"><button type="button" class="ios-btn ios-btn-primary ios-btn-sm" data-nav="plan">去选套餐</button>' +
+                (plans.length > 1 ? '<button type="button" class="ios-btn ios-btn-gray ios-btn-sm" id="sl-onb-compare">对比套餐</button>' : '') + '</div>') +
+          '</div></li>' +
+          '<li><span class="sl-onb-num">2</span><div class="sl-onb-b"><b>安装客户端</b><div>' +
+            (pf && client.recommended ? '已为你的 ' + esc(PLATFORM_NAME[pf]) + ' 推荐 ' + esc(client.name) + '，可以先装好' : '先装好客户端，推荐 ' + esc(client.name)) + '</div>' +
+            '<div class="sl-onb-act"><a class="ios-btn ios-btn-gray ios-btn-sm" href="' + esc(client.url) + '" target="_blank" rel="noopener">下载 ' + esc(client.name) + '</a></div>' +
+          '</div></li>' +
+          '<li class="is-dim"><span class="sl-onb-num">3</span><div class="sl-onb-b"><b>一键导入订阅</b><div>开通后在首页点「一键导入」，也可以扫码</div></div></li>' +
+        '</ol>' +
+        recoHtml +
+        '<div><div class="ios-section-title">遇到问题</div><div class="ios-group">' +
+          '<div class="ios-row ios-row-clickable" data-nav="knowledge"><div class="ios-badge-icon" style="background:var(--ios-green)">' + ICONS.book + '</div><span style="flex:1;font-size:14.5px;font-weight:500">新手教程</span><span class="sl-faint">›</span></div>' +
+          '<div class="ios-row ios-row-clickable" data-nav="ticket"><div class="ios-badge-icon" style="background:var(--ios-indigo)">' + ICONS.chat + '</div><span style="flex:1;font-size:14.5px;font-weight:500">联系客服 / 提交工单</span><span class="sl-faint">›</span></div>' +
+        '</div></div>' +
+      '</div>'
+    );
+  }
+
   // 用户当前系统：ios / android / windows / mac / linux / ''（识别不出）
   function userPlatform() {
     var ua = navigator.userAgent || '';
@@ -2723,10 +2902,10 @@
   }
   var PLATFORM_NAME = { ios: 'iPhone / iPad', android: 'Android', windows: 'Windows', mac: 'Mac', linux: 'Linux' };
   var CLIENTS = [
-    { name: 'Shadowrocket', sub: 'iOS / iPadOS', url: 'https://apps.apple.com/us/app/shadowrocket/id932747118', emoji: '🚀', grad: 'linear-gradient(135deg,#007aff,#5856d6)', best: ['ios'] },
-    { name: 'Clash Verge', sub: 'Windows / macOS', url: 'https://github.com/clash-verge-rev/clash-verge-rev/releases', emoji: '💻', grad: 'linear-gradient(135deg,#34c759,#0099b8)', best: ['windows', 'mac', 'linux'] },
-    { name: 'FlClash', sub: '全平台通用', url: 'https://github.com/chen08209/FlClash/releases', emoji: '📱', grad: 'linear-gradient(135deg,#ff9500,#ff3b30)', best: ['android'] },
-    { name: 'v2rayNG', sub: 'Android 轻量', url: 'https://github.com/2dust/v2rayNG/releases', emoji: '⚡', grad: 'linear-gradient(135deg,#af52de,#5856d6)', best: [] }
+    { name: 'Shadowrocket', sub: 'iOS / iPadOS', url: 'https://apps.apple.com/us/app/shadowrocket/id932747118', emoji: ICONS.rocket, grad: 'linear-gradient(135deg,#007aff,#5856d6)', best: ['ios'] },
+    { name: 'Clash Verge', sub: 'Windows / macOS', url: 'https://github.com/clash-verge-rev/clash-verge-rev/releases', emoji: ICONS.laptop, grad: 'linear-gradient(135deg,#34c759,#0099b8)', best: ['windows', 'mac', 'linux'] },
+    { name: 'FlClash', sub: '全平台通用', url: 'https://github.com/chen08209/FlClash/releases', emoji: ICONS.phone, grad: 'linear-gradient(135deg,#ff9500,#ff3b30)', best: ['android'] },
+    { name: 'v2rayNG', sub: 'Android 轻量', url: 'https://github.com/2dust/v2rayNG/releases', emoji: ICONS.bolt, grad: 'linear-gradient(135deg,#af52de,#5856d6)', best: [] }
   ];
   // 当前系统对应的客户端排第一并标「推荐」，其余保持原顺序
   function sortedClients() {
@@ -2744,49 +2923,221 @@
     '</a>';
   }
 
+  // 套餐说明 → 要点列表：按换行、<br>、段落、列表项拆行，去掉行首的 - * • ✓ 等符号
+  function planFeatureLines(raw) {
+    var html = String(raw || '')
+      .replace(/<\s*br\s*\/?>/gi, '\n')
+      .replace(/<\/\s*(p|li|div|h[1-6]|tr)\s*>/gi, '\n');
+    var text = plainTextKeepLines(html);
+    return text.split(/\n+/).map(function (l) {
+      return l.replace(/^\s*(?:[-*•·●▪✓✔☑√]|\d+[.、)]|[（(]\d+[)）])\s*/, '').trim();
+    }).filter(function (l) { return l.length > 0; });
+  }
+  function plainTextKeepLines(raw) {
+    try {
+      var doc = new DOMParser().parseFromString(String(raw || ''), 'text/html').body;
+      doc.querySelectorAll('script,style,iframe,object').forEach(function (el) { el.remove(); });
+      return (doc.textContent || '').replace(/[ \t ]+/g, ' ');
+    } catch (e) {
+      return String(raw || '');
+    }
+  }
+
+  // 套餐页可选的周期：只列出至少一个套餐卖的周期（重置包不算）
+  var PLAN_TAB_PERIODS = ['month_price', 'quarter_price', 'half_year_price', 'year_price', 'two_year_price', 'three_year_price', 'onetime_price'];
+  function hasPrice(p, key) {
+    var v = p[key];
+    return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0;
+  }
+  function periodLabel(key) {
+    var p = PERIODS.find(function (x) { return x[0] === key; });
+    return p ? p[1] : key;
+  }
+  function periodSave(p, key) {
+    var months = PERIOD_MONTHS[key];
+    var monthly = Number(p.month_price);
+    if (!months || !hasPrice(p, 'month_price') || !(monthly > 0) || !hasPrice(p, key)) return 0;
+    return Math.round((1 - Number(p[key]) / months / monthly) * 100);
+  }
+  function planTabs(list) {
+    return PLAN_TAB_PERIODS.filter(function (k) {
+      return list.some(function (p) { return hasPrice(p, k); });
+    }).map(function (k) {
+      var best = 0;
+      list.forEach(function (p) { best = Math.max(best, periodSave(p, k)); });
+      return { key: k, label: periodLabel(k), save: best };
+    });
+  }
+  function currentPlanPeriod(list) {
+    var tabs = planTabs(list);
+    if (!tabs.length) return null;
+    if (state.planPeriod && tabs.some(function (t) { return t.key === state.planPeriod; })) return state.planPeriod;
+    // 默认选月付；没有月付时选第一个
+    return tabs.some(function (t) { return t.key === 'month_price'; }) ? 'month_price' : tabs[0].key;
+  }
+  function planSoldOut(p) {
+    return p.capacity_limit === 0 || p.capacity_limit === '0' || p.capacity_limit === 'Sold out' || p.capacity_limit === '已售罄';
+  }
+  function planTraffic(p) { return p.transfer_enable == null ? '不限流量' : esc(p.transfer_enable) + ' GB'; }
+  function planSpeed(p) { return p.speed_limit ? esc(p.speed_limit) + ' Mbps' : '不限速'; }
+  function planDevices(p) { return p.device_limit ? esc(p.device_limit) + ' 台设备' : '不限设备'; }
+  function isCurrentPlan(p) {
+    var s = state.sub || {};
+    return planState() !== 'none' && String(s.plan_id) === String(p.id);
+  }
+
   function renderPlans() {
     var list = Array.isArray(state.plans) ? state.plans : [];
-    var filtered = list.filter(function (p) {
-      if (state.planFilter === 'monthly') return p.month_price != null;
-      if (state.planFilter === 'onetime') return p.onetime_price != null;
-      return true;
-    });
+    var tabs = planTabs(list);
+    var period = currentPlanPeriod(list);
+    var shown = list.filter(function (p) { return period && hasPrice(p, period); });
+    var hidden = list.length - shown.length;
+    var s = state.sub || {};
+    var pst = planState();
+    var curPlan = pst !== 'none' ? list.find(function (p) { return String(p.id) === String(s.plan_id); }) : null;
+    var curRenewable = !!curPlan && !(s.plan && s.plan.renew === false) && !planSoldOut(curPlan);
+
+    // 顶部：当前在用的套餐
+    var curHtml = '';
+    if (pst !== 'none' && s.plan) {
+      var used = (Number(s.u) || 0) + (Number(s.d) || 0);
+      var total = Number(s.transfer_enable) || 0;
+      var sub;
+      if (pst === 'expired') sub = '已于 ' + fmtDate(s.expired_at) + ' 到期';
+      else if (!s.expired_at) sub = '长期有效';
+      else sub = '剩 ' + Math.max(0, Math.ceil((Number(s.expired_at) * 1000 - Date.now()) / 86400000)) + ' 天到期';
+      if (total > 0) sub += ' · 已用 ' + gb(used).replace(/\.0+ /, ' ') + ' / ' + gb(total).replace(/\.0+ /, ' ');
+      curHtml = '<div class="sl-plan-cur' + (pst === 'expired' ? ' is-expired' : '') + '">' +
+        '<span class="sl-plan-cur-ic" aria-hidden="true">' + ICONS.bolt + '</span>' +
+        '<div class="sl-plan-cur-t"><strong>' + (pst === 'expired' ? '已过期：' : '你正在使用：') + esc(s.plan.name) + '</strong><div>' + esc(sub) + '</div></div>' +
+        (curRenewable ? '<button type="button" class="ios-btn ios-btn-primary ios-btn-sm" data-buy-plan="' + esc(curPlan.id) + '">续费</button>' : '') +
+      '</div>';
+    }
+
+    var cards = shown.map(function (p) {
+      var tags = Array.isArray(p.tags) ? p.tags : [];
+      var hot = tags.indexOf('推荐') !== -1;
+      var cur = isCurrentPlan(p);
+      var soldOut = planSoldOut(p);
+      var otherTag = tags.filter(function (t) { return t !== '推荐'; })[0] || '';
+      var months = PERIOD_MONTHS[period];
+      var price = Number(p[period]);
+      var bigPrice, unit, strike = '', bill = '';
+      if (period === 'onetime_price') {
+        bigPrice = money(price); unit = '/ 一次性'; bill = '一次付款，无需续费';
+      } else if (months) {
+        bigPrice = money(Math.round(price / months)); unit = '/ 月';
+        var save = periodSave(p, period);
+        if (save >= 1) {
+          strike = '<s>' + money(p.month_price) + '</s>';
+          bill = periodLabel(period) + ' ' + money(price) + '，比月付省 ' + money(Number(p.month_price) * months - price);
+        } else {
+          bill = periodLabel(period) + ' ' + money(price) + '，一次付清';
+        }
+      } else {
+        bigPrice = money(price); unit = '/ 月';
+      }
+      var feats = planFeatureLines(p.content);
+      var more = feats.length > 4;
+      feats = feats.slice(0, more ? 3 : 4);
+      var btnText, btnCls;
+      if (soldOut) { btnText = '已售罄'; btnCls = 'ios-btn-gray'; }
+      else if (cur && !(s.plan && s.plan.renew === false)) { btnText = '续费此套餐'; btnCls = 'ios-btn-primary'; }
+      else { btnText = '选择此套餐'; btnCls = (hot && !curPlan) ? 'ios-btn-primary' : 'ios-btn-tinted'; }
+      return '<div class="ios-card sl-plan-card' + (cur ? ' is-current' : (hot ? ' is-hot' : '')) + '">' +
+        (hot ? '<span class="sl-plan-ribbon">推荐</span>' : '') +
+        '<div class="sl-plan-top"><strong class="sl-plan-name">' + esc(p.name) + '</strong>' +
+          (cur ? '<span class="ios-pill ios-pill-green">使用中</span>' : (otherTag ? '<span class="ios-pill ios-pill-gray">' + esc(otherTag) + '</span>' : '')) +
+        '</div>' +
+        '<div class="sl-plan-price sl-tabular"><b>' + bigPrice + '</b><span>' + unit + '</span>' + strike + '</div>' +
+        (bill ? '<div class="sl-plan-bill sl-tabular">' + esc(bill) + '</div>' : '') +
+        (feats.length ? '<ul class="sl-plan-feat">' + feats.map(function (f) {
+          return '<li><i aria-hidden="true">' + ICONS.check + '</i><span>' + esc(f) + '</span></li>';
+        }).join('') + (more ? '<li class="is-more"><button type="button" data-plan-detail="' + esc(p.id) + '">查看完整说明 ›</button></li>' : '') + '</ul>' : '') +
+        '<div class="sl-plan-chips"><span>' + planTraffic(p) + '</span><span>' + planSpeed(p) + '</span><span>' + planDevices(p) + '</span></div>' +
+        '<button type="button" data-buy-plan="' + esc(p.id) + '" class="ios-btn ' + btnCls + ' ios-btn-block sl-plan-buy"' + (soldOut ? ' disabled' : '') + '>' + btnText + '</button>' +
+      '</div>';
+    }).join('');
+
     return (
       '<div class="sl-stack-col">' +
-        '<div class="sl-plan-toolbar" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
-          '<div><h2 class="sl-view-title" style="margin:0;font-size:22px;font-weight:700">订阅商店</h2><div class="sl-muted" style="font-size:13px">选择适合你的流量与节点方案</div></div>' +
-          '<div class="ios-seg">' +
-            '<button type="button" data-plan-filter="all" class="' + (state.planFilter === 'all' ? 'is-active' : '') + '">全部</button>' +
-            '<button type="button" data-plan-filter="monthly" class="' + (state.planFilter === 'monthly' ? 'is-active' : '') + '">月付</button>' +
-            '<button type="button" data-plan-filter="onetime" class="' + (state.planFilter === 'onetime' ? 'is-active' : '') + '">一次性/流量</button>' +
-          '</div>' +
-        '</div>' +
+        '<div class="sl-plan-head"><h2 class="sl-view-title" style="margin:0;font-size:22px;font-weight:700">订阅商店</h2><div class="sl-muted" style="font-size:13px">付款后自动开通，可使用优惠码</div></div>' +
         pendingOrderBannerHtml() +
-        (filtered.length ? '<div class="sl-grid-3">' + filtered.map(function (p) {
-          var firstPeriod = PERIODS.find(function (pr) { return p[pr[0]] != null; });
-          var priceText = firstPeriod ? money(p[firstPeriod[0]]) : '暂无价格';
-          var unitText = firstPeriod ? ' / ' + firstPeriod[2] : '';
-          var soldOut = p.capacity_limit === 0 || p.capacity_limit === '0' || p.capacity_limit === 'Sold out' || p.capacity_limit === '已售罄';
-          var tags = Array.isArray(p.tags) ? p.tags : [];
-          var highlight = tags.indexOf('推荐') !== -1;
-          var badgeText = highlight ? '推荐' : (tags[0] || '');
-          return '<div class="ios-card ios-card-pad sl-plan-card" style="display:flex;flex-direction:column;' + (highlight ? 'box-shadow:var(--ios-shadow-lg),0 0 0 1.5px var(--ios-accent)' : '') + '">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-              '<strong style="font-size:17px">' + esc(p.name) + '</strong>' +
-              (badgeText ? '<span class="ios-pill ' + (highlight ? 'ios-pill-blue' : 'ios-pill-gray') + '">' + esc(badgeText) + '</span>' : '') +
-            '</div>' +
-            '<div class="sl-tabular sl-plan-price" style="margin-top:12px;font-size:28px;font-weight:700;color:' + (highlight ? 'var(--ios-accent)' : 'var(--ios-text)') + '">' + priceText + '<span class="sl-muted" style="font-size:13px;font-weight:400">' + esc(unitText) + '</span></div>' +
-            '<div class="sl-muted sl-plan-desc" style="font-size:12.5px;margin-top:8px;flex:1;line-height:1.6">' + esc(plainText(p.content)) + '</div>' +
-            '<div class="sl-plan-specs" style="border-top:0.5px solid var(--ios-line);margin:14px 0 16px;padding-top:12px;display:grid;gap:8px;font-size:13px">' +
-              '<div style="display:flex;justify-content:space-between"><span class="sl-muted">可用流量</span><strong class="sl-tabular">' + (p.transfer_enable == null ? '不限' : esc(p.transfer_enable) + ' GB') + '</strong></div>' +
-              '<div style="display:flex;justify-content:space-between"><span class="sl-muted">网络速度</span><strong>' + (p.speed_limit ? esc(p.speed_limit) + ' Mbps' : '不限速') + '</strong></div>' +
-              '<div style="display:flex;justify-content:space-between"><span class="sl-muted">设备数量</span><strong>' + (p.device_limit ? esc(p.device_limit) + ' 台' : '不限设备') + '</strong></div>' +
-            '</div>' +
-            '<button type="button" data-buy-plan="' + esc(p.id) + '" class="ios-btn ' + (highlight ? 'ios-btn-primary' : 'ios-btn-tinted') + ' ios-btn-block" ' + (soldOut ? 'disabled' : '') + '>' + (soldOut ? '已售罄' : '立即选购') + '</button>' +
-          '</div>';
-        }).join('') + '</div>' : '<div class="ios-card ios-card-pad sl-muted" style="text-align:center">暂无可用订阅套餐</div>') +
+        curHtml +
+        (tabs.length > 1 ? '<div class="sl-plan-toolbar"><div class="sl-plan-seg" role="radiogroup" aria-label="付费周期" style="--n:' + tabs.length + '">' + tabs.map(function (t) {
+          var on = t.key === period;
+          return '<button type="button" role="radio" aria-checked="' + on + '" data-plan-period="' + t.key + '" class="' + (on ? 'is-active' : '') + '">' +
+            '<span>' + esc(t.label) + '</span>' + (t.save >= 1 ? '<small>省 ' + t.save + '%</small>' : '') + '</button>';
+        }).join('') + '</div></div>' : '') +
+        (shown.length ? '<div class="sl-grid-3 sl-plan-grid">' + cards + '</div>' : '<div class="ios-card ios-card-pad sl-muted" style="text-align:center">暂无可用订阅套餐</div>') +
+        (hidden > 0 && shown.length ? '<div class="sl-muted" style="text-align:center;font-size:12.5px">另有 ' + hidden + ' 个套餐没有' + esc(periodLabel(period)) + '，切换上方周期查看</div>' : '') +
+        (list.length > 1 ? '<button type="button" class="sl-plan-compare-btn" id="sl-plan-compare">对比全部套餐 ›</button>' : '') +
+        '<div class="sl-plan-trust"><span>' + ICONS.shield + '付款后自动开通</span><span>' + ICONS.shield + '支持优惠码</span><span>' + ICONS.shield + '有问题提工单</span></div>' +
       '</div>'
     );
+  }
+
+  // 对比全部套餐：套餐为列，各周期价格、流量、速度、设备、套餐说明为行；首列固定，横向滑动
+  function openPlanCompareSheet() {
+    var list = (Array.isArray(state.plans) ? state.plans : []).filter(function (p) { return !planSoldOut(p); });
+    if (!list.length) return;
+    var periods = PLAN_TAB_PERIODS.concat(['reset_price']).filter(function (k) { return list.some(function (p) { return hasPrice(p, k); }); });
+    var curIdx = list.findIndex(function (p) { return isCurrentPlan(p); });
+    var hotIdx = list.findIndex(function (p) { return Array.isArray(p.tags) && p.tags.indexOf('推荐') !== -1; });
+    var sel = curIdx >= 0 ? curIdx : (hotIdx >= 0 ? hotIdx : 0);
+    var selPeriod = state.planPeriod && hasPrice(list[sel], state.planPeriod) ? state.planPeriod : null;
+
+    function cell(i, html) { return '<td class="' + (i === sel ? 'is-sel' : '') + '">' + html + '</td>'; }
+    function tableHtml() {
+      var head = '<tr><th scope="col"><span class="sl-visually-hidden">项目</span></th>' + list.map(function (p, i) {
+        var tags = Array.isArray(p.tags) ? p.tags : [];
+        return '<th scope="col" class="' + (i === sel ? 'is-sel' : '') + '"><button type="button" class="sl-cmp-pick" data-cmp-pick="' + i + '" aria-pressed="' + (i === sel) + '">' +
+          '<span class="sl-cmp-radio" aria-hidden="true"></span><span class="sl-cmp-name">' + esc(p.name) + '</span>' +
+          (isCurrentPlan(p) ? '<span class="ios-pill ios-pill-green">使用中</span>' : (tags.indexOf('推荐') !== -1 ? '<span class="ios-pill ios-pill-blue">推荐</span>' : '')) +
+        '</button></th>';
+      }).join('') + '</tr>';
+      var rows = periods.map(function (k) {
+        return '<tr><th scope="row">' + esc(periodLabel(k)) + '</th>' + list.map(function (p, i) {
+          if (!hasPrice(p, k)) return cell(i, '<span class="sl-cmp-no">—</span>');
+          var m = PERIOD_MONTHS[k];
+          return cell(i, '<b class="sl-tabular">' + money(p[k]) + '</b>' + (m ? '<div class="sl-cmp-sub sl-tabular">折合 ' + money(Math.round(Number(p[k]) / m)) + '/月</div>' : ''));
+        }).join('') + '</tr>';
+      }).join('');
+      rows += '<tr><th scope="row">流量</th>' + list.map(function (p, i) { return cell(i, '<b>' + planTraffic(p) + '</b>'); }).join('') + '</tr>';
+      rows += '<tr><th scope="row">速度</th>' + list.map(function (p, i) { return cell(i, planSpeed(p)); }).join('') + '</tr>';
+      rows += '<tr><th scope="row">设备</th>' + list.map(function (p, i) { return cell(i, planDevices(p)); }).join('') + '</tr>';
+      rows += '<tr class="is-feat"><th scope="row">套餐说明</th>' + list.map(function (p, i) {
+        var f = planFeatureLines(p.content);
+        return cell(i, f.length ? '<ul>' + f.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '<span class="sl-cmp-no">—</span>');
+      }).join('') + '</tr>';
+      return '<div class="sl-cmp-wrap"><table class="sl-cmp"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>';
+    }
+    function barHtml() {
+      var p = list[sel];
+      var k = selPeriod && hasPrice(p, selPeriod) ? selPeriod : PLAN_TAB_PERIODS.find(function (x) { return hasPrice(p, x); });
+      return '<div class="sl-cmp-bar"><div><div class="sl-muted" style="font-size:12px">已选 ' + esc(p.name) + (k ? ' · ' + esc(periodLabel(k)) : '') + '</div>' +
+        '<strong class="sl-tabular" style="font-size:18px">' + (k ? money(p[k]) : '—') + '</strong></div>' +
+        '<button type="button" class="ios-btn ios-btn-primary" id="sl-cmp-go"' + (k ? '' : ' disabled') + '>去下单</button></div>';
+    }
+    function mount(root) {
+      root.querySelectorAll('[data-cmp-pick]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          sel = Number(b.getAttribute('data-cmp-pick'));
+          var body = root.querySelector('.sl-cmp-root');
+          var sx = body.querySelector('.sl-cmp-wrap').scrollLeft;
+          body.innerHTML = tableHtml() + barHtml();
+          body.querySelector('.sl-cmp-wrap').scrollLeft = sx;
+          mount(root);
+        });
+      });
+      var go = root.querySelector('#sl-cmp-go');
+      if (go) go.addEventListener('click', function () {
+        var p = list[sel];
+        state.checkoutPeriod = selPeriod && hasPrice(p, selPeriod) ? selPeriod : null;
+        openPlanCheckoutSheet(p);
+      });
+    }
+    openSheet('对比全部套餐', '<div class="sl-cmp-root">' + tableHtml() + barHtml() + '</div>', mount, { wide: true });
   }
 
   function renderNodeListItems() {
@@ -2840,7 +3191,7 @@
     if (!pend.length) return '';
     var o = pend[0];
     return '<div class="sl-sub-alert is-warn" role="status">' +
-      '<span class="sl-sub-alert-icon" aria-hidden="true">🧾</span>' +
+      '<span class="sl-sub-alert-icon" aria-hidden="true">' + ICONS.receipt + '</span>' +
       '<span class="sl-sub-alert-text">你有 ' + pend.length + ' 笔待支付订单：' + esc((o.plan && o.plan.name) || '订阅订单') + ' · ' + money(o.total_amount) + '</span>' +
       '<button type="button" class="ios-btn ios-btn-sm sl-sub-alert-btn" data-order="' + esc(o.trade_no) + '">去支付</button>' +
     '</div>';
@@ -2999,7 +3350,7 @@
         var name = r.type === 'topup' ? esc(r.amount_gb) + 'GB 加油包' : '重置卡';
         items.push({ ts: Number(r.created_at) || 0, html:
           '<div class="sl-inv-rec' + (st === 0 ? '' : ' is-done') + '">' +
-            '<div class="sl-inv-rec-ico is-gift" aria-hidden="true">🎁</div>' +
+            '<div class="sl-inv-rec-ico is-gift" aria-hidden="true">' + ICONS.gift + '</div>' +
             '<div style="flex:1;min-width:0"><div class="sl-inv-rec-title">获得 ' + name + '</div>' +
             '<div class="sl-inv-rec-sub">' + inviteShortDate(r.created_at) + (r.invitee_email ? ' · 好友 ' + esc(r.invitee_email) + ' 首单' : '') + '</div></div>' +
             '<span class="sl-inv-tag' + (st === 0 ? ' is-on' : '') + '">' + esc(r.status_name || (st === 0 ? '未使用' : '已失效')) + '</span>' +
@@ -3316,36 +3667,72 @@
     return list.slice().sort(function (a, b) { return ts(b.last_used_at || b.created_at) - ts(a.last_used_at || a.created_at); });
   }
 
+  function profileRow(attr, bg, icon, label, valueHtml) {
+    return '<div class="ios-row ios-row-clickable" ' + attr + ' role="button" tabindex="0"><div class="ios-badge-icon" style="background:' + bg + '">' + icon + '</div>' +
+      '<span style="flex:1;font-size:14.5px;font-weight:500">' + label + '</span>' + (valueHtml || '') + '<span class="sl-faint">›</span></div>';
+  }
+  function accountPlanPill() {
+    var s = state.sub || {};
+    var pst = planState();
+    if (pst === 'none') return '<span class="ios-pill ios-pill-gray">未订阅</span>';
+    if (pst === 'expired') return '<span class="ios-pill ios-pill-red">' + esc(s.plan.name) + ' · 已过期</span>';
+    var left = s.expired_at ? Math.max(0, Math.ceil((Number(s.expired_at) * 1000 - Date.now()) / 86400000)) : null;
+    return '<span class="ios-pill ios-pill-green">' + esc(s.plan.name) + (left != null ? ' · 剩 ' + left + ' 天' : ' · 长期有效') + '</span>';
+  }
+
   function renderProfile() {
     var info = state.info || {};
     var isDark = document.documentElement.getAttribute('data-sl-theme') === 'dark';
     var accent = document.documentElement.getAttribute('data-sl-accent') || 'blue';
     var sessions = Array.isArray(state.sessions) ? state.sessions : [];
+    var pendingCount = Array.isArray(state.stat) ? Number(state.stat[0]) || 0 : 0;
+    var inviteCount = (state.invite && Array.isArray(state.invite.stat)) ? state.invite.stat[0] : (Array.isArray(state.stat) ? state.stat[2] : 0);
 
     return (
       '<div class="sl-stack-col">' +
-        // Account Header Card
-        '<div class="ios-card ios-card-pad" style="display:flex;align-items:center;gap:14px">' +
-          '<div style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--ios-accent),var(--ios-purple));color:#fff;display:grid;place-items:center;font-size:20px;font-weight:700;flex:none">' + esc((info.email || 'S').charAt(0).toUpperCase()) + '</div>' +
-          '<div style="flex:1;min-width:0">' +
-            '<div style="font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis">' + esc(info.email || '已登录用户') + '</div>' +
-            '<div class="sl-muted sl-tabular" style="font-size:12.5px;margin-top:2px">账户余额 ' + money(info.balance) + ' · 佣金 ' + money(info.commission_balance) + '</div>' +
+        // 账户卡：头像、邮箱、套餐状态，余额 / 可用佣金 / 已邀请三格
+        '<div class="ios-card sl-acc">' +
+          '<div class="sl-acc-top">' +
+            '<div class="sl-acc-av" aria-hidden="true">' + esc((info.email || 'S').charAt(0).toUpperCase()) + '</div>' +
+            '<div style="flex:1;min-width:0">' +
+              '<div class="sl-acc-mail">' + esc(info.email || '已登录用户') + '</div>' +
+              '<div style="margin-top:4px">' + accountPlanPill() + '</div>' +
+            '</div>' +
           '</div>' +
-          '<button type="button" id="sl-gift-btn" class="ios-btn ios-btn-tinted ios-btn-sm">礼品卡兑换</button>' +
+          '<div class="sl-acc-stats sl-tabular">' +
+            '<div><b>' + money(info.balance) + '</b><span>账户余额</span></div>' +
+            '<button type="button" data-nav="invite"><b>' + money(info.commission_balance) + '</b><span>可用佣金</span></button>' +
+            '<button type="button" data-nav="invite"><b>' + esc(inviteCount) + '</b><span>已邀请</span></button>' +
+          '</div>' +
         '</div>' +
 
-        // Navigation Group
-        '<div><div class="ios-section-title">常用功能</div><div class="ios-group">' +
-          '<div class="ios-row ios-row-clickable" data-nav="order"><div class="ios-badge-icon" style="background:var(--ios-accent)">🧾</div><span style="flex:1;font-size:14.5px;font-weight:500">我的订单</span><span class="sl-faint">›</span></div>' +
-          '<div class="ios-row ios-row-clickable" data-nav="invite"><div class="ios-badge-icon" style="background:var(--ios-green)">🎁</div><span style="flex:1;font-size:14.5px;font-weight:500">邀请返佣与提现</span><span class="sl-faint">›</span></div>' +
-          '<div class="ios-row ios-row-clickable" data-nav="traffic"><div class="ios-badge-icon" style="background:var(--ios-teal)">📊</div><span style="flex:1;font-size:14.5px;font-weight:500">本月流量明细</span><span class="sl-faint">›</span></div>' +
-          '<div class="ios-row ios-row-clickable" data-nav="knowledge"><div class="ios-badge-icon" style="background:var(--ios-indigo)">📖</div><span style="flex:1;font-size:14.5px;font-weight:500">使用文档与教程</span><span class="sl-faint">›</span></div>' +
+        '<div><div class="ios-section-title">常用</div><div class="ios-group">' +
+          profileRow('data-nav="order"', 'var(--ios-accent)', ICONS.receipt, '我的订单', pendingCount ? '<span class="sl-row-val is-warn">' + pendingCount + ' 笔待支付</span>' : '') +
+          profileRow('data-nav="invite"', 'var(--ios-green)', ICONS.gift, '邀请返佣与提现') +
+          profileRow('id="sl-gift-btn"', 'var(--ios-orange)', ICONS.wallet, '礼品卡兑换') +
+          profileRow('data-nav="traffic"', 'var(--ios-teal)', ICONS.chart, '本月流量明细') +
+          profileRow('data-nav="knowledge"', 'var(--ios-indigo)', ICONS.book, '使用文档与教程') +
+        '</div></div>' +
+
+        // 通知
+        '<div><div class="ios-section-title">通知</div><div class="ios-group">' +
+          (telegramEnabled() ? profileRow('id="sl-tg-btn"', '#229ed9', ICONS.send, '绑定 Telegram', info.telegram_id ? '<span class="sl-row-val is-ok">已绑定</span>' : '<span class="sl-row-val"><i class="sl-dot-red" aria-hidden="true"></i>未绑定</span>') : '') +
+          '<div class="ios-row">' +
+            '<div class="ios-badge-icon" style="background:var(--ios-orange)">' + ICONS.bell + '</div>' +
+            '<div style="flex:1"><div style="font-size:14.5px;font-weight:500">到期提醒</div><div class="sl-muted" style="font-size:12px">' + (info.telegram_id ? '邮件 + Telegram' : '邮件') + '</div></div>' +
+            '<button type="button" data-pref="remind_expire" role="switch" aria-checked="' + !!info.remind_expire + '" aria-label="到期提醒" class="ios-switch ' + (info.remind_expire ? 'is-on' : '') + '"></button>' +
+          '</div>' +
+          '<div class="ios-row">' +
+            '<div class="ios-badge-icon" style="background:var(--ios-orange)">' + ICONS.gauge + '</div>' +
+            '<div style="flex:1"><div style="font-size:14.5px;font-weight:500">流量耗尽邮件提醒</div></div>' +
+            '<button type="button" data-pref="remind_traffic" role="switch" aria-checked="' + !!info.remind_traffic + '" aria-label="流量耗尽邮件提醒" class="ios-switch ' + (info.remind_traffic ? 'is-on' : '') + '"></button>' +
+          '</div>' +
         '</div></div>' +
 
         // Appearance Group
-        '<div><div class="ios-section-title">外观与提醒</div><div class="ios-group">' +
+        '<div><div class="ios-section-title">外观</div><div class="ios-group">' +
           '<div class="ios-row" style="flex-wrap:wrap;row-gap:8px">' +
-            '<div class="ios-badge-icon" style="background:#1c1c1e">' + (isDark ? '🌙' : '☀️') + '</div>' +
+            '<div class="ios-badge-icon" style="background:#636366">' + (isDark ? ICONS.moon : ICONS.sun) + '</div>' +
             '<div style="flex:1;min-width:120px"><div style="font-size:14.5px;font-weight:500">外观</div><div class="sl-muted" style="font-size:12px">' + (themeMode() === 'auto' ? '跟随系统，当前为' + (isDark ? '深色' : '浅色') : '已固定为' + (isDark ? '深色' : '浅色')) + '</div></div>' +
             '<div class="ios-seg" role="radiogroup" aria-label="外观模式">' +
               [['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']].map(function (m) {
@@ -3355,7 +3742,7 @@
             '</div>' +
           '</div>' +
           '<div class="ios-row">' +
-            '<div class="ios-badge-icon" style="background:var(--ios-accent)">🎨</div>' +
+            '<div class="ios-badge-icon" style="background:var(--ios-purple)">' + ICONS.palette + '</div>' +
             '<div style="flex:1;font-size:14.5px;font-weight:500">主题强调色</div>' +
             '<div class="sl-accent-dots" style="display:flex;gap:8px">' +
               ['blue', 'indigo', 'teal', 'purple'].map(function (c) {
@@ -3365,23 +3752,13 @@
               }).join('') +
             '</div>' +
           '</div>' +
-          '<div class="ios-row">' +
-            '<div class="ios-badge-icon" style="background:var(--ios-orange)">🔔</div>' +
-            '<div style="flex:1"><div style="font-size:14.5px;font-weight:500">到期邮件提醒</div></div>' +
-            '<button type="button" data-pref="remind_expire" role="switch" aria-checked="' + !!info.remind_expire + '" aria-label="到期邮件提醒" class="ios-switch ' + (info.remind_expire ? 'is-on' : '') + '"></button>' +
-          '</div>' +
-          '<div class="ios-row">' +
-            '<div class="ios-badge-icon" style="background:var(--ios-orange)">📶</div>' +
-            '<div style="flex:1"><div style="font-size:14.5px;font-weight:500">流量耗尽邮件提醒</div></div>' +
-            '<button type="button" data-pref="remind_traffic" role="switch" aria-checked="' + !!info.remind_traffic + '" aria-label="流量耗尽邮件提醒" class="ios-switch ' + (info.remind_traffic ? 'is-on' : '') + '"></button>' +
-          '</div>' +
         '</div></div>' +
 
         // Security Group
         '<div><div class="ios-section-title">安全与账号</div><div class="ios-group">' +
-          '<div class="ios-row ios-row-clickable" id="sl-pwd-btn"><div class="ios-badge-icon" style="background:var(--ios-indigo)">🔑</div><span style="flex:1;font-size:14.5px;font-weight:500">修改登录密码</span><span class="sl-faint">›</span></div>' +
-          '<div class="ios-row ios-row-clickable" id="sl-reset-sub"><div class="ios-badge-icon" style="background:var(--ios-red)">🔄</div><div style="flex:1"><div style="font-size:14.5px;font-weight:500">重置订阅链接与 UUID</div><div class="sl-muted" style="font-size:12px">订阅链接泄露时使用</div></div><span class="sl-faint">›</span></div>' +
-          '<div class="ios-row ios-row-clickable" id="sl-logout-btn"><div class="ios-badge-icon" style="background:var(--ios-red)">🚪</div><span style="flex:1;font-size:14.5px;font-weight:600;color:var(--ios-red)">退出登录</span></div>' +
+          '<div class="ios-row ios-row-clickable" id="sl-pwd-btn"><div class="ios-badge-icon" style="background:var(--ios-indigo)">' + ICONS.key + '</div><span style="flex:1;font-size:14.5px;font-weight:500">修改登录密码</span><span class="sl-faint">›</span></div>' +
+          '<div class="ios-row ios-row-clickable" id="sl-reset-sub"><div class="ios-badge-icon" style="background:var(--ios-red)">' + ICONS.refresh + '</div><div style="flex:1"><div style="font-size:14.5px;font-weight:500">重置订阅链接与 UUID</div><div class="sl-muted" style="font-size:12px">订阅链接泄露时使用</div></div><span class="sl-faint">›</span></div>' +
+          '<div class="ios-row ios-row-clickable" id="sl-logout-btn"><div class="ios-badge-icon" style="background:#8e8e93">' + ICONS.logout + '</div><span style="flex:1;font-size:14.5px;font-weight:600;color:var(--ios-red)">退出登录</span></div>' +
         '</div></div>' +
 
         (sessions.length ? '<div><div class="ios-section-title">当前活跃会话 (' + sessions.length + ')</div><div class="ios-group">' +
@@ -3467,7 +3844,7 @@
           '<header class="sl-topbar">' +
             '<strong style="font-size:15.5px">' + esc(pageTitle(r)) + '</strong>' +
             '<div style="display:flex;align-items:center;gap:8px">' +
-              '<button type="button" id="sl-top-theme" class="ios-btn ios-btn-gray ios-btn-sm" title="切换深浅模式">' + (isDark ? '🌙 深色' : '☀️ 浅色') + '</button>' +
+              '<button type="button" id="sl-top-theme" class="ios-btn ios-btn-gray ios-btn-sm" title="切换深浅模式">' + (isDark ? ICONS.moon + '深色' : ICONS.sun + '浅色') + '</button>' +
               '<button type="button" data-action="open-sub-sheet" class="ios-btn ios-btn-primary ios-btn-sm">一键导入订阅</button>' +
             '</div>' +
           '</header>' +
@@ -3989,16 +4366,28 @@
     });
 
     // Plans
-    document.querySelectorAll('[data-plan-filter]').forEach(function (b) {
-      b.addEventListener('click', function () { state.planFilter = b.getAttribute('data-plan-filter'); render(); });
+    document.querySelectorAll('[data-plan-period]').forEach(function (b) {
+      b.addEventListener('click', function () { state.planPeriod = b.getAttribute('data-plan-period'); render(); });
     });
     document.querySelectorAll('[data-buy-plan]').forEach(function (b) {
       b.addEventListener('click', function () {
         var pid = Number(b.getAttribute('data-buy-plan'));
         var p = (state.plans || []).find(function (x) { return Number(x.id) === pid; });
-        if (p) openPlanCheckoutSheet(p);
+        // 结算弹窗默认选中套餐页当前的周期
+        if (p) { state.checkoutPeriod = state.planPeriod || null; openPlanCheckoutSheet(p); }
       });
     });
+    document.querySelectorAll('[data-plan-detail]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var pid = Number(b.getAttribute('data-plan-detail'));
+        var p = (state.plans || []).find(function (x) { return Number(x.id) === pid; });
+        if (p) { state.checkoutPeriod = state.planPeriod || null; openPlanCheckoutSheet(p); }
+      });
+    });
+    var onbCmp = document.getElementById('sl-onb-compare');
+    if (onbCmp) onbCmp.addEventListener('click', openPlanCompareSheet);
+    var cmpBtn = document.getElementById('sl-plan-compare');
+    if (cmpBtn) cmpBtn.addEventListener('click', openPlanCompareSheet);
 
     // Nodes
     document.querySelectorAll('[data-node-filter]').forEach(function (b) {
@@ -4142,6 +4531,8 @@
     // Profile
     var giftBtn = document.getElementById('sl-gift-btn');
     if (giftBtn) giftBtn.addEventListener('click', openGiftCardSheet);
+    var tgBtn = document.getElementById('sl-tg-btn');
+    if (tgBtn) tgBtn.addEventListener('click', openTelegramSheet);
     document.querySelectorAll('[data-theme-mode]').forEach(function (b) {
       b.addEventListener('click', function () { setThemeMode(b.getAttribute('data-theme-mode')); });
     });

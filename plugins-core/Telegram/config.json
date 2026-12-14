@@ -20,6 +20,18 @@
             "label": "开启支付通知",
             "description": "是否开启支付成功的 Telegram 通知功能"
         },
+        "enable_expire_remind": {
+            "type": "boolean",
+            "default": true,
+            "label": "开启用户到期提醒",
+            "description": "给已绑定 Telegram 的用户发送套餐到期提醒：提前 N 天一次、到期前 24 小时一次（用户关闭「到期提醒」则不发）"
+        },
+        "expire_remind_days": {
+            "type": "string",
+            "default": "3",
+            "label": "提前几天提醒",
+            "description": "填 0 表示只在到期前 24 小时提醒；最多 30"
+        },
         "start_welcome_title": {
             "type": "string",
             "default": "🎉 欢迎使用 XBoard Telegram Bot！",

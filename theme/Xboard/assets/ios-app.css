@@ -1278,19 +1278,11 @@ html[data-sl-theme="dark"] .sl-auth-card { box-shadow: 0 30px 80px rgba(0, 0, 0,
   /* 二级页内容区自带的「返回」按钮由顶栏代替 */
   .sl-content [data-action="go-back"] { display: none; }
 
-  /* 套餐卡片：说明两行截断，规格改成一行小标签，价格略小，一屏能看到 2 个套餐 */
-  .sl-plan-card { padding: 16px 16px 14px; }
-  .sl-plan-price { margin-top: 6px !important; font-size: 24px !important; }
-  .sl-plan-desc { flex: none !important; margin-top: 4px !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .sl-plan-specs { display: flex !important; flex-wrap: wrap; gap: 6px !important; border-top: 0 !important; margin: 10px 0 12px !important; padding-top: 0 !important; }
-  .sl-plan-specs > div { display: inline-flex !important; padding: 3px 9px; border-radius: 8px; background: var(--ios-fill-2); font-size: 12px; }
-  .sl-plan-specs > div > .sl-muted { display: none; }
-  .sl-plan-specs strong { font-weight: 600; }
-  /* 分类筛选吸顶 */
+  /* 套餐页：周期切换吸顶；卡片略收紧 */
+  .sl-plan-head { display: none; }
   .sl-plan-toolbar { position: sticky; top: 0; z-index: 30; margin: 0 -16px; padding: 8px 16px; background: var(--ios-bg); }
-  .sl-plan-toolbar > div:first-child { display: none; }
-  .sl-plan-toolbar .ios-seg { display: flex; width: 100%; }
-  .sl-plan-toolbar .ios-seg button { flex: 1; }
+  .sl-plan-card { padding: 18px 16px 16px; }
+  .sl-plan-price b { font-size: 30px; }
 
   /* 最小字号：底栏 11px，图表刻度 11px */
   .liquid-tab { font-size: 11px; }
@@ -1392,3 +1384,152 @@ button.sl-inv-stat span { color: var(--ios-accent); }
 @media (max-width: 380px) {
   .sl-inv-headline { font-size: 19px; }
 }
+
+/* ---------- 套餐页（周期切换 + 要点卡片 + 对比表） ---------- */
+.sl-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sl-plan-cur { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--ios-accent-soft); }
+.sl-plan-cur.is-expired { background: var(--ios-red-soft); }
+.sl-plan-cur-ic { width: 32px; height: 32px; border-radius: 10px; background: var(--ios-accent); color: #fff; display: grid; place-items: center; flex: none; }
+.sl-plan-cur.is-expired .sl-plan-cur-ic { background: var(--ios-red); }
+.sl-plan-cur-ic svg { width: 17px; height: 17px; stroke-width: 2; }
+.sl-plan-cur-t { flex: 1; min-width: 0; }
+.sl-plan-cur-t strong { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-plan-cur-t div { font-size: 12px; color: var(--ios-muted); margin-top: 1px; }
+.sl-plan-seg { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: var(--ios-fill); max-width: 560px; }
+.sl-plan-seg button { min-height: 44px; border: 0; background: none; border-radius: 11px; padding: 6px 4px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ios-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sl-plan-seg button small { font-size: 10.5px; font-weight: 700; color: var(--ios-green); }
+.sl-plan-seg button.is-active { background: var(--ios-surface-2); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+.sl-plan-grid { align-items: stretch; padding-top: 8px; }
+.sl-plan-card { position: relative; display: flex; flex-direction: column; padding: 20px 20px 18px; border-radius: 22px; }
+.sl-plan-card.is-hot { box-shadow: 0 14px 36px var(--ios-accent-glow), 0 0 0 2px var(--ios-accent); }
+.sl-plan-card.is-current { box-shadow: var(--ios-shadow), 0 0 0 2px var(--ios-green); }
+.sl-plan-ribbon { position: absolute; top: -10px; left: 18px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #fff; background: linear-gradient(90deg, var(--ios-accent), var(--ios-purple)); box-shadow: 0 4px 10px var(--ios-accent-glow); }
+.sl-plan-top { display: flex; align-items: center; gap: 8px; }
+.sl-plan-name { flex: 1; min-width: 0; font-size: 17px; }
+.sl-plan-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sl-plan-price b { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+.sl-plan-card.is-hot .sl-plan-price b { color: var(--ios-accent); }
+.sl-plan-price span { font-size: 13px; color: var(--ios-muted); }
+.sl-plan-price s { font-size: 13px; color: var(--ios-faint); }
+.sl-plan-bill { font-size: 12px; color: var(--ios-muted); margin-top: 2px; }
+.sl-plan-feat { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; flex: 1; align-content: start; }
+.sl-plan-feat li { display: flex; gap: 8px; font-size: 13.5px; line-height: 1.45; }
+.sl-plan-feat li i { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: var(--ios-green-soft); color: var(--ios-green); display: grid; place-items: center; }
+.sl-plan-feat li i svg { width: 12px; height: 12px; stroke-width: 3; }
+.sl-plan-feat li.is-more button { border: 0; background: none; padding: 4px 0; min-height: 32px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ios-accent); cursor: pointer; }
+.sl-plan-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.sl-plan-chips span { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 10px; background: var(--ios-fill); }
+.sl-plan-buy { margin-top: 16px; min-height: 48px; font-size: 15px; border-radius: 14px; }
+.sl-plan-compare-btn { align-self: center; border: 0; background: none; min-height: 44px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ios-accent); cursor: pointer; }
+.sl-plan-trust { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ios-muted); }
+.sl-plan-trust span { display: inline-flex; align-items: center; gap: 5px; }
+.sl-plan-trust svg { width: 14px; height: 14px; stroke-width: 2; color: var(--ios-green); }
+/* 对比表 */
+.sl-cmp-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--ios-surface); border-radius: 18px; box-shadow: var(--ios-shadow); }
+.sl-cmp { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+.sl-cmp th, .sl-cmp td { padding: 11px 10px; text-align: center; border-bottom: 0.5px solid var(--ios-line); min-width: 112px; vertical-align: middle; }
+.sl-cmp tbody th { position: sticky; left: 0; z-index: 1; min-width: 76px; max-width: 88px; background: var(--ios-surface); text-align: left; font-weight: 500; color: var(--ios-muted); box-shadow: 6px 0 8px -6px rgba(0, 0, 0, 0.14); }
+.sl-cmp thead th:first-child { position: sticky; left: 0; z-index: 2; background: var(--ios-surface); min-width: 76px; }
+.sl-cmp thead th { vertical-align: bottom; padding-top: 14px; }
+.sl-cmp tr:last-child th, .sl-cmp tr:last-child td { border-bottom: 0; }
+.sl-cmp .is-sel { background: var(--ios-accent-soft); }
+.sl-cmp-pick { border: 0; background: none; font: inherit; color: var(--ios-text); display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; cursor: pointer; min-height: 44px; }
+.sl-cmp-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ios-faint); }
+.sl-cmp-pick[aria-pressed="true"] .sl-cmp-radio { border: 6px solid var(--ios-accent); }
+.sl-cmp-name { font-size: 14px; font-weight: 700; }
+.sl-cmp-sub { font-size: 11px; color: var(--ios-muted); margin-top: 1px; }
+.sl-cmp-no { color: var(--ios-faint); }
+.sl-cmp tr.is-feat td { vertical-align: top; text-align: left; }
+.sl-cmp tr.is-feat ul { margin: 0; padding-left: 14px; display: grid; gap: 4px; font-size: 12px; line-height: 1.45; }
+.sl-cmp-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: var(--ios-bg-elevated); box-shadow: var(--ios-shadow-lg), 0 0 0 0.5px var(--ios-line); }
+.sl-cmp-bar .ios-btn { min-width: 120px; min-height: 44px; }
+
+/* ---------- 新用户首页：三步上手引导 ---------- */
+.sl-onb { max-width: 760px; }
+.sl-onb-hero { border-radius: 24px; padding: 22px 22px 20px; color: #fff; background: radial-gradient(120% 120% at 100% 0%, rgba(175, 82, 222, 0.75) 0%, transparent 55%), linear-gradient(135deg, var(--ios-accent), var(--ios-indigo)); box-shadow: 0 18px 40px var(--ios-accent-glow); }
+.sl-onb-hero h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+.sl-onb-hero p { margin: 6px 0 0; font-size: 13.5px; opacity: 0.88; }
+.sl-onb-prog { display: flex; gap: 6px; margin-top: 16px; }
+.sl-onb-prog i { flex: 1; height: 5px; border-radius: 9px; background: rgba(255, 255, 255, 0.3); }
+.sl-onb-prog i.is-on { background: #fff; }
+.sl-onb-steps { list-style: none; margin: 0; padding: 4px 0; border-radius: 22px; }
+.sl-onb-steps li { display: flex; gap: 14px; padding: 14px 16px; }
+.sl-onb-steps li + li { border-top: 0.5px solid var(--ios-line); }
+.sl-onb-num { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--ios-fill); color: var(--ios-muted); }
+.sl-onb-steps li.is-cur .sl-onb-num { background: var(--ios-accent); color: #fff; box-shadow: 0 0 0 5px var(--ios-accent-soft); }
+.sl-onb-steps li.is-dim { opacity: 0.55; }
+.sl-onb-b { flex: 1; min-width: 0; }
+.sl-onb-b > b { font-size: 15px; }
+.sl-onb-b > div { font-size: 12.5px; color: var(--ios-muted); margin-top: 2px; line-height: 1.5; }
+.sl-onb-b > .sl-onb-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sl-onb-act .ios-btn { min-height: 38px; padding: 8px 14px; font-size: 13px; text-decoration: none; }
+.sl-onb-reco { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; font: inherit; color: var(--ios-text); text-align: left; cursor: pointer; border-radius: 20px; }
+.sl-onb-reco-ic { width: 44px; height: 44px; border-radius: 14px; flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--ios-accent), var(--ios-purple)); }
+.sl-onb-reco-ic svg { width: 20px; height: 20px; stroke-width: 2; }
+.sl-onb-reco-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sl-onb-reco-t b { font-size: 15px; }
+.sl-onb-reco-t span { font-size: 12.5px; color: var(--ios-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-onb-reco-p { text-align: right; display: flex; flex-direction: column; }
+.sl-onb-reco-p b { font-size: 17px; }
+.sl-onb-reco-p span { font-size: 11px; color: var(--ios-muted); }
+
+/* ---------- 统一线性图标（替换 emoji）与「我的」页账户卡 ---------- */
+.sl-sub-alert-icon svg { width: 18px; height: 18px; stroke-width: 2; display: block; }
+.sl-sub-alert.is-warn .sl-sub-alert-icon { color: var(--ios-orange); }
+.sl-sub-alert.is-danger .sl-sub-alert-icon { color: var(--ios-red); }
+.sl-notice-bar-icon { color: var(--ios-accent); }
+.sl-notice-bar-icon svg { width: 18px; height: 18px; stroke-width: 2; }
+.sl-client-icon { color: #fff; }
+.sl-client-icon svg { width: 21px; height: 21px; stroke-width: 1.9; }
+.sl-inv-rec-ico.is-gift { color: var(--ios-accent); }
+.sl-inv-rec-ico svg { width: 18px; height: 18px; stroke-width: 2; }
+#sl-top-theme { display: inline-flex; align-items: center; gap: 5px; }
+#sl-top-theme svg { width: 15px; height: 15px; stroke-width: 2; }
+.sl-row-val { font-size: 13px; color: var(--ios-muted); margin-right: 2px; }
+.sl-row-val.is-warn { color: var(--ios-orange); font-weight: 600; }
+.sl-acc { padding: 18px; border-radius: 22px; }
+.sl-acc-top { display: flex; align-items: center; gap: 14px; }
+.sl-acc-av { width: 54px; height: 54px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 20px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--ios-accent), var(--ios-purple)); }
+.sl-acc-mail { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-acc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; padding: 10px 0; border-radius: 16px; background: var(--ios-fill); }
+.sl-acc-stats > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 0; background: none; font: inherit; color: var(--ios-text); }
+.sl-acc-stats > * + * { border-left: 0.5px solid var(--ios-line); }
+.sl-acc-stats button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sl-acc-stats button:active { opacity: 0.6; }
+.sl-acc-stats b { font-size: 16px; }
+.sl-acc-stats span { font-size: 11.5px; color: var(--ios-muted); }
+
+/* ---------- 首页邀请卡 ---------- */
+.sl-dinv { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.sl-dinv-line { font-size: 13px; color: var(--ios-muted); }
+.sl-dinv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sl-dinv-chips > * { flex: 1 1 118px; }
+.sl-dinv-chip { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; border: 0; cursor: pointer; font: inherit; text-align: left; padding: 9px 10px; border-radius: 12px; background: var(--ios-accent-soft); color: var(--ios-text); -webkit-tap-highlight-color: transparent; }
+.sl-dinv-chip span { grid-column: 1; font-size: 11px; color: var(--ios-muted); white-space: nowrap; }
+.sl-dinv-chip b { grid-column: 1; min-width: 0; font-size: 13.5px; letter-spacing: 0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-dinv-chip svg { grid-column: 2; grid-row: 1 / span 2; width: 15px; height: 15px; stroke-width: 2; color: var(--ios-accent); }
+.sl-dinv-chip:active { opacity: 0.7; }
+.sl-dinv-share { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; }
+.sl-dinv-share svg { width: 16px; height: 16px; stroke-width: 2; }
+.sl-dinv-stats { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ios-muted); padding: 8px 12px; border-radius: 12px; background: var(--ios-fill-2); }
+.sl-dinv-stats b { color: var(--ios-text); }
+
+/* ---------- 绑定 Telegram ---------- */
+.sl-row-val.is-ok { color: var(--ios-green); font-weight: 600; }
+.sl-dot-red { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ios-red); margin-right: 5px; vertical-align: 1px; }
+.sl-tg-head { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4px 0 0; }
+.sl-tg-logo { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; color: #fff; background: linear-gradient(180deg, #37aee2, #1e96c8); box-shadow: 0 10px 24px rgba(30, 150, 200, 0.35); }
+.sl-tg-logo svg { width: 30px; height: 30px; stroke-width: 2; }
+.sl-tg-bot { font-size: 18px; font-weight: 800; margin-top: 12px; }
+.sl-tg-ben { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 18px 0 4px; }
+.sl-tg-ben > * { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 14px; background: var(--ios-surface); box-shadow: var(--ios-shadow); font-size: 12.5px; font-weight: 600; text-align: center; color: var(--ios-text); text-decoration: none; }
+.sl-tg-ben i { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 4px; border-radius: 9px; color: #fff; }
+.sl-tg-ben i svg { width: 16px; height: 16px; stroke-width: 2; }
+.sl-tg-ben small { font-size: 11px; font-weight: 400; color: var(--ios-muted); }
+.sl-tg-step { font-size: 13px; font-weight: 600; color: var(--ios-muted); margin: 18px 4px 8px; }
+.sl-tg-open { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 16px; background: #229ed9; color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 8px 20px rgba(34, 158, 217, 0.3); }
+.sl-tg-step + .sl-tg-open { margin-top: 0; }
+.sl-tg-cmd { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--ios-surface); box-shadow: var(--ios-shadow); }
+.sl-tg-cmd code { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-tg-cmd .ios-btn { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 36px; }
+.sl-tg-cmd .ios-btn svg { width: 14px; height: 14px; stroke-width: 2; }
