@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Plan;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class CouponService
@@ -160,9 +161,13 @@ class CouponService
         $limitPeriods = $this->coupon->limit_period ?: null;
 
         $items = [];
+        $trialUser = $this->userId ? User::find($this->userId) : null;
         $plans = Plan::where('show', true)->where('sell', true)->orderBy('sort')->get();
         foreach ($plans as $plan) {
             if (!(new PlanService($plan))->hasCapacity($plan)) {
+                continue;
+            }
+            if ($trialUser !== null && PlanService::trialBlockReason($trialUser, (int) $plan->id) !== null) {
                 continue;
             }
             if ($limitPlanIds !== null && !in_array((int) $plan->id, $limitPlanIds, true)) {

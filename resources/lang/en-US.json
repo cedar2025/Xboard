@@ -147,5 +147,7 @@
     "traffic_reset.source.invite_reward": "Invite reward",
     "traffic_reset.reset_success": "Traffic reset successful",
     "traffic_reset.reset_failed": "Traffic reset failed, please check logs for details",
-    "traffic_reset.user_cannot_reset": "User cannot reset traffic (user not activated or no valid plan)"
+    "traffic_reset.user_cannot_reset": "User cannot reset traffic (user not activated or no valid plan)",
+    "The trial plan can only be purchased once per account. Please choose another plan": "The trial plan can only be purchased once per account. Please choose another plan",
+    "The trial plan is only for new users who have never purchased a plan. Please choose another plan": "The trial plan is only for new users who have never purchased a plan. Please choose another plan"
 }

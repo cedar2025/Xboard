@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
 use App\Exceptions\ApiException;
@@ -22,15 +23,83 @@ class PlanService
      *
      * @return Collection
      */
-    public function getAvailablePlans(): Collection
+    public function getAvailablePlans(?User $user = null): Collection
     {
+        $hideTrial = $user !== null && self::trialBlockReason($user, self::trialPlanId()) !== null;
+
         return Plan::where('show', true)
             ->where('sell', true)
             ->orderBy('sort')
             ->get()
-            ->filter(function ($plan) {
+            ->filter(function ($plan) use ($hideTrial) {
+                if ($hideTrial && self::isTrialPlan((int) $plan->id)) {
+                    return false;
+                }
                 return $this->hasCapacity($plan);
             });
+    }
+
+    /** 体验套餐（一元体验包）的套餐 ID，即后台「邀请奖励管理」里设置的 trial_plan_id，0 表示没有 */
+    public static function trialPlanId(): int
+    {
+        return InviteRewardService::trialPlanId();
+    }
+
+    public static function isTrialPlan(int $planId): bool
+    {
+        $trialId = self::trialPlanId();
+        return $trialId > 0 && $planId === $trialId;
+    }
+
+    /**
+     * 体验套餐购买资格：只有从没买过任何套餐的新用户能买，且每人只能买一次。
+     *
+     * 「买过」按最稳妥的口径算：
+     * - 有任意一笔开通中/已完成/已折抵的订单（不论哪个套餐、是否 0 元、是否后台指派）都算；
+     *   待支付的订单本来就会挡住再下单，已取消的不算。
+     * - 当前账号上挂着套餐（礼品卡兑换、后台直接改用户套餐得到的）也算老用户；
+     *   唯一例外是注册即送的试用套餐（try_out_plan_id），那不是购买。
+     *
+     * @return string|null 不能买时返回给用户看的原因；能买或不是体验套餐时返回 null
+     */
+    public static function trialBlockReason(User $user, int $planId): ?string
+    {
+        if (!self::isTrialPlan($planId)) {
+            return null;
+        }
+
+        if ($user->id) {
+            $paidPlanIds = Order::where('user_id', $user->id)
+                ->whereIn('status', [Order::STATUS_PROCESSING, Order::STATUS_COMPLETED, Order::STATUS_DISCOUNTED])
+                ->pluck('plan_id')
+                ->map(fn ($id) => (int) $id);
+            if ($paidPlanIds->contains($planId)) {
+                return __('The trial plan can only be purchased once per account. Please choose another plan');
+            }
+            if ($paidPlanIds->isNotEmpty()) {
+                return __('The trial plan is only for new users who have never purchased a plan. Please choose another plan');
+            }
+        }
+
+        if ($user->plan_id) {
+            $tryOutPlanId = (int) admin_setting('try_out_plan_id', 0);
+            if ($tryOutPlanId <= 0 || (int) $user->plan_id !== $tryOutPlanId) {
+                return __('The trial plan is only for new users who have never purchased a plan. Please choose another plan');
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @throws ApiException 不满足体验套餐购买资格时
+     */
+    public static function assertTrialPurchasable(User $user, int $planId): void
+    {
+        $reason = self::trialBlockReason($user, $planId);
+        if ($reason !== null) {
+            throw new ApiException($reason);
+        }
     }
 
     /**
@@ -57,6 +126,10 @@ class PlanService
      */
     public function isPlanAvailableForUser(Plan $plan, User $user): bool
     {
+        if (self::trialBlockReason($user, (int) $plan->id) !== null) {
+            return false;
+        }
+
         // 如果是续费
         if ($user->plan_id === $plan->id) {
             return $plan->renew;
@@ -84,6 +157,8 @@ class PlanService
             $this->validateResetTrafficPurchase($user);
             return;
         }
+
+        self::assertTrialPurchasable($user, (int) $this->plan->id);
 
         if ($user->plan_id !== $this->plan->id && !$this->hasCapacity($this->plan)) {
             throw new ApiException(__('Current product is sold out'));

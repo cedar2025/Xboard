@@ -3026,7 +3026,7 @@
       return '<div class="sl-forecast">' + ICONS.check + '<span>按近期日均 ' + esc(avgText) + '，本期流量够用' + (f.end ? '' : '，约 ' + f.days + ' 天后用完') + '</span></div>';
     }
     var hasReset = !!(s.plan && s.plan.reset_price != null && s.plan.reset_price !== '');
-    var canRenew = !(s.plan && s.plan.renew === false);
+    var canRenew = subCanRenew(s);
     var btn = hasReset
       ? '<button type="button" class="sl-forecast-btn" data-nav="plan" data-param="' + esc(s.plan_id) + '" data-checkout-period="reset_price">买重置包</button>'
       : '<button type="button" class="sl-forecast-btn" data-nav="plan">' + (canRenew ? '升级套餐' : '看看套餐') + '</button>';
@@ -3109,7 +3109,7 @@
       expired: ['已过期', 'rgba(255,59,48,.85)'],
       exhausted: ['流量已用尽', 'rgba(255,149,0,.9)']
     };
-    var canRenew = !(s.plan && s.plan.renew === false);
+    var canRenew = subCanRenew(s);
     var hasReset = !!(s.plan && s.plan.reset_price != null && s.plan.reset_price !== '');
     var renewBtn = canRenew
       ? '<button type="button" class="ios-btn ios-btn-sm" style="background:#fff;color:var(--ios-accent)" data-nav="plan" data-param="' + esc(s.plan_id) + '">' + (subStatus === 'expired' ? '立即续费' : '续费订阅') + '</button>'
@@ -3452,6 +3452,13 @@
     // 默认选月付；没有月付时选第一个
     return tabs.some(function (t) { return t.key === 'month_price'; }) ? 'month_price' : tabs[0].key;
   }
+  // 当前套餐能否续费：套餐关了续费，或是买过一次就不能再买的体验套餐（后端 plan_renewable=false）
+  function subCanRenew(s) {
+    if (!s) return true;
+    if (s.plan && s.plan.renew === false) return false;
+    return s.plan_renewable !== false;
+  }
+
   function planSoldOut(p) {
     return p.capacity_limit === 0 || p.capacity_limit === '0' || p.capacity_limit === 'Sold out' || p.capacity_limit === '已售罄';
   }
@@ -3472,7 +3479,7 @@
     var s = state.sub || {};
     var pst = planState();
     var curPlan = pst !== 'none' ? list.find(function (p) { return String(p.id) === String(s.plan_id); }) : null;
-    var curRenewable = !!curPlan && !(s.plan && s.plan.renew === false) && !planSoldOut(curPlan);
+    var curRenewable = !!curPlan && subCanRenew(s) && !planSoldOut(curPlan);
 
     // 顶部：当前在用的套餐
     var curHtml = '';
@@ -3519,7 +3526,7 @@
       feats = feats.slice(0, more ? 3 : 4);
       var btnText, btnCls;
       if (soldOut) { btnText = '已售罄'; btnCls = 'ios-btn-gray'; }
-      else if (cur && !(s.plan && s.plan.renew === false)) { btnText = '续费此套餐'; btnCls = 'ios-btn-primary'; }
+      else if (cur && subCanRenew(s)) { btnText = '续费此套餐'; btnCls = 'ios-btn-primary'; }
       else { btnText = '选择此套餐'; btnCls = (hot && !curPlan) ? 'ios-btn-primary' : 'ios-btn-tinted'; }
       return '<div class="ios-card sl-plan-card' + (cur ? ' is-current' : (hot ? ' is-hot' : '')) + '">' +
         (hot ? '<span class="sl-plan-ribbon">推荐</span>' : '') +

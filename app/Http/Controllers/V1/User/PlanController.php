@@ -26,13 +26,18 @@ class PlanController extends Controller
             if (!$plan) {
                 return $this->fail([400, __('Subscription plan does not exist')]);
             }
+            $trialReason = PlanService::trialBlockReason($user, (int) $plan->id);
+            if ($trialReason !== null) {
+                return $this->fail([400, $trialReason]);
+            }
             if (!$this->planService->isPlanAvailableForUser($plan, $user)) {
                 return $this->fail([400, __('Subscription plan does not exist')]);
             }
             return $this->success(PlanResource::make($plan));
         }
 
-        $plans = $this->planService->getAvailablePlans();
+        // 没有体验套餐购买资格的用户（买过任何套餐/已买过体验包）列表里不显示体验套餐
+        $plans = $this->planService->getAvailablePlans($user);
         return $this->success(PlanResource::collection($plans));
     }
 }

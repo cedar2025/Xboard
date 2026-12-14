@@ -93,6 +93,13 @@ class GiftCardService
             ];
         }
 
+        // 兑换得到体验套餐也要满足体验资格，否则老用户的正式套餐会被体验包覆盖
+        $rewardPlanId = (int) ($this->template->rewards['plan_id'] ?? 0);
+        $trialReason = PlanService::trialBlockReason($this->user, $rewardPlanId);
+        if ($trialReason !== null) {
+            return ['can_redeem' => false, 'reason' => $trialReason];
+        }
+
         return ['can_redeem' => true, 'reason' => null];
     }
 
@@ -124,6 +131,8 @@ class GiftCardService
             $this->validate();
 
             $actualRewards = $this->template->calculateActualRewards($this->user);
+            // 盲盒卡的实际奖励是随机算出来的，按实际奖励再核一次体验套餐资格
+            PlanService::assertTrialPurchasable($this->user, (int) ($actualRewards['plan_id'] ?? 0));
 
             if ($this->template->type === GiftCardTemplate::TYPE_MYSTERY) {
                 $this->code->setActualRewards($actualRewards);

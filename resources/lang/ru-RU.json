@@ -146,5 +146,7 @@
     "traffic_reset.source.user_access": "Доступ пользователя",
     "traffic_reset.reset_success": "Трафик успешно сброшен",
     "traffic_reset.reset_failed": "Ошибка сброса трафика, подробности в логах",
-    "traffic_reset.user_cannot_reset": "Пользователь не может сбросить трафик (аккаунт не активен или нет действующего тарифа)"
+    "traffic_reset.user_cannot_reset": "Пользователь не может сбросить трафик (аккаунт не активен или нет действующего тарифа)",
+    "The trial plan can only be purchased once per account. Please choose another plan": "Пробный тариф можно купить только один раз на аккаунт. Пожалуйста, выберите другой тариф",
+    "The trial plan is only for new users who have never purchased a plan. Please choose another plan": "Пробный тариф доступен только новым пользователям, которые ещё не покупали тарифы. Пожалуйста, выберите другой тариф"
 }

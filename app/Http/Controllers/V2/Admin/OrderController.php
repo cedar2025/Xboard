@@ -214,6 +214,14 @@ class OrderController extends Controller
             return $this->fail([400, '该用户还有待支付的订单，无法分配']);
         }
 
+        // 体验套餐（一元体验包）只给从没买过套餐的新用户、每人一次，后台指派也一样
+        if (PlanService::getPeriodKey((string) $request->input('period')) !== Plan::PERIOD_RESET_TRAFFIC) {
+            $trialReason = PlanService::trialBlockReason($user, (int) $plan->id);
+            if ($trialReason !== null) {
+                return $this->fail([400, '该用户不能分配体验套餐：' . $trialReason]);
+            }
+        }
+
         try {
             DB::beginTransaction();
             $order = new Order();

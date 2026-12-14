@@ -12,6 +12,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Auth\LoginService;
 use App\Services\AuthService;
+use App\Services\PlanService;
 use App\Services\Plugin\HookManager;
 use App\Services\UserService;
 use App\Utils\CacheKey;
@@ -154,6 +155,10 @@ class UserController extends Controller
                 return $this->fail([400, __('Subscription plan does not exist')]);
             }
         }
+        // 当前套餐能否续费：体验套餐买过就不能再买，前端据此不显示「续费」
+        $user['plan_renewable'] = $user->plan_id
+            ? PlanService::trialBlockReason(User::find($request->user()->id), (int) $user->plan_id) === null
+            : null;
         $user['subscribe_url'] = Helper::getSubscribeUrl($user['token']);
         $userService = new UserService();
         $user['reset_day'] = $userService->getResetDay($user);

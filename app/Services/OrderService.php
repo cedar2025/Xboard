@@ -83,6 +83,11 @@ class OrderService
 
             $newPeriod = PlanService::getPeriodKey($period);
 
+            // 锁住用户后再核一次体验套餐资格，防并发下单绕过
+            if ($newPeriod !== Plan::PERIOD_RESET_TRAFFIC) {
+                PlanService::assertTrialPurchasable($user, (int) $plan->id);
+            }
+
             $order = new Order([
                 'user_id' => $user->id,
                 'plan_id' => $plan->id,

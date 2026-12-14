@@ -147,5 +147,7 @@
     "traffic_reset.source.invite_reward": "邀请奖励",
     "traffic_reset.reset_success": "流量重置成功",
     "traffic_reset.reset_failed": "流量重置失败，请查看日志获取详细信息",
-    "traffic_reset.user_cannot_reset": "该用户当前不能重置流量（用户未激活或无有效套餐）"
+    "traffic_reset.user_cannot_reset": "该用户当前不能重置流量（用户未激活或无有效套餐）",
+    "The trial plan can only be purchased once per account. Please choose another plan": "体验套餐每个账号只能购买一次，您已购买过，请选择其他套餐",
+    "The trial plan is only for new users who have never purchased a plan. Please choose another plan": "体验套餐仅限从未购买过套餐的新用户，请选择其他套餐"
 }
