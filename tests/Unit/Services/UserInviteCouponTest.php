@@ -134,6 +134,8 @@ class UserInviteCouponTest extends TestCase
     private function makePlan(): Plan
     {
         return Plan::create([
+            // 固定 id 避开体验包 plan_id=1，否则正式订单会被误判为体验包
+            'id' => 10,
             'group_id' => null,
             'transfer_enable' => 50,
             'name' => '月付50G',
