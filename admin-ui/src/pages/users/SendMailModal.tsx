@@ -5,10 +5,10 @@ import { api } from '../../lib/api';
 
 const VARS = ['{{app.name}}', '{{app.url}}', '{{now}}', '{{user.email}}', '{{user.uuid}}', '{{user.plan_name}}', '{{user.expired_at}}', '{{user.transfer_enable}}', '{{user.transfer_used}}', '{{user.transfer_left}}'];
 
-export function SendMailModal({ scopeText, body, onClose }: { scopeText: string; body: Record<string, unknown>; onClose: () => void }) {
+export function SendMailModal({ scopeText, body, onClose, defaultSubject = '', defaultContent = '' }: { scopeText: string; body: Record<string, unknown>; onClose: () => void; defaultSubject?: string; defaultContent?: string }) {
   const fb = useFeedback();
-  const [subject, setSubject] = useState('');
-  const [content, setContent] = useState('');
+  const [subject, setSubject] = useState(defaultSubject);
+  const [content, setContent] = useState(defaultContent);
   const [busy, setBusy] = useState(false);
 
   const send = async () => {

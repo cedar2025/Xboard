@@ -45,6 +45,51 @@ class DeviceStateService
         }
 
         $this->notifyUpdate($userId);
+        $this->recordPeak($userId);
+    }
+
+    public const PEAK_PREFIX = 'user_device_peak:';
+    private const PEAK_TTL = 8 * 86400;
+
+    /**
+     * 记录每个用户当天同时在线 IP 数的峰值（2 个及以上才记），供后台「异常用户」找疑似共享账号。
+     * 按天一个 Redis 哈希，字段为用户 ID，值为 JSON {n, ips, at}；保留 8 天。
+     */
+    public function recordPeak(int $userId): void
+    {
+        try {
+            $ips = $this->getUsersDevices([$userId])[$userId] ?? [];
+            $count = count($ips);
+            if ($count < 2) {
+                return;
+            }
+            $key = self::PEAK_PREFIX . date('Y-m-d');
+            $old = Redis::hget($key, (string) $userId);
+            $oldCount = $old ? (int) (json_decode($old, true)['n'] ?? 0) : 0;
+            if ($count <= $oldCount) {
+                return;
+            }
+            Redis::hset($key, (string) $userId, json_encode(['n' => $count, 'ips' => array_slice($ips, 0, 20), 'at' => time()]));
+            Redis::expire($key, self::PEAK_TTL);
+        } catch (\Throwable $e) {
+            // 统计失败不影响节点上报
+            \Illuminate\Support\Facades\Log::warning('record device peak failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * 读取某天的在线 IP 峰值：[userId => ['n' => int, 'ips' => string[], 'at' => int]]
+     */
+    public function getPeaks(string $date): array
+    {
+        $result = [];
+        foreach (Redis::hgetall(self::PEAK_PREFIX . $date) ?: [] as $uid => $json) {
+            $v = json_decode((string) $json, true);
+            if (is_array($v)) {
+                $result[(int) $uid] = $v;
+            }
+        }
+        return $result;
     }
 
     /**

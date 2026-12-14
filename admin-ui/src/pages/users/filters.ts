@@ -22,6 +22,7 @@ export const ADV_FIELDS: AdvField[] = [
   { id: 'token', label: 'Token', type: 'text', ops: ['eq'] },
   { id: 'banned', label: '账号状态', type: 'banned', ops: ['eq'] },
   { id: 'remarks', label: '备注', type: 'text', ops: ['contains', 'eq'] },
+  { id: 'register_ip', label: '注册 IP', type: 'text', ops: ['eq', 'contains'] },
   { id: 'invite_user.email', label: '邀请人邮箱', type: 'text', ops: ['contains', 'eq'] },
   { id: 'invite_user_id', label: '邀请人 ID', type: 'number', ops: ['eq'] },
   { id: 'is_admin', label: '管理员', type: 'boolean', ops: ['eq'] },

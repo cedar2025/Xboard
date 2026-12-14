@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Activity, BookOpen, Boxes, CreditCard, FileText, Gift, LayoutDashboard, Megaphone, Network, Palette, Plug, Receipt,
-  Route, Server, Settings, Shield, Tags, Ticket, Users, Waypoints, RotateCcw, Award,
+  Route, Server, Settings, Shield, Tags, Ticket, Users, Waypoints, RotateCcw, Award, ChartColumnBig, ShieldAlert,
 } from 'lucide-react';
 import { getSettings } from './lib/api';
 
@@ -31,7 +31,10 @@ export function buildNav(): NavGroup[] {
   return [
     {
       label: '概览',
-      items: [{ label: '仪表盘', icon: <LayoutDashboard size={18} />, to: '/' }],
+      items: [
+        { label: '仪表盘', icon: <LayoutDashboard size={18} />, to: '/' },
+        { label: '经营分析', icon: <ChartColumnBig size={18} />, to: '/analytics' },
+      ],
     },
     {
       label: '用户与财务',
@@ -43,6 +46,7 @@ export function buildNav(): NavGroup[] {
         { label: '礼品卡', icon: <Gift size={18} />, to: '/gift-cards' },
         { label: '邀请奖励', icon: <Award size={18} />, to: '/invite-rewards' },
         { label: '流量重置记录', icon: <RotateCcw size={18} />, to: '/traffic-reset-logs' },
+        { label: '异常用户', icon: <ShieldAlert size={18} />, to: '/risk' },
       ],
     },
     {

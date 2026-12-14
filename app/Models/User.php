@@ -38,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $device_limit 设备限制数量
  * @property int|null $discount 折扣
  * @property int|null $last_login_at 最后登录时间
+ * @property string|null $register_ip 注册 IP
  * @property int|null $parent_id 父账户ID
  * @property int|null $is_admin 是否管理员
  * @property int|null $next_reset_at 下次流量重置时间

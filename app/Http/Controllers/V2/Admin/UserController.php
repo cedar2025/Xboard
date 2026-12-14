@@ -721,6 +721,90 @@ class UserController extends Controller
         return $this->success(true);
     }
 
+    /**
+     * 批量修改用户：延长到期、增加流量、更换套餐、解除封禁。
+     * 范围与发邮件/封禁一致（selected / filtered / all）。逐个保存，让节点同步和流量重置时间照常更新。
+     */
+    public function batchUpdate(Request $request)
+    {
+        $data = $request->validate([
+            'action' => 'required|in:extend,add_traffic,set_plan,unban',
+            'days' => 'required_if:action,extend|nullable|integer|min:1|max:3650',
+            'include_expired' => 'nullable|boolean',
+            'traffic_gb' => 'required_if:action,add_traffic|nullable|numeric|min:0.01|max:100000',
+            'plan_id' => 'required_if:action,set_plan|nullable|integer|exists:App\Models\Plan,id',
+        ], [
+            'action.in' => '不支持的批量操作',
+            'days.required_if' => '请填写延长天数',
+            'traffic_gb.required_if' => '请填写增加的流量',
+            'plan_id.required_if' => '请选择套餐',
+            'plan_id.exists' => '套餐不存在',
+        ]);
+
+        $scopeInfo = $this->resolveScope($request);
+        $scope = $scopeInfo['scope'];
+        $userIds = $scopeInfo['user_ids'];
+        if ($scope === 'selected' && empty($userIds)) {
+            return $this->fail([422, 'user_ids不能为空']);
+        }
+
+        $builder = User::query();
+        if ($scope === 'filtered') {
+            // 包一层括号：筛选条件里可能有 or，不能和下面追加的条件混在一起
+            $builder->where(fn ($q) => $this->applyFilters($request, $q));
+        } elseif ($scope === 'selected') {
+            $builder->whereIn('id', $userIds);
+        }
+
+        $action = $data['action'];
+        $now = time();
+        $plan = $action === 'set_plan' ? Plan::find($data['plan_id']) : null;
+        if ($action === 'extend') {
+            // 长期有效的不动；默认只延长还没过期的，勾选后过期的从现在起算
+            $builder->whereNotNull('expired_at');
+            if (empty($data['include_expired'])) {
+                $builder->where('expired_at', '>', $now);
+            }
+        } elseif ($action === 'unban') {
+            $builder->where('banned', 1);
+        }
+
+        $matched = (clone $builder)->count();
+        $updated = 0;
+        try {
+            $builder->chunkById(500, function ($users) use ($action, $data, $now, $plan, &$updated) {
+                DB::transaction(function () use ($users, $action, $data, $now, $plan, &$updated) {
+                    foreach ($users as $user) {
+                        switch ($action) {
+                            case 'extend':
+                                $user->expired_at = max((int) $user->expired_at, $now) + (int) $data['days'] * 86400;
+                                break;
+                            case 'add_traffic':
+                                $user->transfer_enable = (int) $user->transfer_enable + (int) round((float) $data['traffic_gb'] * 1073741824);
+                                break;
+                            case 'set_plan':
+                                $user->plan_id = $plan->id;
+                                $user->group_id = $plan->group_id;
+                                break;
+                            case 'unban':
+                                $user->banned = 0;
+                                break;
+                        }
+                        if ($user->isDirty()) {
+                            $user->save();
+                            $updated++;
+                        }
+                    }
+                });
+            });
+        } catch (\Exception $e) {
+            Log::error($e);
+            return $this->fail([500, '处理失败，已处理 ' . $updated . ' 个用户']);
+        }
+
+        return $this->success(['matched' => $matched, 'updated' => $updated]);
+    }
+
     // Delete user and related data.
     public function destroy(Request $request)
     {

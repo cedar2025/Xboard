@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Ban, Copy, Download, Filter as FilterIcon, KeyRound, Mail, Pencil, Plus, Receipt, RotateCcw, Search, ShoppingCart, Trash2, UserRound, Users as UsersIcon, X, BarChart3 } from 'lucide-react';
+import { Ban, CalendarPlus, Copy, Download, Gauge, Layers, ShieldCheck, Filter as FilterIcon, KeyRound, Mail, Pencil, Plus, Receipt, RotateCcw, Search, ShoppingCart, Trash2, UserRound, Users as UsersIcon, X, BarChart3 } from 'lucide-react';
 import { api, downloadBlob, type Paged } from '../../lib/api';
 import { useAsync, useDebounced, usePersistentState } from '../../lib/hooks';
 import { usePlans } from '../../lib/catalog';
@@ -15,6 +15,7 @@ import { buildUserFilters, describeCondition, type AdvCondition, type QuickExpir
 import { UserDrawer, type DrawerTab } from './UserDrawer';
 import { GenerateUserModal } from './GenerateUserModal';
 import { SendMailModal } from './SendMailModal';
+import { BatchUpdateModal, type BatchAction } from './BatchUpdateModal';
 import { AssignOrderModal } from '../orders/AssignOrderModal';
 
 export type Scope = 'selected' | 'filtered' | 'all';
@@ -35,6 +36,7 @@ export default function UsersPage() {
   const [showAdv, setShowAdv] = useState(false);
   const [showGen, setShowGen] = useState(false);
   const [mailScope, setMailScope] = useState<Scope | null>(null);
+  const [batch, setBatch] = useState<{ action: BatchAction; scope: Scope } | null>(null);
   const [assignFor, setAssignFor] = useState<string | null>(null);
 
   // 筛选条件放在地址栏里，刷新或分享链接后保持
@@ -133,7 +135,7 @@ export default function UsersPage() {
   const banMany = async (s: Scope) => {
     const ok = await fb.confirm({
       title: '批量封禁',
-      description: <>将封禁<b>{scopeText(s)}</b>，并让他们的登录全部失效。此操作没有批量解封，需要逐个编辑恢复。</>,
+      description: <>将封禁<b>{scopeText(s)}</b>，并让他们的登录全部失效。需要恢复时可用批量操作里的「解除封禁」。</>,
       confirmText: '确认封禁',
       danger: true,
       typeToConfirm: s === 'all' ? '封禁全部' : undefined,
@@ -152,6 +154,11 @@ export default function UsersPage() {
   const bulkItems = (s: Scope) => [
     { label: `发送邮件`, icon: <Mail size={15} />, onClick: () => setMailScope(s) },
     { label: `导出 CSV`, icon: <Download size={15} />, onClick: () => exportCsv(s) },
+    { divider: true, label: '' },
+    { label: `延长到期`, icon: <CalendarPlus size={15} />, onClick: () => setBatch({ action: 'extend', scope: s }) },
+    { label: `增加流量`, icon: <Gauge size={15} />, onClick: () => setBatch({ action: 'add_traffic', scope: s }) },
+    { label: `更换套餐`, icon: <Layers size={15} />, onClick: () => setBatch({ action: 'set_plan', scope: s }) },
+    { label: `解除封禁`, icon: <ShieldCheck size={15} />, onClick: () => setBatch({ action: 'unban', scope: s }) },
     { divider: true, label: '' },
     { label: `封禁`, icon: <Ban size={15} />, danger: true, onClick: () => banMany(s) },
   ];
@@ -358,6 +365,7 @@ export default function UsersPage() {
       )}
       {showAdv && <AdvancedFilterModal initial={adv} plans={plans} onClose={() => setShowAdv(false)} onApply={(c) => { setShowAdv(false); setParam({ adv: c.length ? JSON.stringify(c) : null }); }} />}
       {showGen && <GenerateUserModal plans={plans} onClose={() => setShowGen(false)} onDone={() => { setShowGen(false); reload(); }} />}
+      {batch && <BatchUpdateModal action={batch.action} scopeText={scopeText(batch.scope)} body={scopeBody(batch.scope)} plans={plans} onClose={() => setBatch(null)} onDone={() => { setBatch(null); setSelected(new Set()); reload(); }} />}
       {mailScope && <SendMailModal scopeText={scopeText(mailScope)} body={scopeBody(mailScope)} onClose={() => setMailScope(null)} />}
       {assignFor !== null && <AssignOrderModal email={assignFor} onClose={() => setAssignFor(null)} onDone={() => setAssignFor(null)} />}
     </>

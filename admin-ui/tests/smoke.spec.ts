@@ -69,6 +69,60 @@ const giftTemplates = [
   { id: 71, name: '新人礼包', description: null, type: 1, status: true, conditions: [], rewards: { balance: 1000, transfer_enable: 10 * 1024 ** 3, random_rewards: [] }, limits: [], special_config: [], icon: null, background_image: null, theme_color: '#1890ff', sort: 0, created_at: NOW, updated_at: NOW },
 ];
 
+function analyticsOverview(startDate: string, endDate: string) {
+  const days: Array<{ date: string; new: number; renew: number; upgrade: number; reset: number }> = [];
+  const d = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${endDate}T00:00:00`);
+  for (let i = 0; d <= end; i++, d.setDate(d.getDate() + 1)) {
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    days.push({ date, new: 52000 + Math.round(Math.sin(i / 3) * 12000) + i * 600, renew: 38000 + Math.round(Math.cos(i / 4) * 9000) + i * 400, upgrade: 9000 + (i % 5) * 2000, reset: 6000 + (i % 7) * 1200 });
+  }
+  const summary = (k: number) => ({ income: Math.round(3842000 * k), order_count: Math.round(1530 * k), paying_users: Math.round(1286 * k), arpu: 2988, registered: Math.round(2010 * k), converted: Math.round(436 * k), conversion_rate: 21.7 + (1 - k) * 10, commission: Math.round(312000 * k), commission_rate: 8.1, renewed: Math.round(281 * k), churned: Math.round(131 * k), renewal_rate: 68.2 - (1 - k) * 20 });
+  return {
+    current: summary(1), previous: summary(0.89), daily: days,
+    by_plan: [
+      { plan_id: 1, name: '标准套餐', period: 'monthly', amount: 1421000, count: 568 },
+      { plan_id: 2, name: '高级套餐', period: 'quarterly', amount: 1006000, count: 201 },
+      { plan_id: 3, name: '住宅 IP', period: 'monthly', amount: 693000, count: 231 },
+      { plan_id: 1, name: '标准套餐', period: 'yearly', amount: 486000, count: 27 },
+      { plan_id: null, name: '流量重置包', period: 'reset_traffic', amount: 236000, count: 236 },
+    ],
+    by_payment: [
+      { payment_id: 1, name: '支付宝', amount: 2728000, count: 1102 },
+      { payment_id: 2, name: 'USDT', amount: 845000, count: 301 },
+      { payment_id: null, name: '余额或后台开通', amount: 269000, count: 127 },
+    ],
+  };
+}
+
+function analyticsRetention() {
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return { date, count: Math.round(6 + Math.abs(Math.sin(i * 1.7)) * 22 + (i % 7 === 0 ? 14 : 0)) };
+  });
+  const month = (k: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  return {
+    calendar: { days, within_7: 96, within_7_remind: 81 },
+    cohorts: [
+      { month: month(5), users: 388, rates: { 1: 74.2, 2: 61.3, 3: 55.9, 6: 41.0 }, eligible: { 1: 388, 2: 388, 3: 388, 6: 120 } },
+      { month: month(4), users: 412, rates: { 1: 71.4, 2: 58.0, 3: 49.3, 6: null }, eligible: { 1: 412, 2: 412, 3: 412, 6: 0 } },
+      { month: month(3), users: 468, rates: { 1: 69.0, 2: 55.1, 3: 47.8, 6: null }, eligible: { 1: 468, 2: 468, 3: 300, 6: 0 } },
+      { month: month(2), users: 503, rates: { 1: 72.6, 2: 57.4, 3: null, 6: null }, eligible: { 1: 503, 2: 260, 3: 0, 6: 0 } },
+      { month: month(1), users: 476, rates: { 1: 70.1, 2: null, 3: null, 6: null }, eligible: { 1: 240, 2: 0, 3: 0, 6: 0 } },
+      { month: month(0), users: 221, rates: { 1: null, 2: null, 3: null, 6: null }, eligible: { 1: 0, 2: 0, 3: 0, 6: 0 } },
+    ],
+  };
+}
+
+const churnRows = [
+  { id: 201, email: 'li***@gmail.com', plan_id: 2, plan_name: '高级套餐', expired_at: NOW - 3 * 86400, total_paid: 35600, paid_count: 4, last_paid_at: NOW - 95 * 86400 },
+  { id: 202, email: 'wang@qq.com', plan_id: 1, plan_name: '标准套餐', expired_at: NOW - 5 * 86400, total_paid: 15000, paid_count: 6, last_paid_at: NOW - 35 * 86400 },
+  { id: 203, email: 'chen@outlook.com', plan_id: 3, plan_name: '住宅 IP', expired_at: NOW - 9 * 86400, total_paid: 8800, paid_count: 1, last_paid_at: NOW - 39 * 86400 },
+  { id: 204, email: 'zhao@163.com', plan_id: null, plan_name: null, expired_at: NOW - 12 * 86400, total_paid: 4500, paid_count: 1, last_paid_at: NOW - 42 * 86400 },
+];
+
 interface Captured { path: string; body: any }
 
 async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: string; query: Record<string, string> }> }> {
@@ -107,6 +161,26 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
         ], summary: { paid_total: 35000, paid_count: 9, avg_paid_amount: 3888.89, commission_total: 500, commission_rate: 1.43 } } });
       case '/stat/getTrafficRank':
         return json({ data: [{ id: '1', name: '香港 01', value: 5 * 1024 ** 3, change: 10 }] });
+      case '/analytics/overview':
+        return json({ data: analyticsOverview(url.searchParams.get('start_date')!, url.searchParams.get('end_date')!) });
+      case '/analytics/retention':
+        return json({ data: analyticsRetention() });
+      case '/analytics/churn':
+        if (url.searchParams.get('ids_only')) return json({ data: churnRows.map((r) => r.id) });
+        return json({ data: churnRows, total: churnRows.length });
+      case '/user/batchUpdate':
+        return json({ data: { matched: 2, updated: 2 } });
+      case '/risk/shared':
+        return json({ data: [{ id: 7, email: 'alice@example.com', plan_name: '标准套餐', banned: 0, device_limit: 2, threshold: 2, peak: 6, peak_date: '2026-12-14', peak_at: NOW - 3600, over_days: 5, ips: ['1.2.3.4', '5.6.7.8', '9.9.9.9', '10.0.0.1', '36.112.3.4', '120.1.1.1'], subnets: 6, online_count: 4 }] });
+      case '/risk/traffic':
+        return json({ data: [{ id: 8, email: 'bob@example.com', plan_name: null, banned: 0, speed_limit: null, day_usage: 80 * 1024 ** 3, avg_7d: 2 * 1024 ** 3, ratio: 40, transfer_enable: 200 * 1024 ** 3, used: 120 * 1024 ** 3 }] });
+      case '/risk/invite':
+        return json({ data: [
+          { id: 2, email: 'boss@example.com', banned: 0, invitees: 12, paid_invitees: 0, same_ip_max: 9, same_as_inviter: 3, ip_known: 12, rewards: 0, commission: 0, flags: ['same_ip', 'inviter_ip', 'no_pay'] },
+          { id: 7, email: 'alice@example.com', banned: 0, invitees: 4, paid_invitees: 3, same_ip_max: 1, same_as_inviter: 0, ip_known: 4, rewards: 3, commission: 1500, flags: [] },
+        ] });
+      case '/risk/register-ip':
+        return json({ data: [{ ip: '5.5.5.5', count: 9, first_at: NOW - 86400 * 3, last_at: NOW - 3600, paid: 0, invited: 9, inviter_ids: [2], banned: 0, users: [{ id: 30, email: 'a1@mail.com', banned: 0 }, { id: 31, email: 'a2@mail.com', banned: 0 }, { id: 32, email: 'a3@mail.com', banned: 0 }, { id: 33, email: 'a4@mail.com', banned: 0 }] }] });
       case '/system/getQueueStats':
         return json({ data: { status: true, jobsPerMinute: 3, recentJobs: 10, failedJobs: 0, processes: 2, periods: { recentJobs: 60, failedJobs: 10080 } } });
       case '/plan/fetch':
@@ -879,4 +953,83 @@ test('旧版后台的页面地址会跳到新版对应页面', async ({ page }) 
   await expect(page.getByRole('heading', { name: '系统配置' })).toBeVisible();
   await page.goto('/assets/admin-next/#/user/manage');
   await expect(page).toHaveURL(/#\/users$/);
+});
+
+test('经营分析：时间段参数、KPI 对比、到期未续召回邮件发给名单里的人 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/analytics');
+  await expect(page.getByRole('heading', { name: '经营分析' })).toBeVisible();
+  await expect(page.getByText('¥38420.00')).toBeVisible();
+  await expect(page.getByText('68.2%')).toBeVisible();
+  const last = () => captured.gets.filter((g) => g.path === '/analytics/overview').at(-1)?.query;
+  expect(Number(new Date(last()!.end_date)) - Number(new Date(last()!.start_date))).toBe(29 * 86400000);
+
+  await page.getByRole('radio', { name: '7 天' }).click();
+  await expect.poll(() => Number(new Date(last()!.end_date)) - Number(new Date(last()!.start_date))).toBe(6 * 86400000);
+
+  await expect(page.getByText('wang@qq.com')).toBeVisible();
+  await page.getByRole('button', { name: '给全部发召回邮件' }).click();
+  await expect(page.getByText('收件人：近 30 天到期未续的 4 人')).toBeVisible();
+  await page.getByRole('button', { name: '发送', exact: true }).click();
+  await page.getByRole('button', { name: '发送', exact: true }).last().click();
+  await expect.poll(() => captured.find((c) => c.path === '/user/sendMail')?.body).toMatchObject({ scope: 'selected', user_ids: [201, 202, 203, 204] });
+  expect(errors).toEqual([]);
+});
+
+test('用户批量操作：延长到期、更换套餐的请求格式', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/users');
+  await expect(page.getByText('alice@example.com', { exact: true })).toBeVisible();
+  await page.locator('tbody input[type=checkbox]').first().check();
+  await page.getByRole('button', { name: '批量操作' }).click();
+  await page.getByRole('menuitem', { name: /延长到期：已选 1 个/ }).click();
+  await page.getByRole('button', { name: '7 天' }).click();
+  await page.getByRole('button', { name: '执行' }).click();
+  await page.getByRole('button', { name: '确认执行' }).click();
+  await expect.poll(() => captured.find((c) => c.path === '/user/batchUpdate')?.body).toEqual({ scope: 'selected', user_ids: [7], action: 'extend', days: 7, include_expired: false });
+
+  await page.getByRole('button', { name: '批量操作' }).click();
+  await page.getByRole('menuitem', { name: /更换套餐：全部用户/ }).click();
+  await page.getByRole('combobox').last().selectOption('1');
+  await page.getByRole('button', { name: '执行' }).click();
+  await page.getByRole('textbox').last().fill('全部用户');
+  await page.getByRole('button', { name: '确认执行' }).click();
+  await expect.poll(() => captured.filter((c) => c.path === '/user/batchUpdate').at(-1)?.body).toEqual({ scope: 'all', action: 'set_plan', plan_id: 1 });
+  expect(errors).toEqual([]);
+});
+
+test('异常用户：四类列表、封禁邀请人连同被邀请人、按注册 IP 跳到用户筛选 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/risk');
+  await expect(page.getByRole('heading', { name: '异常用户' })).toBeVisible();
+  await expect(page.getByText('alice@example.com')).toBeVisible();
+  await expect(page.getByText('限 2 台')).toBeVisible();
+
+  await page.getByRole('button', { name: /流量突增/ }).click();
+  await expect(page.getByText('40 倍')).toBeVisible();
+  await page.getByRole('radio', { name: '昨天' }).click();
+  await expect.poll(() => captured.gets.filter((g) => g.path === '/risk/traffic').length).toBeGreaterThan(1);
+
+  await page.getByRole('button', { name: /邀请异常/ }).click();
+  await expect(page.getByText('被邀请人同 IP 注册', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '更多操作' }).first().click();
+  await page.getByRole('menuitem', { name: '封禁邀请人和 TA 邀请的 12 人' }).click();
+  await page.getByRole('button', { name: '确认封禁' }).click();
+  await expect.poll(() => captured.filter((c) => c.path === '/user/ban').map((c) => c.body)).toEqual([
+    { scope: 'selected', user_ids: [2] },
+    { scope: 'filtered', filter: [{ id: 'invite_user_id', value: 'eq:2' }] },
+  ]);
+
+  await page.getByRole('button', { name: /同 IP 批量注册/ }).click();
+  await page.getByRole('button', { name: '更多操作' }).first().click();
+  await page.getByRole('menuitem', { name: '在用户管理中查看' }).click();
+  await expect(page.getByText('注册 IP 等于 5.5.5.5')).toBeVisible();
+  await expect.poll(() => captured.filter((c) => c.path === '/user/fetch').at(-1)?.body?.filter).toContainEqual({ id: 'register_ip', value: 'eq:5.5.5.5' });
+  expect(errors).toEqual([]);
 });

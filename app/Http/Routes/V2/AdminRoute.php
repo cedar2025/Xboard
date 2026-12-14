@@ -11,6 +11,8 @@ use App\Http\Controllers\V2\Admin\Server\MachineController;
 use App\Http\Controllers\V2\Admin\OrderController;
 use App\Http\Controllers\V2\Admin\UserController;
 use App\Http\Controllers\V2\Admin\StatController;
+use App\Http\Controllers\V2\Admin\AnalyticsController;
+use App\Http\Controllers\V2\Admin\RiskController;
 use App\Http\Controllers\V2\Admin\NoticeController;
 use App\Http\Controllers\V2\Admin\TicketController;
 use App\Http\Controllers\V2\Admin\CouponController;
@@ -134,6 +136,7 @@ class AdminRoute
                 $router->post('/dumpCSV', [UserController::class, 'dumpCSV']);
                 $router->post('/sendMail', [UserController::class, 'sendMail']);
                 $router->post('/ban', [UserController::class, 'ban']);
+                $router->post('/batchUpdate', [UserController::class, 'batchUpdate']);
                 $router->post('/resetSecret', [UserController::class, 'resetSecret']);
                 $router->post('/setInviteUser', [UserController::class, 'setInviteUser']);
                 $router->post('/destroy', [UserController::class, 'destroy']);
@@ -152,6 +155,25 @@ class AdminRoute
                 $router->get('/getRanking', [StatController::class, 'getRanking']);
                 $router->get('/getStatRecord', [StatController::class, 'getStatRecord']);
                 $router->get('/getTrafficRank', [StatController::class, 'getTrafficRank']);
+            });
+
+            // 经营分析
+            $router->group([
+                'prefix' => 'analytics'
+            ], function ($router) {
+                $router->get('/overview', [AnalyticsController::class, 'overview']);
+                $router->get('/retention', [AnalyticsController::class, 'retention']);
+                $router->get('/churn', [AnalyticsController::class, 'churn']);
+            });
+
+            // 异常用户
+            $router->group([
+                'prefix' => 'risk'
+            ], function ($router) {
+                $router->get('/shared', [RiskController::class, 'shared']);
+                $router->get('/traffic', [RiskController::class, 'traffic']);
+                $router->get('/invite', [RiskController::class, 'invite']);
+                $router->get('/register-ip', [RiskController::class, 'registerIp']);
             });
 
             // Notice

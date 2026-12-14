@@ -170,6 +170,8 @@ class RegisterService
             'password' => $password,
             'invite_user_id' => $inviteUserId,
         ]);
+        // 注册 IP 供后台识别同 IP 批量注册、刷邀请
+        $user->register_ip = substr((string) $request->ip(), 0, 64) ?: null;
 
         // The unique index is the final guard against concurrent registrations.
         try {

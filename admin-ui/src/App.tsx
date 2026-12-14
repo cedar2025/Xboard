@@ -8,6 +8,8 @@ import { Empty, Spinner } from './components/ui';
 import { LoginPage } from './pages/Login';
 
 const DashboardPage = lazy(() => import('./pages/Dashboard'));
+const AnalyticsPage = lazy(() => import('./pages/analytics/AnalyticsPage'));
+const RiskPage = lazy(() => import('./pages/users/RiskPage'));
 const UsersPage = lazy(() => import('./pages/users/UsersPage'));
 const OrdersPage = lazy(() => import('./pages/orders/OrdersPage'));
 const PlansPage = lazy(() => import('./pages/plans/PlansPage'));
@@ -75,7 +77,9 @@ const router = createHashRouter([
     element: <Protected />,
     children: [
       { path: '/', element: <DashboardPage /> },
+      { path: '/analytics', element: <AnalyticsPage /> },
       { path: '/users', element: <UsersPage /> },
+      { path: '/risk', element: <RiskPage /> },
       { path: '/orders', element: <OrdersPage /> },
       { path: '/plans', element: <PlansPage /> },
       { path: '/nodes', element: <NodesPage /> },
