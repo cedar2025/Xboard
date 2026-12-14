@@ -216,7 +216,7 @@ class CheckinService
         $rewardMb = (int) round($log->reward_bytes / self::MB);
         $grantedMb = round($log->granted_bytes / self::MB, 1);
         $message = $log->granted_bytes >= $log->reward_bytes
-            ? "签到成功，已抵扣 {$rewardMb} MB 已用流量"
+            ? "签到成功，已抵扣 {$rewardMb} MB 已用流量（流量上限不变）"
             : ($log->granted_bytes > 0
                 ? "签到成功，本期已用流量不足 {$rewardMb} MB，已全部抵扣（{$grantedMb} MB）"
                 : '签到成功，本期还没有已用流量，这次奖励没有可抵扣的');

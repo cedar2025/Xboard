@@ -51,7 +51,7 @@ function prizeValue(d: DraftPrize): number {
 function cellText(d: DraftPrize | null): [string, string, string] {
   if (!d) return ['谢谢', '', '参与'];
   const n = Number(d.amount) || 0;
-  if (d.type === 'traffic') return [String(n), d.trafficUnit, '流量'];
+  if (d.type === 'traffic') return [String(n), d.trafficUnit, '抵扣流量'];
   if (d.type === 'days') return [String(n), '天', '会员'];
   if (d.type === 'balance') return [`¥${n}`, '', '余额'];
   if (d.coupon_type === 1) return [`¥${n}`, '', '优惠券'];
@@ -64,7 +64,7 @@ function autoName(d: DraftPrize): string {
 }
 
 function blankPrize(): DraftPrize {
-  return { name: '1 GB流量', type: 'traffic', amount: '1', trafficUnit: 'GB', rate: '10', stock: '', coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null };
+  return { name: '1 GB抵扣流量', type: 'traffic', amount: '1', trafficUnit: 'GB', rate: '10', stock: '', coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null };
 }
 
 function PrizeRow({ d, index, count, onChange, onMove, onRemove }: {
@@ -89,6 +89,9 @@ function PrizeRow({ d, index, count, onChange, onMove, onRemove }: {
           <Button size="sm" variant="danger-ghost" icon={<Trash2 size={14} />} onClick={onRemove} aria-label="删除奖品" />
         </div>
       </div>
+      {d.type === 'traffic' && (
+        <div className="lt-prize-tip">流量奖品是抵扣用户本期已用流量，不增加套餐流量上限；用户端的格子、规则和中奖弹窗都会写明，名称里也建议带上「抵扣」。</div>
+      )}
       <div className="lt-prize-fields">
         <Field label="类型">
           <Select value={d.type} onChange={(e) => {
@@ -274,7 +277,7 @@ function ConfigCard({ onSaved }: { onSaved: () => void }) {
               ))}
             </div>
           ) : <Empty title="还没有奖品" description="最多 8 个，空着的格子显示「谢谢参与」" icon={<Gift size={22} />} />}
-          <div className="lt-note">流量奖品抵扣用户本期已用流量；会员天数直接延长到期时间；余额直接到账；优惠码每次中奖生成一个只能用 1 次的专属码。库存用完的奖品会变成「谢谢参与」。</div>
+          <div className="lt-note">流量奖品抵扣用户本期已用流量，不增加流量上限（用户端会明确提示）；会员天数直接延长到期时间；余额直接到账；优惠码每次中奖生成一个只能用 1 次的专属码。库存用完的奖品会变成「谢谢参与」。</div>
         </Card>
         <div className="lt-save">
           {dirty && <span className="muted small">有未保存的修改</span>}

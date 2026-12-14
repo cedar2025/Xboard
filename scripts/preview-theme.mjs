@@ -228,7 +228,7 @@ const demoLottery = {
     { id: 7, name: '500 MB 流量', type: 'traffic', value: 500, coupon_type: null, sold_out: false }
   ],
   records: [
-    { id: 2, prize_id: 5, name: '1 GB 流量', type: 'traffic', detail: '已抵扣 1024 MB 已用流量', created_at: Math.floor(Date.now() / 1000) - 86400 },
+    { id: 2, prize_id: 5, name: '1 GB 流量', type: 'traffic', detail: '已抵扣 1024 MB 已用流量（流量上限不变）', created_at: Math.floor(Date.now() / 1000) - 86400 },
     { id: 1, prize_id: null, name: '谢谢参与', type: 'none', detail: null, created_at: Math.floor(Date.now() / 1000) - 2 * 86400 }
   ]
 };
@@ -276,15 +276,16 @@ async function handleApiPost(url, req, res) {
       return;
     }
     demoLottery.used += 1;
-    // 演示：第一次中 8 折券，之后随机
+    // 演示：第一次中 8 折券，第二次中 1 GB 流量，之后随机
     const pool = [...demoLottery.prizes, null, null];
-    const prize = demoLottery.used === 1 ? demoLottery.prizes[2] : pool[Math.floor(Math.random() * pool.length)];
+    const prize = demoLottery.used === 1 ? demoLottery.prizes[2] : demoLottery.used === 2 ? demoLottery.prizes[4] : pool[Math.floor(Math.random() * pool.length)];
     const detail = !prize ? null : prize.type === 'coupon' ? 'LT' + Math.random().toString(36).slice(2, 10).toUpperCase()
-      : prize.type === 'traffic' ? `已抵扣 ${prize.value} MB 已用流量` : prize.type === 'days' ? `到期时间已延长 ${prize.value} 天` : `余额 +¥${prize.value / 100}`;
+      : prize.type === 'traffic' ? `已抵扣 ${prize.value} MB 已用流量（流量上限不变）` : prize.type === 'days' ? `到期时间已延长 ${prize.value} 天` : `余额 +¥${prize.value / 100}`;
     const record = { id: Date.now(), prize_id: prize ? prize.id : null, name: prize ? prize.name : '谢谢参与', type: prize ? prize.type : 'none',
       detail: prize && prize.type === 'coupon' ? '优惠码 ' + detail : detail, created_at: Math.floor(Date.now() / 1000) };
     demoLottery.records.unshift(record);
-    res.end(JSON.stringify({ data: { record, message: prize ? `恭喜抽中 ${prize.name}` : '差一点点，下次好运', status: lotteryStatus() } }));
+    const traffic = prize && prize.type === 'traffic' ? { used_before_mb: 41 * 1024, used_after_mb: 41 * 1024 - prize.value, limit_mb: 100 * 1024 } : null;
+    res.end(JSON.stringify({ data: { record, traffic, message: prize ? `恭喜抽中 ${prize.name}` : '差一点点，下次好运', status: lotteryStatus() } }));
     return;
   }
 
@@ -297,7 +298,7 @@ async function handleApiPost(url, req, res) {
     demoCheckin.checked = true;
     demoCheckin.streak += 1;
     const st = checkinStatus();
-    res.end(JSON.stringify({ data: { message: `签到成功，已抵扣 ${st.today_reward_mb} MB 已用流量`, streak: st.streak, reward_mb: st.today_reward_mb, granted_mb: st.today_reward_mb, status: st } }));
+    res.end(JSON.stringify({ data: { message: `签到成功，已抵扣 ${st.today_reward_mb} MB 已用流量（流量上限不变）`, streak: st.streak, reward_mb: st.today_reward_mb, granted_mb: st.today_reward_mb, status: st } }));
     return;
   }
 

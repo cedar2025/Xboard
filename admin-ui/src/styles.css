@@ -1759,6 +1759,7 @@ button.vps-kpi:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .lt-prize-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
 .lt-prize-limits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
 .lt-unit { border: 0; background: none; font: inherit; color: var(--text-2); cursor: pointer; padding: 0 2px; }
+.lt-prize-tip { margin: 2px 0 10px; font-size: 12px; line-height: 1.5; color: var(--warning); }
 .lt-note { margin-top: 14px; font-size: 12.5px; line-height: 1.6; color: var(--text-3); background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 12px; }
 .lt-save { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .lt-preview { border-radius: 22px; padding: 18px 12px 14px; color: #fff; text-align: center; background: linear-gradient(165deg, #5b2cff 0%, #a52cff 52%, #ff4d8d 100%); box-shadow: 0 10px 26px rgba(122, 44, 255, 0.25); font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', system-ui, sans-serif; }

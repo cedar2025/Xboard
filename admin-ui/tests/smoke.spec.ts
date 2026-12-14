@@ -1456,6 +1456,6 @@ test('幸运抽奖：奖品编辑、概率校验、保存的字段 @mobile', asy
   const prizes = (save?.body as { prizes: Array<Record<string, unknown>> }).prizes;
   expect(prizes).toHaveLength(7);
   expect(prizes[2]).toMatchObject({ id: 3, type: 'coupon', value: 20, rate: 1500, coupon_type: 2, coupon_period: ['year_price'] });
-  expect(prizes[6]).toMatchObject({ name: '2 GB流量', type: 'traffic', value: 2048, rate: 500, stock: null });
+  expect(prizes[6]).toMatchObject({ name: '2 GB抵扣流量', type: 'traffic', value: 2048, rate: 500, stock: null });
   expect(errors).toEqual([]);
 });

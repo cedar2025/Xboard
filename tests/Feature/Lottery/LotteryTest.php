@@ -82,8 +82,12 @@ class LotteryTest extends TestCase
     {
         $user = $this->user(['d' => 2048 * self::MB, 'expired_at' => time() + 86400]);
         $traffic = $this->prize(['type' => 'traffic', 'value' => 1024, 'rate' => 10000, 'stock' => 1]);
-        $this->service->draw($user);
+        $first = $this->service->draw($user);
         $this->assertSame(1024 * self::MB, (int) $user->fresh()->d);
+        // 流量奖品返回抵扣前后的已用流量，并在说明里写明上限不变
+        $this->assertEquals(2048, $first['traffic']['used_before_mb']);
+        $this->assertEquals(1024, $first['traffic']['used_after_mb']);
+        $this->assertStringContainsString('流量上限不变', (string) $first['record']['detail']);
         $this->assertSame(0, $traffic->fresh()->stock);
         $this->assertSame(1, $traffic->fresh()->sent);
 
@@ -92,6 +96,7 @@ class LotteryTest extends TestCase
         $res = $this->service->draw($user);
         $this->assertNull($res['record']['prize_id']);
         $this->assertSame('none', $res['record']['type']);
+        $this->assertNull($res['traffic']);
 
         $traffic->delete();
         $before = (int) $user->fresh()->expired_at;

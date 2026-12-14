@@ -4440,7 +4440,7 @@
   function lotteryPrizeBig(p) {
     if (!p) return ['谢谢', '', '参与'];
     var v = Number(p.value) || 0;
-    if (p.type === 'traffic') return v >= 1024 ? [String(Math.round(v / 102.4) / 10), 'GB', '流量'] : [String(v), 'MB', '流量'];
+    if (p.type === 'traffic') return v >= 1024 ? [String(Math.round(v / 102.4) / 10), 'GB', '抵扣流量'] : [String(v), 'MB', '抵扣流量'];
     if (p.type === 'days') return [String(v), '天', '会员'];
     if (p.type === 'balance') return ['¥' + (Math.round(v) / 100), '', '余额'];
     if (p.type === 'coupon') {
@@ -4519,9 +4519,25 @@
           '<div class="sl-lt-grid" id="sl-lt-grid">' + grid + '</div>' +
           (more.length ? '<div class="sl-lt-more">获得更多机会：' + esc(more.join(' · ')) + '</div>' : '') +
         '</section>' +
+        renderLotteryRules(l) +
         '<section class="ios-card sl-lt-records"><div class="sl-lt-rec-h"><b>我的抽奖记录</b><span class="sl-muted">最近 10 次</span></div>' + recHtml + '</section>' +
       '</div>'
     );
+  }
+
+  // 抽奖规则：按实际配置的奖品类型列出怎么发放，流量奖品必须讲清是抵扣已用
+  function renderLotteryRules(l) {
+    var types = {};
+    (l.prizes || []).forEach(function (p) { types[p.type] = true; });
+    var items = [];
+    if (l.free_per_day) items.push('每天免费抽 ' + esc(l.free_per_day) + ' 次' + (l.daily_max ? '，每天最多抽 ' + esc(l.daily_max) + ' 次' : '') + '；免费次数当天有效。');
+    if (types.traffic) items.push('<strong>流量奖品用来抵扣本期已用流量，不会增加套餐流量上限</strong>；已用不足时只抵扣到 0。');
+    if (types.days) items.push('会员天数奖品直接延长当前套餐的到期时间。');
+    if (types.balance) items.push('余额奖品直接到账，可用于购买或续费。');
+    if (types.coupon) items.push('优惠券奖品会生成一个只能用 1 次的专属优惠码，见下方记录。');
+    items.push('奖品库存抽完后，该格子会变成「谢谢参与」。');
+    return '<section class="ios-card sl-lt-rules"><div class="sl-lt-rec-h"><b>活动规则</b></div><ul>' +
+      items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></section>';
   }
 
   function formatRelTime(ts) {
@@ -4570,7 +4586,7 @@
       setTimeout(function () {
         state.lottery = result.status || state.lottery;
         render();
-        openLotteryResult(result.record);
+        openLotteryResult(result.record, result.traffic);
         if (result.record && (result.record.type === 'traffic' || result.record.type === 'days' || result.record.type === 'balance')) {
           loadDashboardData(true).catch(function () {});
         }
@@ -4610,7 +4626,21 @@
     if (!reduce) { light(0); setTimeout(tick, 70); }
   }
 
-  function openLotteryResult(rec) {
+  function lotteryTrafficBox(t) {
+    var html = '<div class="sl-ac-tipbox is-inline"><b>' + ICONS.alert + '这份流量怎么用</b>' +
+      '<p>流量奖励会抵扣你本期<strong>已用流量</strong>，不会增加套餐流量上限，相当于把用掉的流量还给你。</p></div>';
+    if (t && t.used_before_mb != null) {
+      html += '<div class="sl-ac-flow3">' +
+        '<div><span>已用流量</span><b>' + esc(checkinMbText(Math.round(t.used_before_mb), true)) + '</b></div>' +
+        '<i aria-hidden="true">→</i>' +
+        '<div><span>抵扣后</span><b class="is-good">' + esc(checkinMbText(Math.round(t.used_after_mb), true)) + '</b></div>' +
+        (t.limit_mb ? '<div><span>套餐上限</span><b>' + esc(checkinMbText(Math.round(t.limit_mb), true)) + '</b><small>不变</small></div>' : '') +
+      '</div>';
+    }
+    return html;
+  }
+
+  function openLotteryResult(rec, traffic) {
     if (!rec) return;
     var none = rec.type === 'none';
     var p = (state.lottery && state.lottery.prizes || []).find(function (x) { return x.id === rec.prize_id; });
@@ -4622,6 +4652,7 @@
         '<div class="sl-lt-result-big">' + (none ? '🍀' : esc(big[0]) + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '')) + '</div>' +
         '<div class="sl-lt-result-name">' + esc(none ? '谢谢参与，下次好运' : rec.name) + '</div>' +
         (rec.detail && !code ? '<div class="sl-lt-result-detail">' + esc(rec.detail) + '</div>' : '') +
+        (rec.type === 'traffic' ? lotteryTrafficBox(traffic) : '') +
         (code ? '<div class="sl-act-code" style="border-color:#8b2cff;color:#8b2cff"><div><small>你的专属优惠码，下单时填写</small><b>' + esc(code) + '</b></div>' +
           '<button type="button" class="ios-btn ios-btn-sm sl-act-copy" data-action="lottery-copy" data-code="' + esc(code) + '">' + ICONS.copy + '复制</button></div>' : '') +
         '<div class="sl-lt-result-actions">' +
@@ -4663,7 +4694,7 @@
       '<div class="sl-ck-home">' +
         '<span class="sl-ck-home-icon" aria-hidden="true">' + ICONS.calendar + '<i class="sl-ck-dot"></i></span>' +
         '<span class="sl-ck-home-text"><b>今日签到可领 ' + esc(checkinMbText(c.today_reward_mb, true)) + '</b>' +
-          '<span>' + (c.streak > 0 ? '已连续签到 ' + esc(c.streak) + ' 天，别断哦' : '连续签到奖励越来越多') + '</span></span>' +
+          '<span>抵扣已用流量 · ' + (c.streak > 0 ? '已连续 ' + esc(c.streak) + ' 天，别断哦' : '连续签到奖励递增') + '</span></span>' +
         '<button type="button" class="sl-ck-home-btn" data-action="do-checkin">签到</button>' +
       '</div>'
     );
@@ -4675,45 +4706,6 @@
     var max = days.reduce(function (m, d) { return d.mb > m.mb ? d : m; }, days[0]);
     if (c.streak > 0) return '已连续签到 <b>' + esc(c.streak) + '</b> 天，第 ' + esc(max.day) + ' 天领 ' + esc(checkinMbText(max.mb, true));
     return '连续签到奖励递增，第 ' + esc(max.day) + ' 天领 ' + esc(checkinMbText(max.mb, true));
-  }
-
-  // 活动中心顶部的签到卡
-  function renderCheckinCard() {
-    var c = state.checkin;
-    if (!c || !c.enable) return '';
-    var days = c.days || [];
-    var strip = days.map(function (d) {
-      var label = d.state === 'today' || d.state === 'done_today' ? '今天' : d.day + '天';
-      var foot = d.state === 'done' || d.state === 'done_today' ? '已领' : (d.state === 'today' ? (c.can_checkin ? '可领' : '') : '');
-      var isMax = d.day === days.length && days.length > 1;
-      return '<span class="sl-ck-day is-' + d.state + (isMax ? ' is-max' : '') + '">' +
-        '<i>' + label + '</i><b>' + esc(checkinMbText(d.mb)) + '</b>' + '<em>' + foot + '</em></span>';
-    }).join('');
-    var btn;
-    if (c.can_checkin) {
-      btn = '<button type="button" class="sl-ck-btn" data-action="do-checkin">签到领 ' + esc(checkinMbText(c.today_reward_mb, true)) + ' 流量</button>';
-    } else if (c.checked_today) {
-      var next = days.length ? days[(days.findIndex(function (d) { return d.state === 'done_today'; }) + 1) % days.length] : null;
-      btn = '<button type="button" class="sl-ck-btn is-done" disabled>今日已签到' + (next ? ' · 明天可领 ' + esc(checkinMbText(next.mb, true)) : '') + '</button>';
-    } else if (c.reason === 'no_plan') {
-      btn = '<button type="button" class="sl-ck-btn is-muted" data-nav="plan">' + esc(c.reason_text || '开通订阅后即可签到') + ' ›</button>';
-    } else {
-      btn = '<button type="button" class="sl-ck-btn is-done" disabled>' + esc(c.reason_text || '暂不可签到') + '</button>';
-    }
-    var granted = c.checked_today && c.today_granted_mb != null && c.today_granted_mb < c.today_reward_mb
-      ? '<div class="sl-ck-note">今天本期已用流量不足，实际抵扣了 ' + esc(c.today_granted_mb) + ' MB</div>' : '';
-    return (
-      '<section class="ios-card sl-ck-card" aria-label="每日签到">' +
-        '<div class="sl-ck-head">' +
-          '<div><div class="sl-ck-title">每日签到</div><div class="sl-ck-sub">' + checkinNextHint(c) + '</div></div>' +
-          '<div class="sl-ck-badge"><b>' + esc(c.streak || 0) + '</b><span>天</span></div>' +
-        '</div>' +
-        '<div class="sl-ck-days" style="--n:' + days.length + '">' + strip + '</div>' +
-        btn + granted +
-        '<div class="sl-ck-foot">奖励直接抵扣本期已用流量，下次流量重置时清零 · 断签从第 1 天重新算' +
-          (c.month_days ? ' · 本月已签 ' + esc(c.month_days) + ' 天' : '') + '</div>' +
-      '</section>'
-    );
   }
 
   var checkinBusy = false;
@@ -4736,38 +4728,242 @@
     }).finally(function () { checkinBusy = false; });
   }
 
+  // 流量奖励（签到、抽奖）都是抵扣已用流量，不加流量上限：统一一句话，到处复用
+  var TRAFFIC_REWARD_TIP = '流量奖励用来抵扣本期已用流量，不会增加套餐流量上限';
+
+  function openTrafficRewardTip() {
+    var c = state.checkin || {};
+    var used = c.used_mb != null ? Number(c.used_mb) : null;
+    openSheet('流量奖励怎么用', (
+      '<div class="sl-ac-tipsheet">' +
+        '<div class="sl-ac-tipbox"><b>' + ICONS.alert + '是「抵扣已用」，不是「加上限」</b>' +
+          '<p>签到和抽奖得到的流量，会从你本期<strong>已用流量</strong>里扣掉，相当于把用掉的流量还给你；套餐的流量上限不变。</p></div>' +
+        '<ul class="sl-ac-tiplist">' +
+          '<li>例：已用 38.6 GB、上限 100 GB，领 1 GB 后已用变成 37.6 GB，上限还是 100 GB。</li>' +
+          '<li>本期已用不足时，只抵扣到 0，多出的部分不保留。</li>' +
+          '<li>下次流量重置时，已用流量本来就会清零。</li>' +
+        '</ul>' +
+        (used != null ? '<div class="sl-ac-tipnow">你本期已用 <b>' + esc(checkinMbText(Math.round(used), true)) + '</b></div>' : '') +
+        '<button type="button" class="ios-btn ios-btn-gray sl-act-later" data-action="close-sheet">知道了</button>' +
+      '</div>'
+    ), function (root) {
+      var ok = root.querySelector('[data-action="close-sheet"]');
+      if (ok) ok.addEventListener('click', function () { closeSheet(); });
+    });
+  }
+
+  /* ---- 活动中心：福利概览 + 每日福利 + 活动流 ---- */
+  var ACTIVITY_REMIND_KEY = 'SL_ACTIVITY_REMIND';
+  function remindList() {
+    try { return (JSON.parse(localStorage.getItem(ACTIVITY_REMIND_KEY) || '[]') || []).map(String); } catch (e) { return []; }
+  }
+  function saveRemindList(list) {
+    try { localStorage.setItem(ACTIVITY_REMIND_KEY, JSON.stringify(list.slice(-30))); } catch (e) {}
+  }
+  function toggleActivityRemind(id) {
+    var list = remindList();
+    var i = list.indexOf(String(id));
+    if (i === -1) { list.push(String(id)); toast('活动开始后，打开首页时会提醒你'); }
+    else { list.splice(i, 1); toast('已取消提醒'); }
+    saveRemindList(list);
+    render();
+  }
+
+  function mbBig(mb) {
+    mb = Number(mb) || 0;
+    if (mb >= 1024) return [String(Math.round(mb / 102.4) / 10), 'GB'];
+    return [String(Math.round(mb * 10) / 10), 'MB'];
+  }
+
+  function renderActivityHero(ck, lt, ongoing) {
+    var todo = 0;
+    var stats = [];
+    if (ck) {
+      if (ck.can_checkin) todo++;
+      var t = mbBig(ck.today_reward_mb);
+      stats.push(ck.can_checkin ? [t[0], t[1], '今日签到可领'] : (ck.checked_today ? ['✓', '', '今日已签到'] : ['—', '', '暂不可签到']));
+    }
+    if (lt) {
+      var left = lt.running && lt.chance ? lt.chance.left : 0;
+      if (left > 0 && !lt.reason) todo++;
+      stats.push([String(left), '次', '抽奖机会']);
+    }
+    if (ck) {
+      var m = mbBig(ck.month_granted_mb);
+      stats.push([m[0], m[1], '本月已抵扣流量']);
+    }
+    if (stats.length < 3) stats.push([String(ongoing), '个', '进行中活动']);
+    var title = todo > 0 ? '今天还有 ' + todo + ' 份福利没领' : (ck || lt ? '今天的福利都领完了' : '限时活动');
+    var sub = todo > 0 ? '签到领流量、抽奖赢好礼，限时优惠别错过' : (ck || lt ? '明天 0 点刷新，记得再来' : (ongoing ? '站内正在进行的优惠和活动都在这里' : '暂时没有进行中的活动'));
+    return (
+      '<section class="sl-ac-hero">' +
+        '<div class="sl-ac-hero-t">' + esc(title) + '</div>' +
+        '<div class="sl-ac-hero-s">' + esc(sub) + '</div>' +
+        '<div class="sl-ac-stats">' + stats.slice(0, 3).map(function (s) {
+          return '<div class="sl-ac-stat"><b>' + esc(s[0]) + (s[1] ? '<small>' + esc(s[1]) + '</small>' : '') + '</b><span>' + esc(s[2]) + '</span></div>';
+        }).join('') + '</div>' +
+      '</section>'
+    );
+  }
+
+  // 每日福利：签到卡
+  function renderCheckinTile(c) {
+    var days = c.days || [];
+    var max = days.length ? days.reduce(function (m, d) { return d.mb > m.mb ? d : m; }, days[0]) : null;
+    var sub = c.streak > 0 ? '连续 ' + c.streak + ' 天' : '连续签到递增';
+    if (max) sub += ' · 第 ' + max.day + ' 天 ' + checkinMbText(max.mb, true);
+    var dots = days.map(function (d) {
+      var cls = d.state === 'done' || d.state === 'done_today' ? 'is-done' : (d.state === 'today' ? 'is-today' : '');
+      if (d === max && d.state === 'todo') cls = 'is-max';
+      return '<span class="' + cls + '" title="第 ' + d.day + ' 天 ' + esc(checkinMbText(d.mb, true)) + '">' + (d.state === 'done' || d.state === 'done_today' ? '✓' : d.day) + '</span>';
+    }).join('');
+    var big;
+    var btn;
+    if (c.can_checkin) {
+      big = '今天可领 <b>' + esc(mbBig(c.today_reward_mb)[0]) + '</b> ' + esc(mbBig(c.today_reward_mb)[1]);
+      btn = '<button type="button" class="sl-ac-go is-orange" data-action="do-checkin">签到领取</button>';
+    } else if (c.checked_today) {
+      var idx = days.findIndex(function (d) { return d.state === 'done_today'; });
+      var next = days.length ? days[(idx + 1) % days.length] : null;
+      var g = c.today_granted_mb != null ? Number(c.today_granted_mb) : Number(c.today_reward_mb);
+      big = '今天已抵扣 <b>' + esc(mbBig(g)[0]) + '</b> ' + esc(mbBig(g)[1]);
+      btn = '<button type="button" class="sl-ac-go is-done" disabled>' + (next ? '明天可领 ' + esc(checkinMbText(next.mb, true)) : '今日已签到') + '</button>';
+    } else if (c.reason === 'no_plan') {
+      big = '<span class="sl-ac-dim">' + esc(c.reason_text || '开通订阅后即可签到') + '</span>';
+      btn = '<button type="button" class="sl-ac-go is-soft" data-nav="plan">去开通 ›</button>';
+    } else {
+      big = '<span class="sl-ac-dim">' + esc(c.reason_text || '暂不可签到') + '</span>';
+      btn = '<button type="button" class="sl-ac-go is-done" disabled>暂不可签到</button>';
+    }
+    var short = c.checked_today && c.today_granted_mb != null && c.today_granted_mb < c.today_reward_mb;
+    return (
+      '<section class="sl-ac-tile" aria-label="每日签到">' +
+        '<div class="sl-ac-tile-h"><i style="background:linear-gradient(135deg,#ffb340,#ff6b35)">' + ICONS.calendar + '</i>每日签到</div>' +
+        '<div class="sl-ac-tile-sub">' + esc(sub) + '</div>' +
+        '<div class="sl-ac-dots" style="--n:' + days.length + '">' + dots + '</div>' +
+        '<div class="sl-ac-big">' + big + '</div>' +
+        '<button type="button" class="sl-ac-tip" data-action="traffic-tip">' + ICONS.alert + (short ? '已用流量不足，只抵扣到 0' : '抵扣已用流量，不加上限') + '</button>' +
+        btn +
+      '</section>'
+    );
+  }
+
+  // 每日福利：抽奖卡
+  function renderLotteryTile(l) {
+    var upcoming = l.start_at && l.start_at > Date.now() / 1000;
+    var left = l.chance ? l.chance.left : 0;
+    var mini = '';
+    for (var i = 0; i < 9; i++) mini += '<span></span>';
+    var big = upcoming ? '<span class="sl-ac-dim">' + esc(activityLeftText({ start_at: l.start_at, end_at: l.end_at })) + '</span>' :
+      (l.reason ? '<span class="sl-ac-dim">' + esc(l.reason) + '</span>' : '剩余 <b>' + esc(left) + '</b> 次');
+    var src = l.sources || {};
+    var hint = left > 0 || upcoming ? (l.free_per_day ? '每天免费 ' + l.free_per_day + ' 次' : '') :
+      (src.checkin > 0 ? '签到可再得 ' + src.checkin + ' 次' : (src.order > 0 ? '下单可得 ' + src.order + ' 次' : '明天再来'));
+    return (
+      '<section class="sl-ac-tile is-lottery" aria-label="' + esc(l.title || '幸运抽奖') + '">' +
+        '<div class="sl-ac-mini9" aria-hidden="true">' + mini + '</div>' +
+        '<div class="sl-ac-tile-h"><i style="background:' + ACTIVITY_COLORS.violet[0] + '">' + ICONS.star + '</i>' + esc(l.title || '幸运抽奖') + '</div>' +
+        '<div class="sl-ac-tile-sub">' + esc(lotteryTopPrize(l)) + '</div>' +
+        '<div class="sl-ac-big is-lt">' + big + '</div>' +
+        '<div class="sl-ac-tile-hint">' + esc(hint) + '</div>' +
+        '<button type="button" class="sl-ac-go is-violet" data-nav="lottery">' + (upcoming ? '看看奖品' : (left > 0 ? '去抽奖' : '查看记录')) + '</button>' +
+      '</section>'
+    );
+  }
+
+  function activityCtaHtml(a, extraCls) {
+    var c = activityColor(a);
+    return activityHasCta(a) ? '<span class="sl-ac-btn' + (extraCls || '') + '" style="background:' + c[1] + '">' + esc(a.action_text) + '</span>' :
+      '<span class="sl-ac-btn is-ghost' + (extraCls || '') + '">详情</span>';
+  }
+
+  // 精选：进行中活动里排第一的，大横幅 + 倒计时
+  function renderActivityFeature(a) {
+    var c = activityColor(a);
+    var cover = a.img_url && isSafeUrl(a.img_url) ? 'center / cover no-repeat url(&quot;' + esc(a.img_url) + '&quot;), ' + c[0] : c[0];
+    var timer;
+    if (a.end_at) {
+      var s = Math.max(0, Number(a.end_at) - Date.now() / 1000);
+      timer = '<span class="sl-ac-timer">距结束 <b>' + pad2(Math.floor(s / 86400)) + '</b>天<b>' + pad2(Math.floor(s % 86400 / 3600)) + '</b>时<b>' + pad2(Math.floor(s % 3600 / 60)) + '</b>分</span>';
+    } else {
+      timer = '<span class="sl-ac-timer">长期有效</span>';
+    }
+    return (
+      '<button type="button" class="sl-ac-feature" data-action="open-activity" data-activity-id="' + esc(a.id) + '">' +
+        '<span class="sl-ac-feature-top" style="background:' + cover + '">' +
+          '<span class="sl-ac-feature-tag">' + esc(ACTIVITY_TYPES[a.type] || '活动') + ' · 精选</span>' +
+          (a.img_url ? '' : '<span class="sl-ac-feature-k">' + esc(a.badge_value || '惠') + (a.badge_unit ? '<small>' + esc(a.badge_unit) + '</small>' : '') + '</span>') +
+          '<span class="sl-ac-feature-t">' + esc(a.title) + '</span>' +
+          (a.subtitle ? '<span class="sl-ac-feature-s">' + esc(a.subtitle) + '</span>' : '') +
+        '</span>' +
+        '<span class="sl-ac-feature-bot">' + timer + activityCtaHtml(a, ' is-lg') + '</span>' +
+      '</button>'
+    );
+  }
+
+  function activityRowHtml(a) {
+    var c = activityColor(a);
+    var st = activityStatus(a);
+    return (
+      '<button type="button" class="sl-ac-row' + (st === 'ended' ? ' is-ended' : '') + '" data-action="open-activity" data-activity-id="' + esc(a.id) + '">' +
+        '<span class="sl-ac-ico" style="background:' + c[0] + '"><b>' + esc(a.badge_value || '惠') + '</b>' + (a.badge_unit ? '<span>' + esc(a.badge_unit) + '</span>' : '') + '</span>' +
+        '<span class="sl-ac-row-m">' +
+          '<b>' + esc(a.title) + '</b>' +
+          (a.subtitle ? '<span class="sl-ac-row-sub">' + esc(a.subtitle) + '</span>' : '') +
+          '<span class="sl-act-left is-' + st + '">' + ICONS.clock + esc(activityLeftText(a)) + '</span>' +
+        '</span>' +
+        (st === 'ongoing' ? activityCtaHtml(a) : '') +
+      '</button>'
+    );
+  }
+
+  function activitySoonHtml(a, reminded) {
+    var c = activityColor(a);
+    return (
+      '<div class="sl-ac-soon">' +
+        '<button type="button" class="sl-ac-soon-main" data-action="open-activity" data-activity-id="' + esc(a.id) + '">' +
+          '<span class="sl-ac-ico" style="background:' + c[0] + '"><b>' + esc(a.badge_value || '新') + '</b>' + (a.badge_unit ? '<span>' + esc(a.badge_unit) + '</span>' : '') + '</span>' +
+          '<span class="sl-ac-row-m"><b>' + esc(a.title) + '</b><span class="sl-ac-soon-when">' + esc(activityLeftText(a)) + '</span></span>' +
+        '</button>' +
+        '<button type="button" class="sl-ac-bell' + (reminded ? ' is-on' : '') + '" data-action="activity-remind" data-activity-id="' + esc(a.id) + '" aria-pressed="' + reminded + '">' +
+          (reminded ? ICONS.check + '已提醒' : ICONS.bell + '提醒我') + '</button>' +
+      '</div>'
+    );
+  }
+
   function renderActivities() {
     var all = activityList();
-    var types = [];
-    all.forEach(function (a) { if (types.indexOf(a.type) === -1) types.push(a.type); });
-    var filter = state.activityFilter && types.indexOf(state.activityFilter) !== -1 ? state.activityFilter : 'all';
-    var list = filter === 'all' ? all : all.filter(function (a) { return a.type === filter; });
-    var groups = [['ongoing', '进行中'], ['upcoming', '即将开始'], ['ended', '已结束']];
-    var body = groups.map(function (g) {
-      var items = list.filter(function (a) { return activityStatus(a) === g[0]; });
-      if (!items.length) return '';
-      return '<div><div class="ios-section-title">' + g[1] + ' · ' + items.length + '</div>' +
-        '<div class="sl-act-list">' + items.map(function (a) { return activityTicketHtml(a, { sub: true, wide: true }); }).join('') + '</div></div>';
-    }).join('');
-    var tabs = types.length > 1 ?
-      '<div class="ios-seg sl-act-tabs" role="tablist">' +
-        [['all', '全部']].concat(types.map(function (t) { return [t, ACTIVITY_TYPES[t] || '活动']; })).map(function (t) {
-          return '<button type="button" role="tab" aria-selected="' + (filter === t[0]) + '" class="' + (filter === t[0] ? 'is-active' : '') + '" data-activity-filter="' + esc(t[0]) + '">' + esc(t[1]) + '</button>';
-        }).join('') +
-      '</div>' : '';
-    var checkinCard = renderCheckinCard();
+    var ck = state.checkin && state.checkin.enable ? state.checkin : null;
+    var lt = lotteryVisible() ? state.lottery : null;
+    var ongoing = all.filter(function (a) { return activityStatus(a) === 'ongoing'; });
+    var upcoming = all.filter(function (a) { return activityStatus(a) === 'upcoming'; });
+    var ended = all.filter(function (a) { return activityStatus(a) === 'ended'; });
+    if (!ck && !lt && !all.length) {
+      return '<div class="ios-card ios-card-pad sl-act-empty">' +
+        '<div class="sl-act-empty-icon" aria-hidden="true">' + ICONS.sparkle + '</div>' +
+        '<div style="font-weight:600">暂时没有活动</div>' +
+        '<div class="sl-muted" style="font-size:13px;margin-top:4px">有新活动时会出现在这里和首页，记得常来看看。</div>' +
+      '</div>';
+    }
+    // 精选：优先勾了「首页展示」的，其次第一个进行中的
+    var feature = ongoing.find(function (a) { return a.home; }) || ongoing[0] || null;
+    var rest = ongoing.filter(function (a) { return a !== feature; });
+    var reminds = remindList();
+    var daily = (ck ? renderCheckinTile(ck) : '') + (lt ? renderLotteryTile(lt) : '');
+    var endedOpen = !!state.activityEndedOpen;
     return (
-      '<div class="sl-stack-col">' +
-        checkinCard +
-        (lotteryVisible() ? '<div class="sl-act-list">' + lotteryTicketHtml({ sub: true, wide: true }) + '</div>' : '') +
-        tabs +
-        (body || (checkinCard || lotteryVisible() ? '' :
-          '<div class="ios-card ios-card-pad sl-act-empty">' +
-            '<div class="sl-act-empty-icon" aria-hidden="true">' + ICONS.sparkle + '</div>' +
-            '<div style="font-weight:600">暂时没有活动</div>' +
-            '<div class="sl-muted" style="font-size:13px;margin-top:4px">有新活动时会出现在这里和首页，记得常来看看。</div>' +
-          '</div>'
-        )) +
+      '<div class="sl-stack-col sl-ac">' +
+        renderActivityHero(ck, lt, ongoing.length) +
+        (daily ? '<div class="sl-ac-sec"><b>每日福利</b><small>每天 0 点刷新</small></div>' +
+          '<div class="sl-ac-daily' + (ck && lt ? '' : ' is-single') + '">' + daily + '</div>' : '') +
+        (ongoing.length ? '<div class="sl-ac-sec"><b>限时活动</b><small>' + ongoing.length + ' 个进行中</small></div>' +
+          '<div class="sl-ac-flow">' + renderActivityFeature(feature) +
+            (rest.length ? '<div class="sl-ac-list">' + rest.map(activityRowHtml).join('') + '</div>' : '') +
+          '</div>' : '') +
+        (upcoming.length ? '<div class="sl-ac-sec"><b>即将开始</b><small>设提醒，开始时首页告诉你</small></div>' +
+          '<div class="sl-ac-soons">' + upcoming.map(function (a) { return activitySoonHtml(a, reminds.indexOf(String(a.id)) !== -1); }).join('') + '</div>' : '') +
+        (ended.length ? '<button type="button" class="sl-ac-ended" data-action="toggle-ended" aria-expanded="' + endedOpen + '"><span>已结束的活动 · ' + ended.length + '</span><span>' + (endedOpen ? '收起' : '展开') + ' ›</span></button>' +
+          (endedOpen ? '<div class="sl-ac-list">' + ended.map(activityRowHtml).join('') + '</div>' : '') : '') +
       '</div>'
     );
   }
@@ -4866,9 +5062,16 @@
     if (state.route !== 'dashboard' || state.sheetOpen || state.activityPopupDone) return;
     var seen = [];
     try { seen = JSON.parse(localStorage.getItem(ACTIVITY_POPUP_KEY) || '[]') || []; } catch (e) { seen = []; }
-    var a = activityList().find(function (x) {
-      return x.popup && activityStatus(x) === 'ongoing' && seen.indexOf(x.id + ':' + x.updated_at) === -1;
-    });
+    // 用户在「即将开始」点过「提醒我」的活动，开始后优先弹一次
+    var reminds = remindList();
+    var a = activityList().find(function (x) { return reminds.indexOf(String(x.id)) !== -1 && activityStatus(x) === 'ongoing'; });
+    if (a) {
+      saveRemindList(reminds.filter(function (id) { return id !== String(a.id); }));
+    } else {
+      a = activityList().find(function (x) {
+        return x.popup && activityStatus(x) === 'ongoing' && seen.indexOf(x.id + ':' + x.updated_at) === -1;
+      });
+    }
     if (!a) return;
     state.activityPopupDone = true;
     seen.push(a.id + ':' + a.updated_at);
@@ -5465,11 +5668,14 @@
     document.querySelectorAll('[data-action="do-checkin"]').forEach(function (el) {
       el.addEventListener('click', function (ev) { ev.stopPropagation(); doCheckin(el); });
     });
-    document.querySelectorAll('[data-activity-filter]').forEach(function (el) {
-      el.addEventListener('click', function () {
-        state.activityFilter = el.getAttribute('data-activity-filter');
-        render();
-      });
+    document.querySelectorAll('[data-action="activity-remind"]').forEach(function (el) {
+      el.addEventListener('click', function () { toggleActivityRemind(el.getAttribute('data-activity-id')); });
+    });
+    document.querySelectorAll('[data-action="toggle-ended"]').forEach(function (el) {
+      el.addEventListener('click', function () { state.activityEndedOpen = !state.activityEndedOpen; render(); });
+    });
+    document.querySelectorAll('[data-action="traffic-tip"]').forEach(function (el) {
+      el.addEventListener('click', function (ev) { ev.stopPropagation(); openTrafficRewardTip(); });
     });
     if (state.route === 'dashboard' && !state.loadingRoute) maybePopupActivity();
     document.querySelectorAll('[data-action="open-notice-list"]').forEach(function (el) {

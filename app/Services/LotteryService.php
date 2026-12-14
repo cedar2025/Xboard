@@ -171,7 +171,8 @@ class LotteryService
         }
         $s = self::settings();
 
-        $record = DB::transaction(function () use ($user, $now, $s) {
+        $usedBefore = null;
+        $record = DB::transaction(function () use ($user, $now, $s, &$usedBefore) {
             /** @var User $fresh */
             $fresh = User::lockForUpdate()->find($user->id);
             $today = LotteryRecord::where('user_id', $fresh->id)->where('created_at', '>=', self::todayStart($now));
@@ -193,6 +194,9 @@ class LotteryService
             $prize = $this->roll();
             $detail = null;
             if ($prize) {
+                if ($prize->type === 'traffic') {
+                    $usedBefore = (int) $fresh->u + (int) $fresh->d;
+                }
                 $detail = $this->grant($fresh, $prize);
                 $prize->sent += 1;
                 if ($prize->stock !== null) {
@@ -213,8 +217,15 @@ class LotteryService
         });
 
         $user->refresh();
+        // 流量奖品是抵扣已用流量，返回抵扣前后的已用和不变的上限，让中奖弹窗讲清楚
+        $traffic = $usedBefore === null ? null : [
+            'used_before_mb' => round($usedBefore / CheckinService::MB, 1),
+            'used_after_mb' => round(((int) $user->u + (int) $user->d) / CheckinService::MB, 1),
+            'limit_mb' => round((int) $user->transfer_enable / CheckinService::MB, 1),
+        ];
         return [
             'record' => self::recordPublic($record),
+            'traffic' => $traffic,
             'message' => $record->prize_id ? "恭喜抽中 {$record->prize_name}" : '差一点点，下次好运',
             'status' => $this->status($user),
         ];
@@ -245,9 +256,9 @@ class LotteryService
                 $bytes = $prize->value * CheckinService::MB;
                 $granted = CheckinService::deductUsed($user, $bytes);
                 if ($granted >= $bytes) {
-                    return "已抵扣 {$prize->value} MB 已用流量";
+                    return "已抵扣 {$prize->value} MB 已用流量（流量上限不变）";
                 }
-                return '本期已用流量不足，已抵扣 ' . round($granted / CheckinService::MB, 1) . ' MB';
+                return '本期已用流量不足，已抵扣 ' . round($granted / CheckinService::MB, 1) . ' MB 已用流量（流量上限不变）';
             case 'days':
                 if (empty($user->expired_at)) {
                     return '当前是长期套餐，无需延长';
