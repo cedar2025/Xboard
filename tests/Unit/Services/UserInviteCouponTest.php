@@ -24,6 +24,7 @@ class UserInviteCouponTest extends TestCase
         $owner = $this->makeUser('owner@example.com', 1);
         $friend = $this->makeUser('friend@example.com', 2);
         $plan = $this->makePlan();
+        $this->makePaidOrder($owner, $plan, 'owner-paid-1');
         $coupon = $this->makeCoupon($owner);
 
         $order = OrderService::createFromRequest($friend, $plan, Plan::PERIOD_MONTHLY, $coupon->code);
@@ -64,12 +65,27 @@ class UserInviteCouponTest extends TestCase
             'total_amount' => 100, 'status' => Order::STATUS_COMPLETED,
             'created_at' => time(), 'updated_at' => time(),
         ]);
+        $this->makePaidOrder($owner, $plan, 'owner-paid-4');
         $coupon = $this->makeCoupon($owner);
 
         $order = OrderService::createFromRequest($friend, $plan, Plan::PERIOD_MONTHLY, $coupon->code);
 
         $this->assertSame($owner->id, (int) User::find($friend->id)->invite_user_id);
         $this->assertSame($owner->id, (int) $order->invite_user_id);
+    }
+
+    public function test_unpaid_owner_coupon_discounts_without_binding(): void
+    {
+        // 码主没买过正式套餐（自邀请小号）：只打折、不绑关系、不给佣金
+        $owner = $this->makeUser('owner5@example.com', 8);
+        $friend = $this->makeUser('friend5@example.com', 9);
+        $plan = $this->makePlan();
+        $coupon = $this->makeCoupon($owner);
+
+        $order = OrderService::createFromRequest($friend, $plan, Plan::PERIOD_MONTHLY, $coupon->code);
+
+        $this->assertEmpty(User::find($friend->id)->invite_user_id);
+        $this->assertSame(188, (int) $order->discount_amount);
     }
 
     public function test_owner_cannot_use_own_coupon(): void
@@ -83,6 +99,16 @@ class UserInviteCouponTest extends TestCase
         $service->setUserId($owner->id);
         $this->expectException(ApiException::class);
         $service->check();
+    }
+
+    private function makePaidOrder(User $user, Plan $plan, string $tradeNo): void
+    {
+        Order::create([
+            'user_id' => $user->id, 'plan_id' => $plan->id, 'type' => Order::TYPE_NEW_PURCHASE,
+            'period' => Plan::PERIOD_MONTHLY, 'trade_no' => $tradeNo,
+            'total_amount' => 1888, 'status' => Order::STATUS_COMPLETED,
+            'created_at' => time(), 'updated_at' => time(),
+        ]);
     }
 
     private function makeCoupon(User $owner): Coupon
