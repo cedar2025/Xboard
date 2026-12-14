@@ -168,6 +168,18 @@
       .sl-widget{padding:11px 10px}
       .sl-widget-val{font-size:20px}
     }
+    /* 滚动条：预留位置防抖动；鼠标设备上用细圆角滚动条，深浅色自适应，手机不受影响 */
+    html{scrollbar-gutter:stable;--sb-thumb:rgba(60,60,67,.24);--sb-thumb-hover:rgba(60,60,67,.42);--sb-thumb-active:rgba(60,60,67,.56)}
+    html.dark{--sb-thumb:rgba(235,235,245,.2);--sb-thumb-hover:rgba(235,235,245,.36);--sb-thumb-active:rgba(235,235,245,.5)}
+    @media (hover:hover) and (pointer:fine){
+      ::-webkit-scrollbar{width:12px;height:12px}
+      ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+      ::-webkit-scrollbar-button{display:none;width:0;height:0}
+      ::-webkit-scrollbar-thumb{background-color:var(--sb-thumb);background-clip:padding-box;border:3px solid transparent;border-radius:999px;min-height:40px;min-width:40px}
+      ::-webkit-scrollbar-thumb:hover{background-color:var(--sb-thumb-hover);border-width:2px}
+      ::-webkit-scrollbar-thumb:active{background-color:var(--sb-thumb-active);border-width:2px}
+    }
+    @supports not selector(::-webkit-scrollbar){html{scrollbar-color:var(--sb-thumb) transparent}*{scrollbar-width:thin}}
   </style>
 </head>
 
