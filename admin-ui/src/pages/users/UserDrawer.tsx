@@ -10,8 +10,9 @@ import { copyText, formatBytes, formatCents, formatDate, formatRelative, formatY
 import { ORDER_STATUS, ORDER_TYPE, periodLabel, type Order, type User } from '../../lib/types';
 import { ExpireCell, TrafficCell } from './cells';
 import { UserEditForm } from './UserEditForm';
+import { UserTimeline } from './UserTimeline';
 
-export type DrawerTab = 'overview' | 'edit' | 'orders' | 'traffic' | 'reset';
+export type DrawerTab = 'overview' | 'edit' | 'orders' | 'timeline' | 'traffic' | 'reset';
 
 const COMMISSION_TYPE: Record<number, string> = { 0: '跟随系统设置', 1: '循环返利', 2: '首次返利' };
 
@@ -102,6 +103,7 @@ export function UserDrawer({ userId, initialTab, onClose, onChanged, onDeleted, 
               { value: 'overview', label: '概览' },
               { value: 'edit', label: '编辑资料' },
               { value: 'orders', label: '订单' },
+              { value: 'timeline', label: '时间线' },
               { value: 'traffic', label: '流量记录' },
               { value: 'reset', label: '流量重置' },
             ]}
@@ -121,6 +123,7 @@ export function UserDrawer({ userId, initialTab, onClose, onChanged, onDeleted, 
           )}
           {tab === 'edit' && <UserEditForm user={user} onSaved={() => { changed(); setTab('overview'); }} onCancel={() => setTab('overview')} />}
           {tab === 'orders' && <UserOrders userId={user.id} />}
+          {tab === 'timeline' && <UserTimeline userId={user.id} />}
           {tab === 'traffic' && <UserTraffic userId={user.id} />}
           {tab === 'reset' && <TrafficReset user={user} onDone={changed} />}
         </>

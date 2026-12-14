@@ -7,12 +7,14 @@ use App\Http\Requests\Admin\UserGenerate;
 use App\Http\Requests\Admin\UserSendMail;
 use App\Http\Requests\Admin\UserUpdate;
 use App\Jobs\SendEmailJob;
+use App\Models\MailSchedule;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\AuthService;
 use App\Services\NodeSyncService;
 use App\Services\Plugin\HookManager;
 use App\Services\UserService;
+use App\Services\UserTimelineService;
 use App\Traits\QueryOperators;
 use App\Utils\Helper;
 use Illuminate\Database\Eloquent\Builder;
@@ -610,15 +612,48 @@ class UserController extends Controller
 
     public function sendMail(UserSendMail $request)
     {
+        $scopeInfo = $this->resolveScope($request);
+        if ($scopeInfo['scope'] === 'selected' && empty($scopeInfo['user_ids'])) {
+            return $this->fail([422, 'user_ids不能为空']);
+        }
+
+        // 定时群发：存起来，由 mail:send-scheduled 到点发送；按筛选条件选人时，条件在发送那一刻重新计算
+        $sendAt = (int) $request->input('send_at', 0);
+        if ($sendAt > 0) {
+            if ($sendAt < time() + 60) {
+                return $this->fail([422, '定时发送时间至少要在 1 分钟后']);
+            }
+            if ($sendAt > time() + 90 * 86400) {
+                return $this->fail([422, '定时发送时间不能超过 90 天']);
+            }
+            $schedule = MailSchedule::create([
+                'subject' => (string) $request->input('subject'),
+                'content' => (string) $request->input('content'),
+                'payload' => $request->only(['scope', 'user_ids', 'filter', 'sort', 'sort_type']),
+                'scope_text' => mb_substr((string) $request->input('scope_text', ''), 0, 255),
+                'send_at' => $sendAt,
+                'status' => MailSchedule::STATUS_PENDING,
+                'admin_id' => $request->user()?->id,
+            ]);
+            return $this->success(['scheduled_id' => $schedule->id, 'send_at' => $sendAt]);
+        }
+
+        $this->queueMassMail($request);
+        return $this->success(true);
+    }
+
+    /**
+     * 按请求里的范围（selected / filtered / all）给用户逐个排队发群发邮件，返回排队的封数。
+     * 立即发送和定时发送（mail:send-scheduled）共用。
+     */
+    public function queueMassMail(Request $request): int
+    {
         ini_set('memory_limit', '-1');
         $scopeInfo = $this->resolveScope($request);
         $scope = $scopeInfo['scope'];
         $userIds = $scopeInfo['user_ids'];
-
-        if ($scope === 'selected') {
-            if (empty($userIds)) {
-                return $this->fail([422, 'user_ids不能为空']);
-            }
+        if ($scope === 'selected' && empty($userIds)) {
+            return 0;
         }
 
         $sortType = in_array($request->input('sort_type'), ['ASC', 'DESC']) ? $request->input('sort_type') : 'DESC';
@@ -642,9 +677,11 @@ class UserController extends Controller
         $appUrl = admin_setting('app_url');
 
         $chunkSize = 1000;
+        $queued = 0;
 
-        $builder->chunk($chunkSize, function ($users) use ($subject, $content, $appName, $appUrl) {
+        $builder->chunk($chunkSize, function ($users) use ($subject, $content, $appName, $appUrl, &$queued) {
             foreach ($users as $user) {
+                $queued++;
                 $vars = [
                     'app.name' => $appName,
                     'app.url' => $appUrl,
@@ -676,7 +713,17 @@ class UserController extends Controller
             }
         });
 
-        return $this->success(true);
+        return $queued;
+    }
+
+    /** 用户时间线：订单、工单、流量重置、礼品卡、佣金、邮件和后台操作按时间合在一起 */
+    public function timeline(Request $request, UserTimelineService $service)
+    {
+        $user = User::find((int) $request->input('id'));
+        if (!$user) {
+            return $this->fail([400202, '用户不存在']);
+        }
+        return $this->success($service->build($user));
     }
 
     public function ban(Request $request)

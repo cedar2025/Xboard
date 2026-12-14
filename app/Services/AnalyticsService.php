@@ -193,6 +193,54 @@ class AnalyticsService
     }
 
     /**
+     * 月度报表：某一年每个月的收入（按订单类型拆分）、订单数、付费人数、首次付费人数、新注册、
+     * 优惠券折扣、余额抵扣和已发放佣金。用于记账、对账和导出。
+     *
+     * @return list<array<string, int|string|null>>
+     */
+    public function monthly(int $year): array
+    {
+        $rows = [];
+        $firstPaid = self::paidOrders()->groupBy('user_id')->selectRaw('user_id, MIN(created_at) as first_at');
+        for ($m = 1; $m <= 12; $m++) {
+            $start = mktime(0, 0, 0, $m, 1, $year);
+            $end = mktime(0, 0, 0, $m + 1, 1, $year);
+            if ($start > time()) {
+                break;
+            }
+            $orders = self::paidOrders()->where('created_at', '>=', $start)->where('created_at', '<', $end);
+            $o = (clone $orders)->selectRaw(
+                'COALESCE(SUM(total_amount), 0) as income, COUNT(*) as orders, COUNT(DISTINCT user_id) as users, '
+                . 'COALESCE(SUM(CASE WHEN type = 1 THEN total_amount ELSE 0 END), 0) as new, '
+                . 'COALESCE(SUM(CASE WHEN type = 2 THEN total_amount ELSE 0 END), 0) as renew, '
+                . 'COALESCE(SUM(CASE WHEN type = 3 THEN total_amount ELSE 0 END), 0) as upgrade, '
+                . 'COALESCE(SUM(CASE WHEN type = 4 THEN total_amount ELSE 0 END), 0) as reset, '
+                . 'COALESCE(SUM(discount_amount), 0) as discount, COALESCE(SUM(balance_amount), 0) as balance'
+            )->toBase()->first();
+            $firstPayers = DB::query()->fromSub(clone $firstPaid, 'f')->where('first_at', '>=', $start)->where('first_at', '<', $end)->count();
+            $commission = (int) CommissionLog::where('created_at', '>=', $start)->where('created_at', '<', $end)->sum('get_amount');
+            $income = (int) ($o->income ?? 0);
+            $rows[] = [
+                'month' => sprintf('%d-%02d', $year, $m),
+                'income' => $income,
+                'new' => (int) ($o->new ?? 0),
+                'renew' => (int) ($o->renew ?? 0),
+                'upgrade' => (int) ($o->upgrade ?? 0),
+                'reset' => (int) ($o->reset ?? 0),
+                'orders' => (int) ($o->orders ?? 0),
+                'paying_users' => (int) ($o->users ?? 0),
+                'first_payers' => $firstPayers,
+                'registered' => User::where('created_at', '>=', $start)->where('created_at', '<', $end)->count(),
+                'discount' => (int) ($o->discount ?? 0),
+                'balance' => (int) ($o->balance ?? 0),
+                'commission' => $commission,
+                'net' => $income - $commission,
+            ];
+        }
+        return $rows;
+    }
+
+    /**
      * 一个时间段的 KPI：收入、付费人数、客单价、新客转化、续费率、佣金。
      */
     public function summary(int $start, int $end): array

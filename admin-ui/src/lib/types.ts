@@ -264,6 +264,7 @@ export interface Notice {
   img_url: string | null;
   tags: string[] | null;
   show: boolean;
+  publish_at?: number | null;
   sort: number | null;
   created_at: number;
   updated_at: number;
@@ -309,6 +310,8 @@ export interface Coupon {
   user_id?: number | null;
   owner_email?: string | null;
   used_count?: number;
+  /** 已付款订单（含 0 元单）：单数、实收、折扣、人数、其中新购单数，金额单位分 */
+  effect?: { orders: number; paid: number; discount: number; users: number; new_orders: number };
 }
 
 export interface GiftCardRewards {

@@ -57,9 +57,25 @@ class CouponController extends Controller
             ->selectRaw('coupon_id, COUNT(*) as c')
             ->groupBy('coupon_id')
             ->pluck('c', 'coupon_id');
+        // 优惠券效果：已付款订单（含被优惠到 0 元的）带来的实收、让出去的折扣、用券人数、其中新购单数
+        $effects = self::effectQuery()
+            ->whereIn('coupon_id', collect($coupons->items())->pluck('id'))
+            ->groupBy('coupon_id')
+            ->selectRaw('coupon_id, COUNT(*) as orders, SUM(total_amount) as paid, SUM(discount_amount) as discount, COUNT(DISTINCT user_id) as users, SUM(CASE WHEN type = 1 THEN 1 ELSE 0 END) as new_orders')
+            ->toBase()
+            ->get()
+            ->keyBy('coupon_id');
         foreach ($coupons->items() as $coupon) {
             $coupon->setAttribute('owner_email', $coupon->user_id ? ($ownerEmails[$coupon->user_id] ?? null) : null);
             $coupon->setAttribute('used_count', (int) ($usedCounts[$coupon->id] ?? 0));
+            $e = $effects[$coupon->id] ?? null;
+            $coupon->setAttribute('effect', [
+                'orders' => $e ? (int) $e->orders : 0,
+                'paid' => $e ? (int) $e->paid : 0,
+                'discount' => $e ? (int) $e->discount : 0,
+                'users' => $e ? (int) $e->users : 0,
+                'new_orders' => $e ? (int) $e->new_orders : 0,
+            ]);
         }
         return $this->paginate($coupons);
     }
@@ -197,5 +213,54 @@ class CouponController extends Controller
         }
 
         return $this->success(true);
+    }
+
+    /**
+     * 优惠券效果汇总：时间段内用券订单的实收、折扣成本，以及按实收排序的前 8 张券。
+     */
+    public function stats(Request $request)
+    {
+        $data = $request->validate([
+            'start_date' => 'required|date_format:Y-m-d',
+            'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+        ]);
+        $start = strtotime($data['start_date']);
+        $end = strtotime('+1 day', strtotime($data['end_date']));
+        $base = self::effectQuery()->whereNotNull('coupon_id')->where('created_at', '>=', $start)->where('created_at', '<', $end);
+        $sum = (clone $base)->selectRaw('COUNT(*) as orders, COALESCE(SUM(total_amount), 0) as paid, COALESCE(SUM(discount_amount), 0) as discount, COUNT(DISTINCT user_id) as users, SUM(CASE WHEN type = 1 THEN 1 ELSE 0 END) as new_orders')->toBase()->first();
+        $allPaid = (int) \App\Services\AnalyticsService::paidOrders()->where('created_at', '>=', $start)->where('created_at', '<', $end)->sum('total_amount');
+        $top = (clone $base)->groupBy('coupon_id')
+            ->selectRaw('coupon_id, COUNT(*) as orders, SUM(total_amount) as paid, SUM(discount_amount) as discount')
+            ->orderByDesc('paid')->limit(8)->toBase()->get();
+        $coupons = Coupon::whereIn('id', $top->pluck('coupon_id')->all())->get(['id', 'name', 'code'])->keyBy('id');
+        $paid = (int) ($sum->paid ?? 0);
+        $discount = (int) ($sum->discount ?? 0);
+        return $this->success([
+            'orders' => (int) ($sum->orders ?? 0),
+            'paid' => $paid,
+            'discount' => $discount,
+            'users' => (int) ($sum->users ?? 0),
+            'new_orders' => (int) ($sum->new_orders ?? 0),
+            'income_share' => $allPaid ? round($paid / $allPaid * 100, 1) : null,
+            'discount_rate' => $paid + $discount ? round($discount / ($paid + $discount) * 100, 1) : null,
+            'top' => $top->map(fn ($r) => [
+                'coupon_id' => (int) $r->coupon_id,
+                'name' => $coupons->get($r->coupon_id)->name ?? '已删除',
+                'code' => $coupons->get($r->coupon_id)?->code,
+                'orders' => (int) $r->orders,
+                'paid' => (int) $r->paid,
+                'discount' => (int) $r->discount,
+            ])->values(),
+        ]);
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<\App\Models\Order> */
+    private static function effectQuery()
+    {
+        return \App\Models\Order::query()->whereIn('status', [
+            \App\Models\Order::STATUS_PROCESSING,
+            \App\Models\Order::STATUS_COMPLETED,
+            \App\Models\Order::STATUS_DISCOUNTED,
+        ]);
     }
 }

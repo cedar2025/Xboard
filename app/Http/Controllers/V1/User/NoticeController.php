@@ -14,7 +14,9 @@ class NoticeController extends Controller
         $pageSize = 5;
         $model = Notice::orderBy('sort', 'ASC')
             ->orderBy('id', 'DESC')
-            ->where('show', true);
+            ->where('show', true)
+            // 定时发布的公告到点才可见
+            ->where(fn ($q) => $q->whereNull('publish_at')->orWhere('publish_at', '<=', time()));
         $total = $model->count();
         $res = $model->forPage($current, $pageSize)
             ->get();

@@ -63,7 +63,38 @@ const knowledge = [
   { id: 52, title: '常见问题', category: '帮助', show: false, updated_at: NOW - 7200 },
 ];
 const coupons = [
-  { id: 61, code: 'NEWYEAR', name: '新年券', type: 2, value: 20, show: true, limit_use: 100, limit_use_with_user: 1, limit_plan_ids: ['1'], limit_period: ['monthly'], started_at: NOW - 86400, ended_at: NOW + 86400 * 6, created_at: NOW - 86400 },
+  { id: 61, code: 'NEWYEAR', name: '新年券', type: 2, value: 20, show: true, limit_use: 100, limit_use_with_user: 1, limit_plan_ids: ['1'], limit_period: ['monthly'], started_at: NOW - 86400, ended_at: NOW + 86400 * 6, created_at: NOW - 86400, effect: { orders: 38, paid: 91200, discount: 22800, users: 35, new_orders: 29 } },
+  { id: 62, code: 'VIP50', name: '老客回归券', type: 1, value: 500, show: true, limit_use: null, limit_use_with_user: 1, limit_plan_ids: [], limit_period: [], started_at: NOW - 86400 * 10, ended_at: NOW + 86400 * 20, created_at: NOW - 86400 * 10, effect: { orders: 0, paid: 0, discount: 0, users: 0, new_orders: 0 } },
+];
+
+const timelineMock = [
+  { type: 'admin', at: NOW - 600, title: 'admin@example.com 批量操作', detail: '延长到期 7 天', tone: 'warning', ref: null },
+  { type: 'mail', at: NOW - 3600, title: '收到邮件：您的订阅将在 3 天后到期', detail: '', tone: 'neutral', ref: null },
+  { type: 'ticket', at: NOW - 86400, title: '提交工单：香港节点晚上很慢', detail: '已回复', tone: 'warning', ref: '12' },
+  { type: 'traffic_reset', at: NOW - 3 * 86400, title: '流量清零：按月重置', detail: '清零前已用 182.4 GB', tone: 'info', ref: null },
+  { type: 'commission', at: NOW - 5 * 86400, title: '获得邀请佣金 ¥3.00', detail: '被邀请人 #30 下单 ¥30.00', tone: 'success', ref: 'T2' },
+  { type: 'order', at: NOW - 12 * 86400, title: '续费 · 标准套餐 · 季付', detail: '¥88.00 · 已付款 · 用了优惠券，优惠 ¥12.00', tone: 'success', ref: '2026120209301158842' },
+  { type: 'order', at: NOW - 40 * 86400, title: '新购 · 标准套餐 · 月付', detail: '¥30.00 · 已付款', tone: 'success', ref: '2026110509301158842' },
+  { type: 'register', at: NOW - 40 * 86400 - 600, title: '注册账号', detail: '通过邀请注册（邀请人 #2）', tone: 'accent', ref: null },
+];
+
+function monthlyMock(year: number) {
+  const thisYear = new Date().getFullYear();
+  const months = year === thisYear ? new Date().getMonth() + 1 : 12;
+  return Array.from({ length: months }, (_, i) => {
+    const income = 2_800_000 + i * 180_000 + ((i * 37) % 5) * 90_000;
+    const commission = Math.round(income * 0.08);
+    return {
+      month: `${year}-${String(i + 1).padStart(2, '0')}`, income, new: Math.round(income * 0.42), renew: Math.round(income * 0.46), upgrade: Math.round(income * 0.05), reset: Math.round(income * 0.07),
+      orders: 610 + i * 21, paying_users: 540 + i * 18, first_payers: 160 + (i % 4) * 12, registered: 420 + (i % 5) * 30, discount: 120_000 + i * 4000, balance: 60_000 + i * 2500, commission, net: income - commission,
+    };
+  });
+}
+
+const schedulesMock = [
+  { id: 3, subject: '【星链加速】双十二续费 8 折，今晚 0 点截止', content: '您好，{{user.email}}……', scope: 'filtered', scope_text: '按筛选条件：到期时间 7 天内（发送时重新计算）', send_at: NOW + 5 * 3600, status: 0, sent_count: 0, error: null, admin_email: 'admin@example.com', created_at: NOW - 600 },
+  { id: 2, subject: '【星链加速】新节点上线：日本大阪 IPLC', content: '新节点已上线', scope: 'all', scope_text: '全部用户', send_at: NOW - 86400, status: 2, sent_count: 1284, error: null, admin_email: 'admin@example.com', created_at: NOW - 2 * 86400 },
+  { id: 1, subject: '【星链加速】周末维护通知', content: '维护', scope: 'all', scope_text: '全部用户', send_at: NOW - 3 * 86400, status: 3, sent_count: 0, error: null, admin_email: 'admin@example.com', created_at: NOW - 4 * 86400 },
 ];
 const giftTemplates = [
   { id: 71, name: '新人礼包', description: null, type: 1, status: true, conditions: [], rewards: { balance: 1000, transfer_enable: 10 * 1024 ** 3, random_rewards: [] }, limits: [], special_config: [], icon: null, background_image: null, theme_color: '#1890ff', sort: 0, created_at: NOW, updated_at: NOW },
@@ -263,6 +294,14 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
         ], last_error: { error: mailRows[1].error, created_at: NOW - 900 } } });
       case '/alert/fetch':
         return json({ data: alertsMock });
+      case '/coupon/stats':
+        return json({ data: { orders: 52, paid: 128400, discount: 31600, users: 47, new_orders: 39, income_share: 12.6, discount_rate: 19.8, top: [{ coupon_id: 61, name: '新年券', code: 'NEWYEAR', orders: 38, paid: 91200, discount: 22800 }] } });
+      case '/user/timeline':
+        return json({ data: timelineMock });
+      case '/analytics/monthly':
+        return json({ data: monthlyMock(Number(url.searchParams.get('year'))) });
+      case '/mail/schedule/fetch':
+        return json({ data: schedulesMock });
       case '/user/batchUpdate':
         return json({ data: { matched: 2, updated: 2 } });
       case '/risk/shared':
@@ -839,7 +878,7 @@ test('公告与知识库：保存、显示开关和排序的请求格式', async
   await page.locator('.drawer .tag-input input').fill('上新');
   await page.locator('.drawer .tag-input input').press('Enter');
   await page.getByRole('button', { name: '发布' }).click();
-  await expect.poll(() => captured.find((c) => c.path === '/notice/save')?.body).toEqual({ title: '新节点上线', content: '新加坡节点已上线', img_url: null, tags: ['上新'], show: true });
+  await expect.poll(() => captured.find((c) => c.path === '/notice/save')?.body).toEqual({ title: '新节点上线', content: '新加坡节点已上线', img_url: null, tags: ['上新'], show: true, publish_at: null });
   await page.getByRole('button', { name: '调整顺序' }).click();
   await page.getByRole('button', { name: '下移' }).first().click();
   await page.getByRole('button', { name: '保存排序' }).click();
@@ -1185,5 +1224,65 @@ test('节点趋势、邮件记录、告警中心与仪表盘告警横幅 @mobile
   await page.getByRole('button', { name: /近 24 小时失败/ }).click();
   await expect.poll(() => captured.gets.filter((g) => g.path === '/mail/log/fetch').at(-1)?.query.failed).toBe('1');
   await expect(page.getByText('发送失败').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('优惠券效果、月度报表导出 CSV @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/coupons');
+  await expect(page.getByText('¥1284.00')).toBeVisible();
+  await expect(page.getByText('占同期收入 12.6%')).toBeVisible();
+  await expect(page.getByText('还没人用')).toBeVisible();
+  await page.getByRole('radio', { name: '90 天' }).click();
+  await expect.poll(() => captured.gets.filter((g) => g.path === '/coupon/stats').length).toBeGreaterThan(1);
+
+  await page.goto('/assets/admin-next/#/analytics');
+  await expect(page.getByText('月度报表')).toBeVisible();
+  const year = new Date().getFullYear();
+  await expect(page.getByText(`${year}-01`, { exact: true })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出 CSV' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(`monthly-report-${year}.csv`);
+  await page.getByRole('radio', { name: String(year - 1) }).click();
+  await expect.poll(() => captured.gets.filter((g) => g.path === '/analytics/monthly').at(-1)?.query.year).toBe(String(year - 1));
+  expect(errors).toEqual([]);
+});
+
+test('用户时间线、定时群发与取消', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/users');
+  await page.getByText('alice@example.com', { exact: true }).click();
+  await page.getByRole('tab', { name: '时间线' }).click();
+  await expect(page.getByText('续费 · 标准套餐 · 季付')).toBeVisible();
+  await expect.poll(() => captured.gets.find((g) => g.path === '/user/timeline')?.query.id).toBe('7');
+  await page.getByRole('radio', { name: '后台操作' }).click();
+  await expect(page.getByText('延长到期 7 天')).toBeVisible();
+  await expect(page.getByText('续费 · 标准套餐 · 季付')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.locator('tbody input[type=checkbox]').first().check();
+  await page.getByRole('button', { name: '批量操作' }).click();
+  await page.getByRole('menuitem', { name: /发送邮件：已选 1 个/ }).click();
+  await page.getByLabel('主题').fill('活动');
+  await page.locator('.modal textarea').fill('你好');
+  await page.getByRole('radio', { name: '定时发送' }).click();
+  const at = new Date(Date.now() + 2 * 86400_000);
+  const p = (n: number) => String(n).padStart(2, '0');
+  await page.getByLabel('发送时间').fill(`${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}T10:00`);
+  await page.getByRole('button', { name: '定时发送' }).last().click();
+  await page.getByRole('button', { name: '定时发送' }).last().click();
+  await expect.poll(() => captured.find((c) => c.path === '/user/sendMail')?.body).toMatchObject({ scope: 'selected', user_ids: [7], subject: '活动', content: '你好', send_at: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate(), 2) / 1000 }); // 浏览器时区是 Asia/Shanghai，10:00 = UTC 02:00
+
+  await page.goto('/assets/admin-next/#/mail-log?view=schedule');
+  await expect(page.getByText('双十二续费 8 折')).toBeVisible();
+  await expect(page.getByText('已排队 1284 封')).toBeVisible();
+  await page.getByRole('button', { name: '取消', exact: true }).first().click();
+  await page.getByRole('button', { name: '取消发送' }).click();
+  await expect.poll(() => captured.find((c) => c.path === '/mail/schedule/cancel')?.body).toEqual({ id: 3 });
   expect(errors).toEqual([]);
 });

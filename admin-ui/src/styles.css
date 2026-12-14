@@ -1495,3 +1495,60 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   .mini-line { width: 72px; }
   .limit-cell { min-width: 0; }
 }
+
+/* ---------- 第三档：月度报表 / 优惠券效果 / 用户时间线 / 定时群发 ---------- */
+.monthly-card { margin-top: 18px; }
+.monthly-wrap { overflow-x: auto; }
+.monthly { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.monthly th { position: sticky; top: 0; font-weight: 500; font-size: 12px; color: var(--text-3); text-align: right; padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.monthly td { text-align: right; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.monthly th:first-child, .monthly td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); font-weight: 550; }
+.monthly th:first-child { background: var(--surface-2); }
+.monthly td.is-strong { font-weight: 650; }
+.monthly tr.is-empty td { color: var(--text-3); }
+.monthly tfoot td { font-weight: 650; background: var(--surface-2); border-bottom: none; }
+.monthly tfoot td:first-child { background: var(--surface-2); }
+@media (hover: hover) { .monthly tbody tr:hover td { background: var(--surface-hover); } }
+
+.coupon-stats-head { display: flex; align-items: center; justify-content: space-between; margin: -4px 0 10px; }
+
+.timeline-wrap { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
+.timeline-day h4 { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--text-3); }
+.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.timeline::before { content: ''; position: absolute; left: 15px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--border); }
+.tl-item { position: relative; display: flex; gap: 12px; padding: 6px 8px 10px 0; border-radius: var(--radius-sm); }
+.tl-item.is-clickable { cursor: pointer; }
+@media (hover: hover) { .tl-item.is-clickable:hover .tl-title { color: var(--accent-text); } }
+.tl-icon { position: relative; z-index: 1; flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--tl, var(--border-strong)); color: var(--tl, var(--text-3)); }
+.tl-neutral { --tl: var(--border-strong); }
+.tl-success { --tl: var(--success); }
+.tl-warning { --tl: var(--warning); }
+.tl-danger { --tl: var(--danger); }
+.tl-info { --tl: var(--info, var(--accent)); }
+.tl-accent { --tl: var(--accent); }
+.tl-body { flex: 1; min-width: 0; padding-top: 4px; }
+.tl-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.tl-title { font-weight: 550; font-size: 13.5px; }
+.tl-head time { flex: none; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tl-detail { margin-top: 2px; font-size: 12.5px; color: var(--text-2); word-break: break-all; }
+.tl-type { display: inline-block; margin-top: 3px; font-size: 11.5px; color: var(--text-3); }
+.tl-note { margin: 0; font-size: 12px; color: var(--text-3); }
+
+.schedule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.schedule-item { display: flex; gap: 16px; align-items: flex-start; padding: 14px 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); }
+.schedule-item.is-pending { border-left: 4px solid var(--accent); }
+.schedule-when { flex: none; width: 96px; display: flex; flex-direction: column; gap: 2px; }
+.schedule-when b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.schedule-when span { font-size: 12px; color: var(--text-3); }
+.schedule-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.schedule-subject { font-weight: 600; }
+.schedule-content { margin: 6px 0 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font: inherit; font-size: 12.5px; white-space: pre-wrap; color: var(--text-2); }
+.schedule-actions { display: flex; gap: 6px; flex: none; }
+.notice-scheduled { color: var(--accent-text); font-weight: 550; }
+:root[data-theme='classic'] .schedule-item { border-radius: 6px; }
+@media (max-width: 640px) {
+  .schedule-item { flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; }
+  .schedule-when { width: auto; flex-direction: row; align-items: baseline; gap: 8px; }
+  .schedule-main { flex-basis: 100%; }
+  .coupon-stats-head { margin-top: 0; }
+}

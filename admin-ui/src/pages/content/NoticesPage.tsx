@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpDown, Eye, EyeOff, Image as ImageIcon, Megaphone, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowUpDown, CalendarClock, Eye, EyeOff, Image as ImageIcon, Megaphone, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAsync } from '../../lib/hooks';
 import { formatDate } from '../../lib/format';
@@ -9,6 +9,7 @@ import { Drawer, useFeedback } from '../../components/feedback';
 import { TagInput } from '../../components/TagInput';
 import { MarkdownEditor, MarkdownView } from '../../components/Markdown';
 import { SortList } from '../../components/SortList';
+import { toLocalInput } from '../../lib/format';
 
 function NoticeForm({ notice, onClose, onSaved }: { notice: Notice | null; onClose: () => void; onSaved: () => void }) {
   const fb = useFeedback();
@@ -17,12 +18,17 @@ function NoticeForm({ notice, onClose, onSaved }: { notice: Notice | null; onClo
   const [imgUrl, setImgUrl] = useState(notice?.img_url ?? '');
   const [tags, setTags] = useState<string[]>(notice?.tags ?? []);
   const [show, setShow] = useState(notice ? !!notice.show : true);
+  const scheduled = !!notice?.publish_at && notice.publish_at > Date.now() / 1000;
+  const [later, setLater] = useState(scheduled);
+  const [publishAt, setPublishAt] = useState(() => toLocalInput(scheduled ? notice!.publish_at! * 1000 : Date.now() + 3600_000));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const submit = async () => {
     if (!title.trim()) return setError('请填写标题');
     if (!content.trim()) return setError('请填写公告内容');
+    const at = later ? Math.floor(new Date(publishAt).getTime() / 1000) : null;
+    if (later && (!at || at <= Date.now() / 1000)) return setError('定时发布时间要晚于现在');
     setBusy(true);
     setError('');
     try {
@@ -34,8 +40,9 @@ function NoticeForm({ notice, onClose, onSaved }: { notice: Notice | null; onClo
         img_url: imgUrl.trim() || null,
         tags,
         show,
+        publish_at: at,
       });
-      fb.success(notice ? '公告已保存' : '公告已发布');
+      fb.success(at ? `公告将在 ${publishAt.replace('T', ' ')} 发布` : notice ? '公告已保存' : '公告已发布');
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败');
@@ -62,6 +69,13 @@ function NoticeForm({ notice, onClose, onSaved }: { notice: Notice | null; onClo
           <TagInput value={tags} onChange={setTags} placeholder="例如：维护、活动" />
         </Field>
         <div className="field field-switch"><Switch checked={show} onChange={setShow} label="在用户端显示" /></div>
+        <div className="field field-full">
+          <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+            <Switch checked={later} onChange={setLater} label="定时发布" />
+            {later && <Input type="datetime-local" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} aria-label="发布时间" style={{ width: 220 }} />}
+          </div>
+          <span className="field-hint">{later ? '到这个时间用户端才看得到，弹窗公告也是到点才弹。' : '保存后立即对用户可见。'}</span>
+        </div>
         {error && <div className="form-error field-full" role="alert">{error}</div>}
       </form>
     </Drawer>
@@ -166,6 +180,7 @@ export default function NoticesPage() {
                     <div className="notice-meta">
                       <span>#{n.id}</span>
                       <span>{formatDate(n.created_at)}</span>
+                      {!!n.publish_at && n.publish_at > Date.now() / 1000 && <span className="row notice-scheduled" style={{ gap: 4 }}><CalendarClock size={12} />{formatDate(n.publish_at)} 发布</span>}
                       {n.img_url && <span className="row" style={{ gap: 4 }}><ImageIcon size={12} />有背景图</span>}
                       {(n.tags ?? []).map((t) => <span key={t} className="tag-chip">{t}</span>)}
                     </div>

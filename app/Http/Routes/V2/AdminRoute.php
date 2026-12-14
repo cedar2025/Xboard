@@ -16,6 +16,7 @@ use App\Http\Controllers\V2\Admin\RiskController;
 use App\Http\Controllers\V2\Admin\CommissionController;
 use App\Http\Controllers\V2\Admin\ServerTrendController;
 use App\Http\Controllers\V2\Admin\MailLogController;
+use App\Http\Controllers\V2\Admin\MailScheduleController;
 use App\Http\Controllers\V2\Admin\AlertController;
 use App\Http\Controllers\V2\Admin\NoticeController;
 use App\Http\Controllers\V2\Admin\TicketController;
@@ -136,6 +137,7 @@ class AdminRoute
                 $router->any('/fetch', [UserController::class, 'fetch']);
                 $router->post('/update', [UserController::class, 'update']);
                 $router->get('/getUserInfoById', [UserController::class, 'getUserInfoById']);
+                $router->get('/timeline', [UserController::class, 'timeline']);
                 $router->post('/generate', [UserController::class, 'generate']);
                 $router->post('/dumpCSV', [UserController::class, 'dumpCSV']);
                 $router->post('/sendMail', [UserController::class, 'sendMail']);
@@ -195,6 +197,9 @@ class AdminRoute
             $router->get('/server/trend/overview', [ServerTrendController::class, 'overview']);
             $router->get('/mail/log/fetch', [MailLogController::class, 'fetch']);
             $router->get('/mail/log/stats', [MailLogController::class, 'stats']);
+            $router->get('/mail/schedule/fetch', [MailScheduleController::class, 'fetch']);
+            $router->post('/mail/schedule/cancel', [MailScheduleController::class, 'cancel']);
+            $router->get('/analytics/monthly', [AnalyticsController::class, 'monthly']);
             $router->get('/alert/fetch', [AlertController::class, 'fetch']);
 
             // Notice
@@ -222,6 +227,7 @@ class AdminRoute
             $router->group([
                 'prefix' => 'coupon'
             ], function ($router) {
+                $router->get('/stats', [CouponController::class, 'stats']);
                 $router->any('/fetch', [CouponController::class, 'fetch']);
                 $router->post('/generate', [CouponController::class, 'generate']);
                 $router->post('/drop', [CouponController::class, 'drop']);

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CircleAlert, MailCheck, Mails, MailX, Search, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarClock, CircleAlert, MailCheck, Mails, MailX, Search, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAsync, useDebounced } from '../../lib/hooks';
 import { formatDate, formatRelative } from '../../lib/format';
-import { Badge, Button, Card, Empty, Input, PageHeader, Select, Switch } from '../../components/ui';
+import { Badge, Button, Card, Empty, Input, PageHeader, Segmented, Select, Spinner, Switch } from '../../components/ui';
+import { useFeedback } from '../../components/feedback';
 import { DataTable, Pagination, type Column } from '../../components/DataTable';
 
 interface MailRow { id: number; email: string; subject: string; template_name: string; error: string | null; created_at: number }
@@ -34,7 +35,79 @@ function ErrorText({ text }: { text: string }) {
   );
 }
 
+
+interface ScheduleRow { id: number; subject: string; content: string; scope: string; scope_text: string | null; send_at: number; status: number; sent_count: number; error: string | null; admin_email: string | null; created_at: number }
+const SCHEDULE_STATUS: Record<number, { label: string; tone: 'info' | 'accent' | 'success' | 'neutral' | 'danger' }> = {
+  0: { label: '待发送', tone: 'info' },
+  1: { label: '发送中', tone: 'accent' },
+  2: { label: '已发送', tone: 'success' },
+  3: { label: '已取消', tone: 'neutral' },
+  4: { label: '发送失败', tone: 'danger' },
+};
+const SCOPE_LABEL: Record<string, string> = { all: '全部用户', filtered: '按筛选条件', selected: '选中的用户' };
+
+function ScheduleList({ state }: { state: ReturnType<typeof useSchedules> }) {
+  const fb = useFeedback();
+  const [openId, setOpenId] = useState<number | null>(null);
+  const { data, loading, reload } = state;
+  const cancel = async (r: ScheduleRow) => {
+    const ok = await fb.confirm({ title: '取消定时群发', description: <>「{r.subject}」将不会发送。</>, confirmText: '取消发送', danger: true });
+    if (!ok) return;
+    try {
+      await api.post('/mail/schedule/cancel', { id: r.id });
+      fb.success('已取消');
+      reload();
+    } catch (e) {
+      fb.error(e);
+    }
+  };
+  if (!data) return loading ? <Spinner /> : <Empty title="加载失败" />;
+  if (!data.length) return <Card><Empty title="还没有定时群发" description="在「用户管理」里选好用户，点「发送邮件」，发送时间选「定时发送」" icon={<CalendarClock size={22} />} /></Card>;
+  return (
+    <ul className="schedule-list">
+      {data.map((r) => (
+        <li key={r.id} className={`schedule-item${r.status === 0 ? ' is-pending' : ''}`}>
+          <div className="schedule-when">
+            <b>{formatDate(r.send_at).slice(5)}</b>
+            <span>{r.status === 0 ? (r.send_at > Date.now() / 1000 ? `${formatCountdown(r.send_at)}后` : '即将发送') : formatDate(r.send_at).slice(0, 4)}</span>
+          </div>
+          <div className="schedule-main">
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <span className="schedule-subject">{r.subject}</span>
+              <Badge tone={SCHEDULE_STATUS[r.status]?.tone ?? 'neutral'}>{SCHEDULE_STATUS[r.status]?.label ?? r.status}</Badge>
+            </div>
+            <div className="cell-sub">
+              收件人：{r.scope_text || SCOPE_LABEL[r.scope] || r.scope}{r.status === 2 ? ` · 已排队 ${r.sent_count} 封` : ''}{r.admin_email ? ` · ${r.admin_email} 创建` : ''}
+            </div>
+            {r.error && <div className="mail-error">{r.error}</div>}
+            {openId === r.id && <pre className="schedule-content">{r.content}</pre>}
+          </div>
+          <div className="schedule-actions">
+            <Button size="sm" variant="ghost" onClick={() => setOpenId(openId === r.id ? null : r.id)}>{openId === r.id ? '收起' : '内容'}</Button>
+            {r.status === 0 && <Button size="sm" variant="danger-ghost" onClick={() => cancel(r)}>取消</Button>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function formatCountdown(ts: number) {
+  const s = ts - Math.floor(Date.now() / 1000);
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} 分钟`;
+  if (s < 86400) return `${Math.floor(s / 3600)} 小时`;
+  return `${Math.floor(s / 86400)} 天`;
+}
+
+function useSchedules() {
+  return useAsync((signal) => api.get<{ data: ScheduleRow[] }>('/mail/schedule/fetch', { signal }).then((r) => r.data), []);
+}
+
 export default function MailLogPage() {
+  const [sp, setSp] = useSearchParams();
+  const view = sp.get('view') === 'schedule' ? 'schedule' : 'log';
+  const schedules = useSchedules();
+  const pendingCount = (schedules.data ?? []).filter((r) => r.status === 0).length;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [email, setEmail] = useState('');
@@ -57,7 +130,12 @@ export default function MailLogPage() {
 
   return (
     <>
-      <PageHeader title="邮件记录" description="每一封系统邮件（验证码、到期提醒、群发等）的发送结果。邮件服务器在「系统配置 → 邮件」里设置。" />
+      <PageHeader
+        title="邮件记录"
+        description="每一封系统邮件（验证码、到期提醒、群发等）的发送结果，以及定好时间的群发。邮件服务器在「系统配置 → 邮件」里设置。"
+        actions={<Segmented value={view} onChange={(v) => setSp(v === 'log' ? {} : { view: v })} options={[{ value: 'log', label: '发送记录' }, { value: 'schedule', label: pendingCount ? `定时群发 · ${pendingCount}` : '定时群发' }]} />}
+      />
+      {view === 'schedule' ? <ScheduleList state={schedules} /> : (<>
       <div className="kpi-strip kpi-strip-4">
         <div className="kpi-mini"><span><Mails size={14} />近 24 小时发送</span><b>{s?.sent_24h ?? '…'}</b><small className="kpi-mini-sub">近 7 天 {s?.sent_7d ?? '…'} 封</small></div>
         <button type="button" className={`kpi-mini${s?.failed_24h ? ' is-danger' : ''}${failed ? ' is-active' : ''}`} onClick={() => { setFailed(!failed); setPage(1); }}>
@@ -93,6 +171,7 @@ export default function MailLogPage() {
           empty={<Empty title={filtered ? '没有匹配的记录' : '还没有发过邮件'} icon={<Mails size={22} />} />} />
         <Pagination page={page} pageSize={pageSize} total={data?.total ?? 0} onChange={(p, sz) => { setPage(p); setPageSize(sz); }} />
       </Card>
+      </>)}
     </>
   );
 }

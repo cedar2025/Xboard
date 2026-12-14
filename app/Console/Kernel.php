@@ -36,6 +36,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('check:ticket')->everyMinute()->onOneServer()->withoutOverlapping(5);
         $schedule->command('check:server')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
         $schedule->command('server:sample-online')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
+        $schedule->command('mail:send-scheduled')->everyMinute()->onOneServer()->withoutOverlapping(10);
         $schedule->command('check:traffic-exceeded')->everyMinute()->onOneServer()->withoutOverlapping(10)->runInBackground();
         // reset
         $schedule->command('reset:traffic')->everyMinute()->onOneServer()->withoutOverlapping(10);

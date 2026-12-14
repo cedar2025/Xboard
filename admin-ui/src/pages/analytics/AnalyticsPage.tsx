@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, CalendarClock, Filter, Gift as GiftIcon, CircleDollarSign, Coins, Mail, Percent, Repeat, RefreshCw, UserCheck, UserMinus, Users } from 'lucide-react';
-import { api } from '../../lib/api';
+import { BarChart3, CalendarClock, Download, FileSpreadsheet, Filter, Gift as GiftIcon, CircleDollarSign, Coins, Mail, Percent, Repeat, RefreshCw, UserCheck, UserMinus, Users } from 'lucide-react';
+import { api, downloadBlob } from '../../lib/api';
 import { useAsync } from '../../lib/hooks';
 import { formatCents, formatDate, formatRelative } from '../../lib/format';
 import { periodLabel } from '../../lib/types';
@@ -247,6 +247,92 @@ function FunnelCard({ params }: { params: { start_date: string; end_date: string
   );
 }
 
+interface MonthRow { month: string; income: number; new: number; renew: number; upgrade: number; reset: number; orders: number; paying_users: number; first_payers: number; registered: number; discount: number; balance: number; commission: number; net: number }
+
+const MONTH_COLS: Array<{ key: keyof MonthRow; title: string; money?: boolean; strong?: boolean; hint?: string }> = [
+  { key: 'income', title: '收入', money: true, strong: true, hint: '实付金额，不含 0 元单和已取消订单' },
+  { key: 'new', title: '新购', money: true },
+  { key: 'renew', title: '续费', money: true },
+  { key: 'upgrade', title: '升级', money: true },
+  { key: 'reset', title: '流量包', money: true },
+  { key: 'orders', title: '订单数' },
+  { key: 'paying_users', title: '付费人数' },
+  { key: 'first_payers', title: '首次付费', hint: '这个月第一次付款的人' },
+  { key: 'registered', title: '新注册' },
+  { key: 'discount', title: '优惠券让利', money: true },
+  { key: 'balance', title: '余额抵扣', money: true, hint: '用户用余额（含佣金转余额）付的部分，不计入收入' },
+  { key: 'commission', title: '已发放佣金', money: true },
+  { key: 'net', title: '扣佣后收入', money: true, strong: true, hint: '收入 − 已发放佣金' },
+];
+
+function MonthlyCard() {
+  const fb = useFeedback();
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const { data, loading } = useAsync((signal) => api.get<{ data: MonthRow[] }>('/analytics/monthly', { params: { year }, signal }).then((r) => r.data), [year]);
+  const rows = data ?? [];
+  const total = MONTH_COLS.reduce((acc, c) => ({ ...acc, [c.key]: rows.reduce((a, r) => a + (r[c.key] as number), 0) }), {} as Record<string, number>);
+
+  const exportCsv = () => {
+    if (!rows.length) return fb.error('这一年还没有数据');
+    const head = ['月份', ...MONTH_COLS.map((c) => (c.money ? `${c.title}(元)` : c.title))];
+    const cell = (c: (typeof MONTH_COLS)[number], v: number) => (c.money ? (v / 100).toFixed(2) : String(v));
+    const lines = [
+      head.join(','),
+      ...rows.map((r) => [r.month, ...MONTH_COLS.map((c) => cell(c, r[c.key] as number))].join(',')),
+      ['合计', ...MONTH_COLS.map((c) => (c.key === 'paying_users' ? '' : cell(c, total[c.key])))].join(','),
+    ];
+    // 带 BOM，Excel 直接打开不乱码
+    downloadBlob(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), `monthly-report-${year}.csv`);
+  };
+
+  return (
+    <Card
+      className="monthly-card"
+      title={<span className="row"><FileSpreadsheet size={17} />月度报表</span>}
+      extra={
+        <div className="row">
+          <Segmented size="sm" value={year} onChange={setYear} options={[{ value: thisYear - 1, label: `${thisYear - 1}` }, { value: thisYear, label: `${thisYear}` }]} />
+          <Button size="sm" icon={<Download size={14} />} onClick={exportCsv} disabled={!rows.length}>导出 CSV</Button>
+        </div>
+      }
+      padded={false}
+    >
+      {!data ? (loading ? <Spinner /> : <Empty title="报表加载失败" />) : (
+        <div className="monthly-wrap">
+          <table className="monthly">
+            <thead>
+              <tr><th>月份</th>{MONTH_COLS.map((c) => <th key={c.key} title={c.hint}>{c.title}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.month} className={r.orders ? undefined : 'is-empty'}>
+                  <td>{r.month}</td>
+                  {MONTH_COLS.map((c) => {
+                    const v = r[c.key] as number;
+                    return <td key={c.key} className={c.strong ? 'is-strong' : undefined}>{v ? (c.money ? shortYuanExact(v) : v.toLocaleString()) : <span className="muted">—</span>}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>合计</td>
+                {MONTH_COLS.map((c) => <td key={c.key} className={c.strong ? 'is-strong' : undefined}>{c.key === 'paying_users' ? <span className="muted" title="同一个人在多个月付款，不能直接相加">—</span> : c.money ? shortYuanExact(total[c.key]) : total[c.key].toLocaleString()}</td>)}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** 表格里的金额：¥1,234.50 */
+function shortYuanExact(cents: number) {
+  return `¥${(cents / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 const RECALL_SUBJECT = '{{app.name}}：好久不见，您的订阅已到期';
 const RECALL_CONTENT = '您好，您在 {{app.name}} 的订阅（{{user.plan_name}}）已于 {{user.expired_at}} 到期。\n\n现在续费即可立即恢复使用，节点和订阅地址都不用重新设置：{{app.url}}\n\n如果遇到了什么问题，欢迎回复这封邮件或提交工单告诉我们。';
 
@@ -416,6 +502,8 @@ export default function AnalyticsPage() {
       </div>
 
       <ChurnCard />
+
+      <MonthlyCard />
     </>
   );
 }

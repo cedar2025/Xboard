@@ -28,8 +28,11 @@ class NoticeController extends Controller
             'img_url',
             'tags',
             'show',
-            'popup'
+            'popup',
+            'publish_at'
         ]);
+        // 定时发布：空或 0 表示立即可见
+        $data['publish_at'] = !empty($data['publish_at']) ? (int) $data['publish_at'] : null;
         if (!$request->input('id')) {
             if (!Notice::create($data)) {
                 return $this->fail([500, '保存失败']);

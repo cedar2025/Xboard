@@ -43,6 +43,15 @@ class AnalyticsController extends Controller
         return $this->success(Cache::remember('ADMIN_ANALYTICS_FUNNEL:' . $start . ':' . $end, self::CACHE_TTL, fn () => $this->service->funnel($start, $end)));
     }
 
+    public function monthly(Request $request)
+    {
+        $data = $request->validate(['year' => 'required|integer|min:2015|max:2100']);
+        $year = (int) $data['year'];
+        // 往年的数据不会再变，缓存久一点
+        $ttl = $year < (int) date('Y') ? 86400 : self::CACHE_TTL;
+        return $this->success(Cache::remember('ADMIN_ANALYTICS_MONTHLY:' . $year, $ttl, fn () => $this->service->monthly($year)));
+    }
+
     /** @return array{0:int,1:int} */
     private function range(Request $request): array
     {

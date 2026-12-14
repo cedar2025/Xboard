@@ -120,3 +120,9 @@ export function formatMinutes(min: number | null | undefined): string {
   if (m % 60 === 0) return `${m / 60} 小时`;
   return `${m} 分钟`;
 }
+
+/** datetime-local 输入框要的本地时间格式：2026-12-14T18:30 */
+export function toLocalInput(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
