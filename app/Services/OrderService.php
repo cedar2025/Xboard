@@ -547,11 +547,13 @@ class OrderService
 
         // 用户自生成的邀请优惠码：新用户首单使用时绑定邀请关系，
         // 码主随后按正常邀请规则拿佣金与邀请奖励。
-        // 老用户（已有完成订单）或已有邀请人的，只打折、不绑关系，防抢人刷佣金。
+        // 老用户（已有正式套餐完成订单）或已有邀请人的，只打折、不绑关系，防抢人刷佣金。
+        // 体验包订单不算老用户：先试用、再用朋友的码升级正式套餐，正是最该绑的场景。
         $ownerId = $couponService->getCoupon()->user_id ?? null;
         if ($user && $ownerId && (int) $ownerId !== (int) $user->id && empty($user->invite_user_id)) {
             $hasCompletedOrder = Order::where('user_id', $user->id)
-                ->where('status', Order::STATUS_COMPLETED)
+                ->whereIn('status', [Order::STATUS_COMPLETED, Order::STATUS_DISCOUNTED])
+                ->where('plan_id', '!=', InviteRewardService::trialPlanId())
                 ->exists();
             if (!$hasCompletedOrder) {
                 $user->invite_user_id = (int) $ownerId;

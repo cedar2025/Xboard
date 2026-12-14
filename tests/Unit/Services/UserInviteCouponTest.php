@@ -52,6 +52,26 @@ class UserInviteCouponTest extends TestCase
         $this->assertSame(188, (int) $order->discount_amount);
     }
 
+    public function test_trial_only_user_still_binds_inviter(): void
+    {
+        $owner = $this->makeUser('owner4@example.com', 6);
+        $friend = $this->makeUser('trial@example.com', 7);
+        $plan = $this->makePlan();
+        // 先买过体验包（plan_id=1）不算老用户，用朋友的码升级仍应绑定
+        Order::create([
+            'user_id' => $friend->id, 'plan_id' => 1, 'type' => Order::TYPE_NEW_PURCHASE,
+            'period' => Plan::PERIOD_MONTHLY, 'trade_no' => 'trial-order-1',
+            'total_amount' => 100, 'status' => Order::STATUS_COMPLETED,
+            'created_at' => time(), 'updated_at' => time(),
+        ]);
+        $coupon = $this->makeCoupon($owner);
+
+        $order = OrderService::createFromRequest($friend, $plan, Plan::PERIOD_MONTHLY, $coupon->code);
+
+        $this->assertSame($owner->id, (int) User::find($friend->id)->invite_user_id);
+        $this->assertSame($owner->id, (int) $order->invite_user_id);
+    }
+
     public function test_owner_cannot_use_own_coupon(): void
     {
         $owner = $this->makeUser('owner3@example.com', 5);
