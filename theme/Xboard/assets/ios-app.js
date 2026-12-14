@@ -4033,9 +4033,9 @@
         '<div class="sl-muted sl-tabular" style="font-size:12px">累计返佣 ' + money2(stat[1]) + (Number(stat[2]) > 0 ? ' · 确认中 ' + money2(stat[2]) : '') + '</div>' +
       '</div>' +
       '<div class="ios-section-title" style="padding-left:2px">转入账户余额</div>' +
-      '<div style="display:flex;gap:8px;margin-bottom:10px">' +
-        '<input id="sl-tr-amt" type="number" inputmode="decimal" step="0.01" min="0" class="ios-field-box" style="flex:1" placeholder="转入金额（元）" />' +
-        '<button type="button" id="sl-tr-all" class="ios-btn ios-btn-gray"' + (avail > 0 ? '' : ' disabled') + '>全部</button>' +
+      '<div style="margin-bottom:10px">' +
+        '<label class="sl-money-field"><span class="sl-money-cur">¥</span><input id="sl-tr-amt" type="text" inputmode="decimal" autocomplete="off" class="sl-money-input sl-tabular" placeholder="0.00" aria-label="转入金额（元）" />' +
+        '<button type="button" id="sl-tr-all" class="sl-money-all"' + (avail > 0 ? '' : ' disabled') + '>全部</button></label>' +
       '</div>' +
       '<button type="button" id="sl-tr-ok" class="ios-btn ios-btn-primary ios-btn-block"' + (avail > 0 ? '' : ' disabled') + '>转入余额</button>' +
       '<div class="sl-faint" style="font-size:12px;margin:8px 2px 0">转入后可以直接用来买套餐、续费</div>' +
@@ -4067,18 +4067,41 @@
       });
   }
 
+  /* 单选卡片组：替代原生 select。选项少时平铺，多于 maxInline 个时折成一行，点开底部列表 */
+  function choiceGroup(name, options, value) {
+    return '<div class="sl-choice" role="radiogroup" data-choice="' + esc(name) + '">' + options.map(function (o) {
+      var on = o.value === value;
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-value="' + esc(o.value) + '" class="sl-choice-item' + (on ? ' is-on' : '') + '">' +
+        (o.icon || '') + '<span class="sl-choice-text">' + esc(o.label) + '</span><span class="sl-choice-dot" aria-hidden="true"></span></button>';
+    }).join('') + '</div>';
+  }
+  function choiceValue(root, name) {
+    var on = root.querySelector('[data-choice="' + name + '"] .is-on');
+    return on ? on.getAttribute('data-value') : '';
+  }
+  function payIcon(m) {
+    var c = /支付宝|alipay/i.test(m) ? ['#1677ff', '支'] : /微信|wechat/i.test(m) ? ['#07c160', '微'] : /usdt|trc|erc/i.test(m) ? ['#26a17b', '₮'] : /银行|bank/i.test(m) ? ['#c2410c', '银'] : ['var(--ios-accent)', String(m).charAt(0)];
+    return '<span class="sl-choice-ico" style="background:' + c[0] + '">' + esc(c[1]) + '</span>';
+  }
+  document.addEventListener('click', function (e) {
+    var it = e.target.closest && e.target.closest('.sl-choice-item');
+    if (!it) return;
+    var g = it.parentElement;
+    Array.prototype.forEach.call(g.children, function (b) { var on = b === it; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  });
+
   function openWithdrawSheet(avail) {
     var methods = (state.userConfig && state.userConfig.withdraw_methods) || ['支付宝'];
     openSheet('申请佣金提现',
       '<div style="display:grid;gap:12px">' +
         '<div class="sl-muted sl-tabular" style="font-size:13px">本次提现 ' + money2(avail) + '（全部可用佣金），提交后会生成一张工单，客服处理后打款</div>' +
-        '<select id="sl-wd-method" class="ios-field-box">' + methods.map(function (m) { return '<option value="' + esc(m) + '">' + esc(m) + '</option>'; }).join('') + '</select>' +
+        '<div class="sl-label">收款方式</div>' + choiceGroup('sl-wd-method', methods.map(function (m) { return { value: m, label: m, icon: payIcon(m) }; }), methods[0]) +
         '<input id="sl-wd-acc" class="ios-field-box" placeholder="收款账号" />' +
         '<button type="button" id="sl-wd-ok" class="ios-btn ios-btn-primary ios-btn-block">提交提现申请</button>' +
       '</div>',
       function (root) {
         root.querySelector('#sl-wd-ok').addEventListener('click', function () {
-          var m = root.querySelector('#sl-wd-method').value;
+          var m = choiceValue(root, 'sl-wd-method');
           var acc = root.querySelector('#sl-wd-acc').value.trim();
           if (!acc) { toast('请输入收款账号', true); return; }
           runBusy(root.querySelector('#sl-wd-ok'), '提交中...', function () { return api('user/ticket/withdraw', { method: 'POST', body: { withdraw_method: m, withdraw_account: acc } }).then(function () {

@@ -1923,6 +1923,31 @@ html.dark .sl-ac-tipbox, html[data-sl-theme="dark"] .sl-ac-tipbox { color: #ffb3
   .sl-ck-day.is-today { transform: none; }
 }
 
+/* ---------- 表单控件：替代原生 select / number ---------- */
+.sl-label { font-size: 13px; font-weight: 600; color: var(--ios-muted); margin: 2px 2px -4px; }
+.sl-choice { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.sl-choice-item {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: 14px;
+  border: 1.5px solid var(--ios-line); background: var(--ios-surface); color: var(--ios-text); font: inherit; font-size: 15px;
+  text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s, background-color .15s, transform .12s;
+}
+.sl-choice-item:active { transform: scale(0.98); }
+.sl-choice-item.is-on { border-color: var(--ios-accent); background: var(--ios-accent-soft); font-weight: 600; }
+.sl-choice-ico { width: 28px; height: 28px; flex: none; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 700; }
+.sl-choice-text { flex: 1; min-width: 0; line-height: 1.25; word-break: break-word; }
+.sl-choice-dot { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1.5px solid var(--ios-faint); position: relative; transition: all .15s; }
+.sl-choice-item.is-on .sl-choice-dot { border-color: var(--ios-accent); background: var(--ios-accent); box-shadow: inset 0 0 0 4px var(--ios-surface); }
+.sl-money-field {
+  display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 6px 0 16px; border-radius: 14px;
+  background: var(--ios-fill-2); border: 1.5px solid transparent; transition: border-color .15s, background-color .15s; cursor: text;
+}
+.sl-money-field:focus-within { border-color: var(--ios-accent); background: var(--ios-surface); }
+.sl-money-cur { font-size: 20px; font-weight: 700; color: var(--ios-muted); }
+.sl-money-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--ios-text); font: inherit; font-size: 24px !important; font-weight: 700; letter-spacing: -.3px; }
+.sl-money-input::placeholder { color: var(--ios-faint); }
+.sl-money-all { height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: var(--ios-accent-soft); color: var(--ios-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sl-money-all:disabled { opacity: .4; }
+
 /* ==========================================================================
    滚动条：统一样式 + 防止页面左右抖动
    - html 预留滚动条位置（scrollbar-gutter: stable）：页面内容长短切换、弹窗锁滚动时，

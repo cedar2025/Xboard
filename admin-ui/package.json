@@ -11,6 +11,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@ark-ui/react": "5.40.3",
     "lucide-react": "1.90.0",
     "marked": "18.4.1",
     "react": "19.3.1",

@@ -63,8 +63,16 @@ function onPopState() {
   for (const l of [...layers].reverse()) if (l.depth > depth) l.closeByBack();
 }
 
+// 下拉、日历等弹层开着时，Esc 只关弹层（由组件自己处理），不连带关掉下面的弹窗。
+// 组件在冒泡阶段就会把弹层关掉，所以在捕获阶段先记下「按下 Esc 时有没有弹层开着」。
+let escForPicker: KeyboardEvent | null = null;
+function onKeyDownCapture(e: KeyboardEvent) {
+  escForPicker = e.key === 'Escape' && document.querySelector('.pk-pop[data-state="open"]:not([hidden])') ? e : null;
+}
+
 function onKeyDown(e: KeyboardEvent) {
   if (e.key !== 'Escape' || !layers.length) return;
+  if (escForPicker === e) return;
   const top = layers.reduce((a, b) => (b.depth > a.depth ? b : a));
   top.close();
 }
@@ -108,6 +116,7 @@ function unlockBody() {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', onPopState);
+  window.addEventListener('keydown', onKeyDownCapture, true);
   window.addEventListener('keydown', onKeyDown);
 }
 

@@ -251,7 +251,7 @@ export function TemplateForm({ template, onClose, onSaved }: { template: GiftCar
         <div className="form-section">显示效果</div>
         <Field label="主题颜色">
           <div className="row" style={{ gap: 8 }}>
-            <input type="color" className="color-input" value={/^#[0-9A-Fa-f]{6}$/.test(themeColor) ? themeColor : '#1890ff'} onChange={(e) => setThemeColor(e.target.value)} aria-label="选择主题颜色" />
+            <Input type="color" value={/^#[0-9A-Fa-f]{6}$/.test(themeColor) ? themeColor : '#1890ff'} onChange={(e) => setThemeColor(e.target.value)} aria-label="选择主题颜色" />
             <Input value={themeColor} onChange={(e) => setThemeColor(e.target.value)} className="mono" />
           </div>
         </Field>

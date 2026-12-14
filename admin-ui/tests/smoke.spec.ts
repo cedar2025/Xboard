@@ -1,7 +1,27 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { vpsFetch } from './vps-fixture';
 
 // 用接口桩把页面跑起来，检查：能渲染、没有脚本错误、关键操作发出的请求参数与旧后台约定一致。
+
+
+/** 新后台的下拉是 Ark UI 组件：点开触发按钮，再点对应的选项 */
+async function pick(trigger: Locator, value: string) {
+  await trigger.click();
+  await trigger.page().locator(`[data-scope=select][data-part=content][data-state=open] [data-part=item][data-value="${value}"]`).click();
+}
+
+/** 日期时间选择：点开日历，翻到对应月份点日期，再点时、分，最后点确定 */
+async function pickDateTime(trigger: Locator, date: string, hour: number, minute: number) {
+  const page = trigger.page();
+  await trigger.click();
+  const pop = page.locator('[data-scope=date-picker][data-part=content][data-state=open]');
+  const cell = pop.locator(`[data-part=table-cell-trigger][data-value="${date}"]:not([data-outside-range])`);
+  for (let i = 0; i < 3 && !(await cell.count()); i++) await pop.locator('[data-part=next-trigger]').first().click();
+  await cell.click();
+  await pop.locator('.pk-time-col[aria-label="时"] button', { hasText: new RegExp(`^${String(hour).padStart(2, '0')}$`) }).click();
+  await pop.locator('.pk-time-col[aria-label="分"] button', { hasText: new RegExp(`^${String(minute).padStart(2, '0')}$`) }).click();
+  await pop.getByRole('button', { name: '确定' }).click();
+}
 
 const NOW = Math.floor(Date.now() / 1000);
 
@@ -580,8 +600,8 @@ test('订单：分配订单金额按分提交、周期用旧版键；标记已�
 
   await page.getByRole('button', { name: '分配订单' }).click();
   await page.locator('.modal label:has-text("用户邮箱") input').fill('alice@example.com');
-  await page.locator('.modal label:has-text("套餐") select').selectOption('1');
-  await page.locator('.modal label:has-text("周期") select').selectOption('year_price');
+  await pick(page.locator('.modal label:has-text("套餐") [data-part=trigger]'), '1');
+  await pick(page.locator('.modal label:has-text("周期") [data-part=trigger]'), 'year_price');
   await expect(page.locator('.modal label:has-text("支付金额") input')).toHaveValue('200');
   await page.getByRole('button', { name: '创建订单' }).click();
   expect(captured.find((c) => c.path === '/order/assign')?.body).toEqual({ email: 'alice@example.com', plan_id: 1, period: 'year_price', total_amount: 20000 });
@@ -652,7 +672,7 @@ test('手机上：列表可全选、可排序，「更多操作」是底部动�
   await page.goto('/assets/admin-next/#/users');
   await expect(page.getByText('alice@example.com', { exact: true })).toBeVisible();
   // 排序：卡片视图没有表头，用下拉框
-  await page.getByRole('combobox', { name: '排序' }).selectOption('expired_at:asc');
+  await pick(page.getByRole('combobox', { name: '排序' }), 'expired_at:asc');
   await expect.poll(() => captured.filter((c) => c.path === '/user/fetch').at(-1)?.body.sort).toEqual([{ id: 'expired_at', desc: false }]);
   // 全选本页后批量操作作用于已选
   await page.getByText('全选本页').click();
@@ -805,7 +825,7 @@ test('节点：开关、批量操作和排序的请求格式', async ({ page }) 
   await page.locator('label.switch').filter({ has: page.getByRole('switch', { name: '日本 02 显示' }) }).click();
   await expect.poll(() => captured.find((c) => c.path === '/server/manage/update')?.body).toEqual({ id: 12, show: 1 });
 
-  await page.locator('thead input[type=checkbox]').check();
+  await page.locator('thead .pk-box').click();
   await page.locator('.bulk-bar').getByRole('button', { name: '停用' }).click();
   await expect.poll(() => captured.find((c) => c.path === '/server/manage/batchUpdate')?.body).toEqual({ ids: [11, 12], enabled: false });
 
@@ -876,11 +896,11 @@ test('节点表单：新建 Reality 节点、编辑时保留原有协议配置',
   await page.locator('.drawer label:has-text("服务端口") input').fill('8443');
   await page.locator('.drawer .check-item', { hasText: '基础组' }).click();
   await page.getByRole('tab', { name: 'VLESS 配置' }).click();
-  await page.locator('.drawer label:has-text("安全性") select').selectOption('2');
+  await pick(page.locator('.drawer label:has-text("安全性") [data-part=trigger]'), '2');
   await page.locator('.drawer label:has-text("伪装站点（dest）") input').fill('www.microsoft.com');
   await page.locator('.drawer label:has-text("私钥") input').fill('priv');
   await page.locator('.drawer label:has-text("公钥") input').fill('pub');
-  await page.locator('.drawer label:has-text("流控") select').selectOption('xtls-rprx-vision');
+  await pick(page.locator('.drawer label:has-text("流控") [data-part=trigger]'), 'xtls-rprx-vision');
   await page.getByRole('textbox', { name: '传输配置（network_settings）' }).fill('{bad');
   await page.getByRole('button', { name: '添加', exact: true }).click();
   await expect(page.locator('.overlay-foot .form-error')).toContainText('JSON');
@@ -1024,7 +1044,7 @@ test('邀请奖励与流量重置记录：发放、规则保存、作废、筛�
 
   await page.goto('/assets/admin-next/#/traffic-reset-logs');
   await expect(page.getByText('用户反馈', { exact: true })).toBeVisible();
-  await page.getByRole('combobox', { name: '触发方式' }).selectOption('cron');
+  await pick(page.getByRole('combobox', { name: '触发方式' }), 'cron');
   await expect.poll(() => captured.gets.filter((g) => g.path === '/traffic-reset/logs').pop()?.query).toEqual({ trigger_source: 'cron', page: '1', per_page: '20' });
   expect(errors).toEqual([]);
 });
@@ -1071,7 +1091,7 @@ test('支付：固定手续费元转分，编辑时密钥掩码原样发回', as
   await expect(page.getByText('1.5% + ¥0.29')).toBeVisible();
   await page.getByRole('button', { name: '添加支付方式' }).click();
   await page.locator('.drawer label:has-text("显示名称") input').fill('USDT');
-  await page.locator('.drawer label:has-text("支付接口") select').selectOption('EPay');
+  await pick(page.locator('.drawer label:has-text("支付接口") [data-part=trigger]'), 'EPay');
   await page.locator('.drawer label:has-text("支付网关地址") input').fill('https://p.example.com');
   await page.locator('.drawer label:has-text("商户ID") input').fill('9');
   await page.locator('.drawer label:has-text("通信密钥") input').fill('k-123');
@@ -1107,7 +1127,7 @@ test('插件、主题、邮件模板：请求格式', async ({ page }) => {
 
   await page.goto('/assets/admin-next/#/themes');
   await page.getByRole('button', { name: '主题设置' }).click();
-  await page.locator('.drawer label:has-text("主题色") select').selectOption('blue');
+  await pick(page.locator('.drawer label:has-text("主题色") [data-part=trigger]'), 'blue');
   await page.locator('.drawer').getByRole('button', { name: '保存' }).click();
   await expect.poll(() => captured.find((c) => c.path === '/theme/saveThemeConfig')?.body).toEqual({ name: 'Xboard', config: { theme_color: 'blue', background_url: '' } });
 
@@ -1178,7 +1198,7 @@ test('用户批量操作：延长到期、更换套餐的请求格式', async ({
   await login(page);
   await page.goto('/assets/admin-next/#/users');
   await expect(page.getByText('alice@example.com', { exact: true })).toBeVisible();
-  await page.locator('tbody input[type=checkbox]').first().check();
+  await page.locator('tbody .pk-box').first().click();
   await page.getByRole('button', { name: '批量操作' }).click();
   await page.getByRole('menuitem', { name: /延长到期：已选 1 个/ }).click();
   await page.getByRole('button', { name: '7 天' }).click();
@@ -1188,7 +1208,7 @@ test('用户批量操作：延长到期、更换套餐的请求格式', async ({
 
   await page.getByRole('button', { name: '批量操作' }).click();
   await page.getByRole('menuitem', { name: /更换套餐：全部用户/ }).click();
-  await page.getByRole('combobox').last().selectOption('1');
+  await pick(page.getByRole('combobox').last(), '1');
   await page.getByRole('button', { name: '执行' }).click();
   await page.getByRole('textbox').last().fill('全部用户');
   await page.getByRole('button', { name: '确认执行' }).click();
@@ -1252,7 +1272,7 @@ test('佣金管理：确认发放只提交已完成订单，切换发放中和�
   await expect(page.getByText('¥1286.50')).toBeVisible();
   await expect(page.getByText('kevin@gmail.com').first()).toBeVisible();
   // 全选时未完成的订单（开通中）不会被选上
-  await page.locator('input[aria-label="全选本页"]:visible').first().click();
+  await page.locator('.pk-check:has(input[aria-label="全选本页"]) .pk-box:visible').first().click();
   await expect(page.getByText('已选 2 笔')).toBeVisible();
   await page.getByRole('button', { name: '确认发放' }).click();
   await page.getByRole('button', { name: '确认发放' }).last().click();
@@ -1325,7 +1345,7 @@ test('用户时间线、定时群发与取消', async ({ page }) => {
   await expect(page.getByText('续费 · 标准套餐 · 季付')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  await page.locator('tbody input[type=checkbox]').first().check();
+  await page.locator('tbody .pk-box').first().click();
   await page.getByRole('button', { name: '批量操作' }).click();
   await page.getByRole('menuitem', { name: /发送邮件：已选 1 个/ }).click();
   await page.getByLabel('主题').fill('活动');
@@ -1333,7 +1353,7 @@ test('用户时间线、定时群发与取消', async ({ page }) => {
   await page.getByRole('radio', { name: '定时发送' }).click();
   const at = new Date(Date.now() + 2 * 86400_000);
   const p = (n: number) => String(n).padStart(2, '0');
-  await page.getByLabel('发送时间').fill(`${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}T10:00`);
+  await pickDateTime(page.getByLabel('发送时间'), `${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}`, 10, 0);
   await page.getByRole('button', { name: '定时发送' }).last().click();
   await page.getByRole('button', { name: '定时发送' }).last().click();
   await expect.poll(() => captured.find((c) => c.path === '/user/sendMail')?.body).toMatchObject({ scope: 'selected', user_ids: [7], subject: '活动', content: '你好', send_at: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate(), 2) / 1000 }); // 浏览器时区是 Asia/Shanghai，10:00 = UTC 02:00
@@ -1365,9 +1385,9 @@ test('VPS 资产：卡片、到期颜色、筛选、编辑提交和删除二次�
   await expect(card('商城主站')).toContainText('自动续费');
   await expect(card('洛杉矶中转')).toContainText('约 $3.83/月');
 
-  await page.getByLabel('按商家筛选').selectOption('vps.cat');
+  await pick(page.getByLabel('按商家筛选'), 'vps.cat');
   await expect(page.locator('.vps-card')).toHaveCount(2);
-  await page.getByLabel('按商家筛选').selectOption('');
+  await pick(page.getByLabel('按商家筛选'), '');
   await page.getByRole('radio', { name: /备用/ }).click();
   await expect(page.locator('.vps-card')).toHaveCount(1);
   await page.getByRole('radio', { name: /全部/ }).click();
@@ -1411,7 +1431,7 @@ test('活动管理：列表、新建活动提交的字段、关联优惠码提�
   await page.getByRole('button', { name: '新建活动' }).first().click();
   await page.getByRole('textbox', { name: '标题*' }).fill('周年庆 7 折');
   await page.getByLabel('票券大字').fill('7');
-  await page.getByLabel('关联优惠码').selectOption('61');
+  await pick(page.getByLabel('关联优惠码'), '61');
   await expect(page.getByText(/比活动早结束/)).toBeVisible();
   await page.getByRole('button', { name: '创建活动' }).click();
   const save = captured.find((c) => c.path === '/activity/save');
@@ -1457,5 +1477,51 @@ test('幸运抽奖：奖品编辑、概率校验、保存的字段 @mobile', asy
   expect(prizes).toHaveLength(7);
   expect(prizes[2]).toMatchObject({ id: 3, type: 'coupon', value: 20, rate: 1500, coupon_type: 2, coupon_period: ['year_price'] });
   expect(prizes[6]).toMatchObject({ name: '2 GB抵扣流量', type: 'traffic', value: 2048, rate: 500, stock: null });
+  expect(errors).toEqual([]);
+});
+
+test('表单控件：下拉开着时 Esc / 返回键只关下拉，数字框加减按钮，日期选择 @mobile', async ({ page, isMobile }) => {
+  const errors = collectErrors(page);
+  await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/vps');
+  await page.locator('.vps-card').first().getByRole('button', { name: /的操作/ }).click({ force: true });
+  await page.getByRole('menuitem', { name: '编辑' }).click();
+  const modal = page.locator('.modal');
+  await expect(modal).toBeVisible();
+
+  const cycle = modal.locator('label:has-text("计费周期") [data-part=trigger]');
+  await cycle.click();
+  await expect(page.locator('[data-scope=select][data-part=content][data-state=open]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-scope=select][data-part=content][data-state=open]')).toHaveCount(0);
+  await expect(modal).toBeVisible();
+  if (isMobile) {
+    // 手机上下拉是底部抽屉，返回键先关它
+    await cycle.click();
+    await page.goBack();
+    await expect(page.locator('[data-scope=select][data-part=content][data-state=open]')).toHaveCount(0);
+    await expect(modal).toBeVisible();
+  }
+  await pick(cycle, 'yearly');
+  await expect(cycle).toContainText('年付');
+
+  // 数字框：加减按钮按 step 变化，不低于 min
+  const port = modal.locator('label:has-text("SSH 端口")');
+  const portInput = port.locator('input');
+  await portInput.fill('1');
+  await port.getByRole('button', { name: '减少' }).click({ force: true });
+  await expect(portInput).toHaveValue('1');
+  await port.getByRole('button', { name: '增加' }).click();
+  await expect(portInput).toHaveValue('2');
+  await portInput.press('ArrowUp');
+  await expect(portInput).toHaveValue('3');
+
+  // 日期：点日历里的日子，触发框显示新日期
+  const buy = modal.locator('label:has-text("购买日") [data-part=trigger]');
+  await buy.click();
+  const pop = page.locator('[data-scope=date-picker][data-part=content][data-state=open]');
+  await pop.locator('[data-part=table-cell-trigger]:not([data-outside-range])').first().click();
+  await expect(buy).toContainText(/\d{4}-\d{2}-01/);
   expect(errors).toEqual([]);
 });

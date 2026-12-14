@@ -116,9 +116,9 @@ function PrizeRow({ d, index, count, onChange, onMove, onRemove }: {
         <Field label={d.type === 'coupon' && d.coupon_type !== 1 ? '折扣' : '数值'}>
           <Input type="number" min={0} step="any" value={d.amount} onChange={(e) => set({ amount: e.target.value })} aria-label={`奖品 ${index + 1} 数值`}
             suffix={unit ?? (
-              <select className="lt-unit" value={d.trafficUnit} onChange={(e) => set({ trafficUnit: e.target.value as 'MB' | 'GB' })} aria-label="流量单位">
+              <Select bare className="lt-unit" value={d.trafficUnit} onChange={(e) => set({ trafficUnit: e.target.value as 'MB' | 'GB' })} aria-label="流量单位">
                 <option>GB</option><option>MB</option>
-              </select>
+              </Select>
             )} />
         </Field>
         <Field label="中奖概率">

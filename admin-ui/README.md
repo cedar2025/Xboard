@@ -1,6 +1,6 @@
 # 新版后台（admin-ui）
 
-用来逐步替换 `public/assets/admin`（上游预编译、没有源码的旧后台）。技术栈：Vite + React + TypeScript，纯 CSS，无 UI 组件库。
+用来逐步替换 `public/assets/admin`（上游预编译、没有源码的旧后台）。技术栈：Vite + React + TypeScript，纯 CSS；下拉、日期/时间、颜色、复选框用 Ark UI（headless，无自带样式）。
 
 - 访问地址：`/{后台路径}`，入口模板 `resources/views/admin-next.blade.php`；旧版后台保留在 `/{后台路径}/legacy`，过渡期的 `/{后台路径}/next` 会跳转到新地址
 - 登录态与旧后台共用（localStorage `XBOARD_ACCESS_TOKEN`），两边可以来回切换
@@ -54,5 +54,14 @@ npm run test:e2e       # Playwright 冒烟测试（接口桩，不需要后端�
 - `dark` 暗色科技
 
 颜色都在 `src/styles.css` 开头的变量里，组件只用语义变量（`--accent`、`--surface` 等）；某套风格独有的细节写在「主题细节」一节。新增组件时不要写死颜色。
+
+### 表单控件
+
+不要直接写原生 `<select>`、`<input type="date|datetime-local|time|number|color|checkbox">`，统一用 `src/components/ui.tsx` 里的 `Select`、`Input`、`Checkbox`：
+
+- `Select` 照原生写法传 `<option>`（可嵌 `<optgroup>`），`onChange` 里读 `e.target.value`；内部是 Ark UI Select，弹出列表跟随主题，手机（≤640px）上从底部弹出。`bare` 是不带输入框外观的小号下拉。
+- `Input` 的 `type` 为 `date`、`datetime-local`、`time`、`color` 时换成 `src/components/date-pickers.tsx` 里的组件（按需加载，不进首屏包），值格式与原生相同（`2026-12-15`、`2026-12-15T09:30`、`09:30`、`#1890ff`）；`type="number"` 渲染为文本框加减按钮，支持 `min`/`max`/`step`/`suffix`，方向键可加减。
+- 弹层样式在 `styles.css` 的「表单控件」一节（`.pk-*`）。下拉、日历开着时按 Esc 或手机返回键只关弹层，不会连带关掉下面的弹窗。
+- 冒烟测试里选下拉用 `pick()`，选日期时间用 `pickDateTime()`（见 `tests/smoke.spec.ts` 开头）。
 
 `Ctrl/⌘ + K` 打开快速跳转（`src/components/CommandPalette.tsx`），可搜菜单、按邮箱搜用户、按订单号查订单。

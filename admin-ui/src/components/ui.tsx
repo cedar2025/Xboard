@@ -1,6 +1,12 @@
-import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { Children, Fragment, Suspense, forwardRef, lazy, isValidElement, useEffect, useImperativeHandle, useMemo, useRef, useState, type ButtonHTMLAttributes, type ChangeEvent, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
-import { Inbox, Loader2, MoreHorizontal } from 'lucide-react';
+import { Inbox, Loader2, Minus, MoreHorizontal, Plus } from 'lucide-react';
+import { UiCheckbox, UiSelect, type PickerOption } from './pickers';
+
+// 日期、时间、颜色选择按需加载，不进首屏包
+const UiDatePicker = lazy(() => import('./date-pickers').then((m) => ({ default: m.UiDatePicker })));
+const UiTimePicker = lazy(() => import('./date-pickers').then((m) => ({ default: m.UiTimePicker })));
+const UiColorSwatch = lazy(() => import('./date-pickers').then((m) => ({ default: m.UiColorSwatch })));
 import { classNames } from '../lib/format';
 import { useOverlay } from '../lib/overlay';
 
@@ -62,27 +68,144 @@ export function Field({ label, hint, required, children, className, full, group 
   );
 }
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { suffix?: ReactNode }>(
-  function Input({ className, suffix, ...rest }, ref) {
-    if (suffix == null) return <input ref={ref} className={classNames('input', className)} {...rest} />;
-    return (
-      <span className="input-group">
-        <input ref={ref} className={classNames('input', className)} {...rest} />
-        <span className="input-suffix">{suffix}</span>
-      </span>
-    );
-  },
-);
+type InputProps = InputHTMLAttributes<HTMLInputElement> & { suffix?: ReactNode };
+
+/** 只带 value 的 change 事件：日期、时间、下拉换成组件后，调用方照旧读 e.target.value */
+function valueEvent<T extends HTMLElement>(value: string) {
+  return { target: { value }, currentTarget: { value } } as unknown as ChangeEvent<T>;
+}
+
+/**
+ * 输入框。type 为 date / datetime-local / time / color / number 时不再用浏览器原生控件，
+ * 换成 pickers.tsx 里跟随主题的组件；调用方式（value + onChange 读 e.target.value）保持不变。
+ */
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(props, ref) {
+  const { type, value, onChange, min, max, disabled, placeholder, id } = props;
+  const ariaLabel = props['aria-label'];
+  const str = value == null ? '' : String(value);
+  const emit = (v: string) => onChange?.(valueEvent<HTMLInputElement>(v));
+  // 组件加载完之前先显示同样外观的占位框，避免页面跳动
+  const fallback = <span className={type === 'color' ? 'pk-swatch-btn' : 'input pk-trigger pk-date-trigger'}><span className="pk-value">{type === 'color' ? '' : str.replace('T', '  ')}</span></span>;
+  if (type === 'date' || type === 'datetime-local') {
+    return <Suspense fallback={fallback}><UiDatePicker value={str} onChange={emit} withTime={type === 'datetime-local'} min={min == null ? undefined : String(min)} max={max == null ? undefined : String(max)} disabled={disabled} placeholder={placeholder} ariaLabel={ariaLabel} id={id} /></Suspense>;
+  }
+  if (type === 'time') return <Suspense fallback={fallback}><UiTimePicker value={str} onChange={emit} disabled={disabled} ariaLabel={ariaLabel} placeholder={placeholder} id={id} /></Suspense>;
+  if (type === 'color') return <Suspense fallback={fallback}><UiColorSwatch value={str} onChange={emit} ariaLabel={ariaLabel} /></Suspense>;
+  if (type === 'number') return <NumberInput {...props} ref={ref} />;
+  return <TextInput {...props} ref={ref} />;
+});
+
+const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput({ className, suffix, ...rest }, ref) {
+  if (suffix == null) return <input ref={ref} className={classNames('input', className)} {...rest} />;
+  return (
+    <span className="input-group">
+      <input ref={ref} className={classNames('input', className)} {...rest} />
+      <span className="input-suffix">{suffix}</span>
+    </span>
+  );
+});
+
+function decimalsOf(n: string | number | undefined) {
+  const t = String(n ?? '');
+  return t.includes('.') ? t.split('.')[1].length : 0;
+}
+
+/** 数字框：文本输入 + 加减按钮。不用原生 number（滚轮误改、小箭头难点、样式不跟主题） */
+const NumberInput = forwardRef<HTMLInputElement, InputProps>(function NumberInput({ className, suffix, type: _type, step, min, max, inputMode, onKeyDown, ...rest }, ref) {
+  const inner = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => inner.current!);
+  const stepNum = step == null || step === 'any' ? 1 : Number(step) || 1;
+  const decimals = Math.max(decimalsOf(step === 'any' ? undefined : step), 0);
+  const isInt = step == null || (step !== 'any' && Number.isInteger(stepNum) && decimals === 0);
+  const minN = min == null || min === '' ? undefined : Number(min);
+  const maxN = max == null || max === '' ? undefined : Number(max);
+  const cur = rest.value == null || rest.value === '' ? NaN : Number(rest.value);
+
+  // 写回真实 input 并派发 input 事件，调用方拿到的是普通的 change 事件
+  const write = (v: string) => {
+    const el = inner.current;
+    if (!el) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const bump = (dir: 1 | -1) => {
+    let next = Number.isNaN(cur) ? (minN ?? 0) : cur + dir * stepNum;
+    if (minN != null) next = Math.max(minN, next);
+    if (maxN != null) next = Math.min(maxN, next);
+    const d = Math.max(decimals, decimalsOf(Number.isNaN(cur) ? undefined : String(rest.value)));
+    write(d ? next.toFixed(d) : String(Math.round(next)));
+  };
+  const keyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(e.key === 'ArrowUp' ? 1 : -1); }
+    onKeyDown?.(e);
+  };
+  const disabled = !!rest.disabled;
+  return (
+    <span className={classNames('input pk-number', disabled && 'is-disabled')}>
+      <button type="button" className="pk-step" tabIndex={-1} aria-label="减少" disabled={disabled || (minN != null && cur <= minN)} onClick={() => bump(-1)}><Minus size={13} /></button>
+      <input
+        ref={inner}
+        type="text"
+        inputMode={inputMode ?? (isInt && (minN == null || minN >= 0) ? 'numeric' : 'decimal')}
+        autoComplete="off"
+        className={classNames('pk-number-input', className)}
+        onKeyDown={keyDown}
+        {...rest}
+      />
+      {suffix != null && <span className="pk-number-suffix">{suffix}</span>}
+      <button type="button" className="pk-step" tabIndex={-1} aria-label="增加" disabled={disabled || (maxN != null && cur >= maxN)} onClick={() => bump(1)}><Plus size={13} /></button>
+    </span>
+  );
+});
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea className={classNames('input textarea', className)} {...rest} />;
 }
 
-export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+function textOf(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
+  return '';
+}
+
+/** 把 <option> / <optgroup> 子元素转成选项列表（调用方继续按原生写法传 option） */
+function optionsOf(children: ReactNode): PickerOption[] {
+  const out: PickerOption[] = [];
+  const walk = (nodes: ReactNode, group?: string) => Children.forEach(nodes, (c) => {
+    if (!isValidElement(c)) return;
+    const el = c as ReactElement<{ children?: ReactNode; value?: string | number; label?: string; disabled?: boolean }>;
+    if (el.type === Fragment) walk(el.props.children, group);
+    else if (el.type === 'optgroup') walk(el.props.children, el.props.label);
+    else if (el.type === 'option') {
+      const text = textOf(el.props.children);
+      out.push({ value: String(el.props.value ?? text), label: el.props.children, text, group, disabled: el.props.disabled });
+    }
+  });
+  walk(children);
+  return out;
+}
+
+/**
+ * 下拉选择：接口与原生 select 相同（子元素写 <option>，onChange 读 e.target.value），
+ * 实际渲染为 Ark UI 的 Select，弹出列表跟随主题，手机上从底部弹出。
+ * bare：不带输入框外观的小号下拉（例如输入框后缀里的单位切换）。
+ */
+export function Select({ className, children, value, onChange, disabled, style, id, bare, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { bare?: boolean }) {
+  const options = useMemo(() => optionsOf(children), [children]);
   return (
-    <select className={classNames('input select', className)} {...rest}>
-      {children}
-    </select>
+    <UiSelect
+      value={value == null ? '' : String(value)}
+      options={options}
+      onChange={(v) => onChange?.(valueEvent<HTMLSelectElement>(v))}
+      disabled={disabled}
+      ariaLabel={rest['aria-label']}
+      id={id}
+      className={className}
+      style={style}
+      bare={bare}
+    />
   );
 }
 
@@ -98,36 +221,21 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
   );
 }
 
-export function Checkbox({ checked, indeterminate, onChange, label, ...rest }: { checked: boolean; indeterminate?: boolean; onChange: (v: boolean) => void; label?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'checked'>) {
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = !!indeterminate;
-  }, [indeterminate]);
-  return (
-    <input
-      ref={ref}
-      type="checkbox"
-      className="checkbox"
-      checked={checked}
-      aria-label={label}
-      onChange={(e) => onChange(e.target.checked)}
-      onClick={(e) => e.stopPropagation()}
-      {...rest}
-    />
-  );
+export function Checkbox({ checked, indeterminate, onChange, label, disabled, ...rest }: { checked: boolean; indeterminate?: boolean; onChange: (v: boolean) => void; label?: string; disabled?: boolean; 'aria-label'?: string }) {
+  return <UiCheckbox checked={checked} indeterminate={indeterminate} onChange={onChange} ariaLabel={label ?? rest['aria-label']} disabled={disabled} />;
 }
 
-/** 分段选择（替代少量选项的下拉框） */
 /** 带文字的多选项（用于在一组选项里勾选多个） */
 export function CheckItem({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className={`check-item${checked ? ' is-checked' : ''}`}>
+    <label className={`check-item${checked ? ' is-checked' : ''}`} onClick={(e) => { e.preventDefault(); onChange(!checked); }}>
       <Checkbox checked={checked} onChange={onChange} />
       <span>{label}</span>
     </label>
   );
 }
 
+/** 分段选择（替代少量选项的下拉框） */
 export function Segmented<T extends string | number>({ value, options, onChange, size }: { value: T; options: Array<{ value: T; label: ReactNode }>; onChange: (v: T) => void; size?: 'sm' }) {
   return (
     <div className={classNames('segmented', size === 'sm' && 'segmented-sm')} role="radiogroup">
