@@ -998,7 +998,7 @@
   }
 
   function activeDockKey(route) {
-    if (route === 'dashboard' || route === 'traffic' || route === 'activity') return 'dashboard';
+    if (route === 'dashboard' || route === 'traffic' || route === 'activity' || route === 'lottery') return 'dashboard';
     if (route === 'plan') return 'plan';
     if (route === 'node') return 'node';
     if (route === 'ticket') return 'ticket';
@@ -1023,6 +1023,7 @@
       api('user/server/fetch').then(function (r) { state.servers = Array.isArray(r.data) ? r.data : []; }).catch(function () {}),
       api('user/activity/fetch').then(function (r) { state.activities = Array.isArray(r.data) ? r.data : []; }).catch(function () {}),
       api('user/checkin/status').then(function (r) { state.checkin = r.data || null; }).catch(function () {}),
+      api('user/lottery/status').then(function (r) { state.lottery = r.data || null; }).catch(function () {}),
       api('user/comm/config').then(function (r) { state.userConfig = r.data; }).catch(function () {}),
       api('user/getStat').then(function (r) { state.stat = r.data; }).catch(function () {}),
       api('user/stat/getTrafficLog').then(function (r) { state.trafficLogs = Array.isArray(r.data) ? r.data : []; }).catch(function () {})
@@ -1045,6 +1046,7 @@
     if (route === 'traffic') return !!(state.sub && state.trafficLogs);
     if (route === 'knowledge') return state.knowledge != null;
     if (route === 'activity') return state.activities != null;
+    if (route === 'lottery') return state.lottery != null;
     if (route === 'profile') return !!(state.sub && state.sessions);
     return false;
   }
@@ -1118,7 +1120,14 @@
       return Promise.all([
         loadDashboardData(false),
         api('user/activity/fetch').then(function (r) { state.activities = Array.isArray(r.data) ? r.data : []; }),
-        api('user/checkin/status').then(function (r) { state.checkin = r.data || null; }).catch(function () {})
+        api('user/checkin/status').then(function (r) { state.checkin = r.data || null; }).catch(function () {}),
+        api('user/lottery/status').then(function (r) { state.lottery = r.data || null; }).catch(function () {})
+      ]);
+    }
+    if (route === 'lottery') {
+      return Promise.all([
+        loadDashboardData(false),
+        api('user/lottery/status').then(function (r) { state.lottery = r.data || null; })
       ]);
     }
     if (route === 'knowledge') {
@@ -4363,18 +4372,272 @@
   function renderHomeActivities() {
     var list = activityList().filter(function (a) { return a.home && activityStatus(a) === 'ongoing'; }).slice(0, 8);
     var checkinRow = renderHomeCheckin();
-    if (!list.length && !checkinRow) return '';
+    var lotteryTicket = lotteryVisible() && state.lottery.running ? lotteryTicketHtml({}) : '';
+    if (!list.length && !checkinRow && !lotteryTicket) return '';
+    var cnt = list.length + (lotteryTicket ? 1 : 0);
     var total = activityList().filter(function (a) { return activityStatus(a) !== 'ended'; }).length;
     return (
       '<section class="sl-act-home" aria-label="限时活动">' +
-        '<div class="sl-act-sec"><b>' + (list.length ? '限时活动' : '每日签到') + '</b><button type="button" data-nav="activity">活动中心' + (total > list.length ? ' ' + total : '') + ' ›</button></div>' +
+        '<div class="sl-act-sec"><b>' + (cnt ? '限时活动' : '每日签到') + '</b><button type="button" data-nav="activity">活动中心' + (total > list.length ? ' ' + total : '') + ' ›</button></div>' +
         checkinRow +
-        (list.length ?
-          '<div class="sl-act-scroll' + (list.length === 1 ? ' is-single' : '') + '">' +
-            list.map(function (a) { return activityTicketHtml(a, { wide: list.length === 1 }); }).join('') +
+        (cnt ?
+          '<div class="sl-act-scroll' + (cnt === 1 ? ' is-single' : '') + '">' +
+            (lotteryTicket ? lotteryTicketHtml({ wide: cnt === 1 }) : '') +
+            list.map(function (a) { return activityTicketHtml(a, { wide: cnt === 1 }); }).join('') +
           '</div>' : '') +
       '</section>'
     );
+  }
+
+  /* ---- 幸运抽奖 ---- */
+  function lotteryVisible() {
+    var l = state.lottery;
+    if (!l || !l.enable || !(l.prizes || []).length) return false;
+    var now = Date.now() / 1000;
+    return !(l.end_at && l.end_at <= now);
+  }
+
+  function lotteryTimeText(l) {
+    var now = Date.now() / 1000;
+    if (l.start_at && l.start_at > now) return activityLeftText({ start_at: l.start_at, end_at: l.end_at });
+    if (!l.end_at) return '长期有效';
+    var d = new Date(l.end_at * 1000);
+    return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' 结束';
+  }
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function lotteryTicketHtml(opts) {
+    var l = state.lottery;
+    var c = ACTIVITY_COLORS.violet;
+    var left = l.chance ? l.chance.left : 0;
+    var upcoming = l.start_at && l.start_at > Date.now() / 1000;
+    var sub = (l.free_per_day ? '每天 ' + l.free_per_day + ' 次免费' : '签到、下单可得抽奖机会') + '，' + lotteryTopPrize(l);
+    return (
+      '<button type="button" class="sl-act-ticket' + (opts.wide ? ' is-wide' : '') + '" data-nav="lottery">' +
+        '<span class="sl-act-stub" style="background:' + c[0] + '"><b>×' + esc(upcoming ? 0 : left) + '</b><span>次机会</span></span>' +
+        '<span class="sl-act-main">' +
+          '<span class="sl-act-info">' +
+            '<span class="sl-act-type" style="color:' + c[1] + ';background:' + c[1] + '1f">抽奖</span>' +
+            '<span class="sl-act-title">' + esc(l.title || '幸运抽奖') + '</span>' +
+            (opts.sub ? '<span class="sl-act-sub">' + esc(sub) + '</span>' : '') +
+          '</span>' +
+          '<span class="sl-act-row">' +
+            '<span class="sl-act-left is-' + (upcoming ? 'upcoming' : 'ongoing') + '">' + ICONS.clock + esc(l.end_at || upcoming ? activityLeftText({ start_at: l.start_at || 0, end_at: l.end_at }) : '长期有效') + '</span>' +
+            (upcoming ? '' : '<span class="sl-act-btn" style="background:' + c[1] + '">去抽奖</span>') +
+          '</span>' +
+        '</span>' +
+      '</button>'
+    );
+  }
+
+  function lotteryPrizeBig(p) {
+    if (!p) return ['谢谢', '', '参与'];
+    var v = Number(p.value) || 0;
+    if (p.type === 'traffic') return v >= 1024 ? [String(Math.round(v / 102.4) / 10), 'GB', '流量'] : [String(v), 'MB', '流量'];
+    if (p.type === 'days') return [String(v), '天', '会员'];
+    if (p.type === 'balance') return ['¥' + (Math.round(v) / 100), '', '余额'];
+    if (p.type === 'coupon') {
+      if (Number(p.coupon_type) === 1) return ['¥' + (Math.round(v) / 100), '', '优惠券'];
+      var z = (100 - v) / 10;
+      return [String(z).replace(/\.0$/, ''), '折', '优惠券'];
+    }
+    return [p.name, '', ''];
+  }
+
+  function lotteryTopPrize(l) {
+    var ps = (l.prizes || []).filter(function (p) { return !p.sold_out; }).sort(function (a, b) {
+      var rank = { days: 3, traffic: 2, coupon: 1, balance: 0 };
+      return (rank[b.type] || 0) - (rank[a.type] || 0) || b.value - a.value;
+    });
+    if (!ps.length) return '好礼等你拿';
+    var big = lotteryPrizeBig(ps[0]);
+    return '最高 ' + big[0] + big[1] + big[2];
+  }
+
+  // 8 格奖品：后台配的奖品按顺序排，不足 8 个用「谢谢参与」补齐
+  function lotteryCells(l) {
+    var cells = (l.prizes || []).slice(0, 8);
+    var i = 0;
+    while (cells.length < 8) cells.splice(Math.min(cells.length, 1 + i++ * 3), 0, null);
+    return cells;
+  }
+  // 九宫格外圈顺时针对应的格子位置（中间 4 是按钮）
+  var LOTTERY_RING = [0, 1, 2, 5, 8, 7, 6, 3];
+
+  function renderLottery() {
+    var l = state.lottery;
+    if (!l || !l.enable) {
+      return '<div class="ios-card ios-card-pad sl-act-empty"><div class="sl-act-empty-icon" aria-hidden="true">' + ICONS.gift + '</div>' +
+        '<div style="font-weight:600">抽奖活动暂未开启</div><div class="sl-muted" style="font-size:13px;margin-top:4px">去活动中心看看其他活动吧。</div>' +
+        '<button type="button" class="ios-btn ios-btn-primary ios-btn-sm" style="margin-top:14px" data-nav="activity">活动中心</button></div>';
+    }
+    var cells = lotteryCells(l);
+    var byPos = {};
+    LOTTERY_RING.forEach(function (pos, idx) { byPos[pos] = idx; });
+    var left = l.chance ? l.chance.left : 0;
+    var canDraw = !l.reason && left > 0;
+    var grid = '';
+    for (var pos = 0; pos < 9; pos++) {
+      if (pos === 4) {
+        var btnSub = l.reason ? (l.reason.length > 8 ? '暂不可抽' : l.reason) : (left > 0 ? '剩 ' + left + ' 次' : '今天没机会了');
+        grid += '<button type="button" class="sl-lt-go' + (canDraw ? '' : ' is-off') + '" data-action="lottery-draw"' + (canDraw ? '' : ' aria-disabled="true"') + '><b>抽奖</b><span>' + esc(btnSub) + '</span></button>';
+        continue;
+      }
+      var p = cells[byPos[pos]];
+      var big = lotteryPrizeBig(p);
+      grid += '<div class="sl-lt-cell' + (p ? '' : ' is-none') + (p && p.sold_out ? ' is-out' : '') + '" data-ring="' + byPos[pos] + '"' + (p ? ' title="' + esc(p.name) + '"' : '') + '>' +
+        '<b>' + esc(big[0]) + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '') + '</b>' +
+        '<span>' + esc(p && p.sold_out ? '已抽完' : big[2]) + '</span></div>';
+    }
+    var src = l.sources || {};
+    var more = [];
+    if (src.checkin > 0) more.push('每日签到 +' + src.checkin);
+    if (src.order > 0) more.push('下单任意套餐 +' + src.order);
+    if (src.invite > 0) more.push('邀请好友首单 +' + src.invite);
+    var pill = l.reason ? l.reason : (left > 0 ? '今日剩余 ' + left + ' 次机会' : '今天的机会用完了，明天再来');
+    var records = (l.records || []);
+    var recHtml = records.length ? records.map(function (r) {
+      var code = r.type === 'coupon' && r.detail ? r.detail.replace(/^优惠码\s*/, '') : '';
+      return '<div class="sl-lt-rec' + (r.type === 'none' ? ' is-none' : '') + '">' +
+        '<div class="sl-lt-rec-main"><b>' + esc(r.name) + '</b>' + (r.detail ? '<span>' + esc(r.detail) + '</span>' : '') + '</div>' +
+        (code ? '<button type="button" class="ios-btn ios-btn-sm sl-act-copy" data-action="lottery-copy" data-code="' + esc(code) + '">' + ICONS.copy + '复制</button>' : '<time>' + esc(formatRelTime(r.created_at)) + '</time>') +
+      '</div>';
+    }).join('') : '<div class="sl-muted" style="text-align:center;padding:18px 0;font-size:13.5px">还没有抽过，试试手气吧</div>';
+    return (
+      '<div class="sl-stack-col">' +
+        '<section class="sl-lt-hero" aria-label="' + esc(l.title) + '">' +
+          '<div class="sl-lt-title">' + esc(l.title) + '</div>' +
+          '<div class="sl-lt-sub">' + esc(lotteryTimeText(l)) + (l.free_per_day ? ' · 每天 ' + esc(l.free_per_day) + ' 次免费' : '') + '</div>' +
+          '<div class="sl-lt-pill">' + esc(pill) + '</div>' +
+          '<div class="sl-lt-grid" id="sl-lt-grid">' + grid + '</div>' +
+          (more.length ? '<div class="sl-lt-more">获得更多机会：' + esc(more.join(' · ')) + '</div>' : '') +
+        '</section>' +
+        '<section class="ios-card sl-lt-records"><div class="sl-lt-rec-h"><b>我的抽奖记录</b><span class="sl-muted">最近 10 次</span></div>' + recHtml + '</section>' +
+      '</div>'
+    );
+  }
+
+  function formatRelTime(ts) {
+    var d = new Date(ts * 1000);
+    var now = new Date();
+    var diff = (now - d) / 1000;
+    if (diff < 60) return '刚刚';
+    if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前';
+    if (d.toDateString() === now.toDateString()) return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    return (d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  var lotteryBusy = false;
+  function doLotteryDraw() {
+    var l = state.lottery;
+    if (lotteryBusy || !l) return;
+    if (l.reason) { toast(l.reason, true); return; }
+    if (!l.chance || l.chance.left <= 0) { toast('今天的抽奖机会用完了，签到或下单可以获得更多机会', true); return; }
+    var gridEl = document.getElementById('sl-lt-grid');
+    if (!gridEl) return;
+    lotteryBusy = true;
+    var cellsEl = {};
+    gridEl.querySelectorAll('[data-ring]').forEach(function (el) { cellsEl[el.getAttribute('data-ring')] = el; });
+    var go = gridEl.querySelector('.sl-lt-go');
+    if (go) go.classList.add('is-spinning');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var idx = 0;
+    var result = null;
+    var failed = null;
+    var steps = 0;
+    var target = -1;
+    var total = -1;
+    function light(i) {
+      Object.keys(cellsEl).forEach(function (k) { cellsEl[k].classList.toggle('is-lit', Number(k) === i); });
+    }
+    function finish() {
+      lotteryBusy = false;
+      if (go) go.classList.remove('is-spinning');
+      if (failed) {
+        light(-1);
+        toast((failed && failed.message) || '抽奖失败，请稍后再试', true);
+        api('user/lottery/status').then(function (r) { state.lottery = r.data || null; render(); }).catch(function () {});
+        return;
+      }
+      if (navigator.vibrate) { try { navigator.vibrate([12, 40, 18]); } catch (err) { /* 不支持就算了 */ } }
+      setTimeout(function () {
+        state.lottery = result.status || state.lottery;
+        render();
+        openLotteryResult(result.record);
+        if (result.record && (result.record.type === 'traffic' || result.record.type === 'days' || result.record.type === 'balance')) {
+          loadDashboardData(true).catch(function () {});
+        }
+      }, reduce ? 0 : 450);
+    }
+    function pickTarget(rec) {
+      var cells = lotteryCells(state.lottery);
+      var match = [];
+      cells.forEach(function (p, i) {
+        if (rec.prize_id ? (p && p.id === rec.prize_id) : !p) match.push(i);
+      });
+      if (!match.length && !rec.prize_id) cells.forEach(function (p, i) { if (p && p.sold_out) match.push(i); });
+      return match.length ? match[Math.floor(Math.random() * match.length)] : 0;
+    }
+    function tick() {
+      if (result && target < 0) {
+        target = pickTarget(result.record);
+        // 至少再转 2 圈后停在目标格
+        total = steps + 16 + ((target - idx + 8) % 8);
+      }
+      if (failed) { finish(); return; }
+      idx = (idx + 1) % 8;
+      steps++;
+      light(idx);
+      if (total >= 0 && steps >= total) { finish(); return; }
+      var remain = total >= 0 ? total - steps : 99;
+      var delay = remain > 8 ? 70 : 70 + (8 - remain) * 45;
+      setTimeout(tick, delay);
+    }
+    api('user/lottery/draw', { method: 'POST', body: {} }).then(function (r) {
+      result = r.data || {};
+      if (reduce) { target = pickTarget(result.record); light(target); finish(); }
+    }).catch(function (e) {
+      failed = e || {};
+      if (reduce) finish();
+    });
+    if (!reduce) { light(0); setTimeout(tick, 70); }
+  }
+
+  function openLotteryResult(rec) {
+    if (!rec) return;
+    var none = rec.type === 'none';
+    var p = (state.lottery && state.lottery.prizes || []).find(function (x) { return x.id === rec.prize_id; });
+    var big = lotteryPrizeBig(p || null);
+    var code = rec.type === 'coupon' && rec.detail ? rec.detail.replace(/^优惠码\s*/, '') : '';
+    var left = state.lottery && state.lottery.chance ? state.lottery.chance.left : 0;
+    openSheet(none ? '差一点点' : '恭喜中奖', (
+      '<div class="sl-lt-result' + (none ? ' is-none' : '') + '">' +
+        '<div class="sl-lt-result-big">' + (none ? '🍀' : esc(big[0]) + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '')) + '</div>' +
+        '<div class="sl-lt-result-name">' + esc(none ? '谢谢参与，下次好运' : rec.name) + '</div>' +
+        (rec.detail && !code ? '<div class="sl-lt-result-detail">' + esc(rec.detail) + '</div>' : '') +
+        (code ? '<div class="sl-act-code" style="border-color:#8b2cff;color:#8b2cff"><div><small>你的专属优惠码，下单时填写</small><b>' + esc(code) + '</b></div>' +
+          '<button type="button" class="ios-btn ios-btn-sm sl-act-copy" data-action="lottery-copy" data-code="' + esc(code) + '">' + ICONS.copy + '复制</button></div>' : '') +
+        '<div class="sl-lt-result-actions">' +
+          (code ? '<button type="button" class="sl-act-cta" style="background:' + ACTIVITY_COLORS.violet[0] + '" data-action="lottery-use-coupon" data-code="' + esc(code) + '">用这个码去下单</button>' :
+            (left > 0 ? '<button type="button" class="sl-act-cta" style="background:' + ACTIVITY_COLORS.violet[0] + '" data-action="lottery-again">再抽一次（剩 ' + esc(left) + ' 次）</button>' : '')) +
+          '<button type="button" class="ios-btn ios-btn-gray sl-act-later" data-action="close-sheet">' + (code || left > 0 ? '稍后再说' : '好的') + '</button>' +
+        '</div>' +
+      '</div>'
+    ), function (root) {
+      root.querySelectorAll('[data-action="lottery-copy"]').forEach(function (el) {
+        el.addEventListener('click', function () { copyText(el.getAttribute('data-code'), '优惠码已复制'); });
+      });
+      var again = root.querySelector('[data-action="lottery-again"]');
+      if (again) again.addEventListener('click', function () { closeSheet(); setTimeout(doLotteryDraw, 320); });
+      var use = root.querySelector('[data-action="lottery-use-coupon"]');
+      if (use) use.addEventListener('click', function () {
+        state.checkoutCoupon = use.getAttribute('data-code');
+        closeSheet();
+        navigate('plan');
+      });
+      var later = root.querySelector('[data-action="close-sheet"]');
+      if (later) later.addEventListener('click', function () { closeSheet(); });
+    });
   }
 
   /* ---- 每日签到 ---- */
@@ -4489,8 +4752,9 @@
     return (
       '<div class="sl-stack-col">' +
         checkinCard +
+        (lotteryVisible() ? '<div class="sl-act-list">' + lotteryTicketHtml({ sub: true, wide: true }) + '</div>' : '') +
         tabs +
-        (body || (checkinCard ? '' :
+        (body || (checkinCard || lotteryVisible() ? '' :
           '<div class="ios-card ios-card-pad sl-act-empty">' +
             '<div class="sl-act-empty-icon" aria-hidden="true">' + ICONS.sparkle + '</div>' +
             '<div style="font-weight:600">暂时没有活动</div>' +
@@ -4609,7 +4873,7 @@
 
   /* -------------------- Shell & Liquid Glass Draggable Dock -------------------- */
   // 二级页 → 返回目标（手机端顶栏显示「‹ 目标页名」，没有站内历史时直接跳过去）
-  var SUB_ROUTES = { order: 'profile', invite: 'profile', traffic: 'dashboard', knowledge: 'profile', activity: 'dashboard' };
+  var SUB_ROUTES = { order: 'profile', invite: 'profile', traffic: 'dashboard', knowledge: 'profile', activity: 'dashboard', lottery: 'activity' };
 
   function pageTitle(route) {
     var map = {
@@ -4622,6 +4886,7 @@
       traffic: '流量明细',
       knowledge: '使用文档',
       activity: '活动中心',
+      lottery: (state.lottery && state.lottery.title) || '幸运抽奖',
       profile: '我的'
     };
     return map[route] || siteTitle();
@@ -4898,6 +5163,7 @@
     else if (state.route === 'traffic') bodyHtml = renderTraffic();
     else if (state.route === 'knowledge') bodyHtml = renderKnowledge();
     else if (state.route === 'activity') bodyHtml = renderActivities();
+    else if (state.route === 'lottery') bodyHtml = renderLottery();
     else if (state.route === 'profile') bodyHtml = renderProfile();
     else bodyHtml = renderDashboard();
 
@@ -5182,6 +5448,12 @@
         var a = findActivity(el.getAttribute('data-activity-id'));
         if (a) openActivitySheet(a);
       });
+    });
+    document.querySelectorAll('[data-action="lottery-draw"]').forEach(function (el) {
+      el.addEventListener('click', function () { doLotteryDraw(); });
+    });
+    document.querySelectorAll('.sl-lt-records [data-action="lottery-copy"]').forEach(function (el) {
+      el.addEventListener('click', function () { copyText(el.getAttribute('data-code'), '优惠码已复制'); });
     });
     document.querySelectorAll('[data-action="do-checkin"]').forEach(function (el) {
       el.addEventListener('click', function (ev) { ev.stopPropagation(); doCheckin(el); });

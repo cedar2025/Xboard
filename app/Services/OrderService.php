@@ -238,6 +238,7 @@ class OrderService
 
         $this->sendFirstOrderWelcomeEmail($order);
         $this->grantInviteReward($order);
+        LotteryService::grantForOrder($order);
     }
 
     /**

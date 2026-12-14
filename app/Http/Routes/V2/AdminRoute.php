@@ -19,6 +19,7 @@ use App\Http\Controllers\V2\Admin\MailLogController;
 use App\Http\Controllers\V2\Admin\MailScheduleController;
 use App\Http\Controllers\V2\Admin\ActivityController;
 use App\Http\Controllers\V2\Admin\CheckinController;
+use App\Http\Controllers\V2\Admin\LotteryController;
 use App\Http\Controllers\V2\Admin\AlertController;
 use App\Http\Controllers\V2\Admin\VpsAssetController;
 use App\Http\Controllers\V2\Admin\NoticeController;
@@ -235,6 +236,16 @@ class AdminRoute
                 $router->post('/config/save', [CheckinController::class, 'saveConfig']);
                 $router->get('/logs', [CheckinController::class, 'logs']);
                 $router->get('/stats', [CheckinController::class, 'stats']);
+            });
+
+            // 幸运抽奖
+            $router->group([
+                'prefix' => 'lottery'
+            ], function ($router) {
+                $router->get('/config', [LotteryController::class, 'config']);
+                $router->post('/save', [LotteryController::class, 'save']);
+                $router->get('/records', [LotteryController::class, 'records']);
+                $router->get('/stats', [LotteryController::class, 'stats']);
             });
 
             // Notice

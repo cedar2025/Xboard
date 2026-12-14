@@ -141,6 +141,8 @@ function checkCoupon(code) {
   if (c === 'DEMO5') return { id: 2, name: '演示立减 ¥5', type: 1, value: 500, ended_at: end, limit_use_with_user: null, limit_plan_ids: null, limit_period: null };
   // 只限 1 号季付、3 号月付：用来演示「不适用当前套餐时列出可用套餐」
   if (c === 'SUMMER') return { id: 3, name: '夏日 7 折', type: 2, value: 30, ended_at: end, limit_use_with_user: 1, limit_plan_ids: ['1', '3'], limit_period: ['quarter_price', 'month_price'], _only: [[1, 'quarter_price'], [3, 'month_price']] };
+  // 抽奖中出的专属码（LT 开头）：演示时当作 8 折券
+  if (/^LT[A-Z0-9]{8}$/.test(c)) return { id: 4, name: '抽奖 · 8 折年付券', type: 2, value: 20, ended_at: end, limit_use_with_user: 1, limit_plan_ids: null, limit_period: null };
   return null;
 }
 
@@ -207,8 +209,39 @@ function demoGet(url) {
     case 'user/getActiveSession': return [];
     case 'user/activity/fetch': return activities;
     case 'user/checkin/status': return checkinStatus();
+    case 'user/lottery/status': return lotteryStatus();
+    case 'user/lottery/records': return demoLottery.records.filter(r => r.prize_id);
     default: return undefined;
   }
+}
+
+// 演示抽奖：每天 1 次免费 + 2 次额外机会
+const demoLottery = {
+  used: 0,
+  prizes: [
+    { id: 1, name: '10 GB 流量', type: 'traffic', value: 10240, coupon_type: null, sold_out: false },
+    { id: 2, name: '7 天会员', type: 'days', value: 7, coupon_type: null, sold_out: false },
+    { id: 3, name: '8 折年付券', type: 'coupon', value: 20, coupon_type: 2, sold_out: false },
+    { id: 4, name: '¥5 余额', type: 'balance', value: 500, coupon_type: null, sold_out: false },
+    { id: 5, name: '1 GB 流量', type: 'traffic', value: 1024, coupon_type: null, sold_out: false },
+    { id: 6, name: '30 天会员', type: 'days', value: 30, coupon_type: null, sold_out: true },
+    { id: 7, name: '500 MB 流量', type: 'traffic', value: 500, coupon_type: null, sold_out: false }
+  ],
+  records: [
+    { id: 2, prize_id: 5, name: '1 GB 流量', type: 'traffic', detail: '已抵扣 1024 MB 已用流量', created_at: Math.floor(Date.now() / 1000) - 86400 },
+    { id: 1, prize_id: null, name: '谢谢参与', type: 'none', detail: null, created_at: Math.floor(Date.now() / 1000) - 2 * 86400 }
+  ]
+};
+function lotteryStatus() {
+  const left = Math.max(0, 3 - demoLottery.used);
+  return {
+    enable: true, title: '幸运九宫格', start_at: null, end_at: Math.floor(Date.now() / 1000) + 9 * 86400 + 3600, running: true, reason: null,
+    free_per_day: 1, daily_max: 10,
+    chance: { free_left: demoLottery.used ? 0 : 1, extra_left: Math.max(0, 2 - Math.max(0, demoLottery.used - 1)), today_used: demoLottery.used, left },
+    sources: { checkin: 1, order: 3, invite: 2 },
+    prizes: demoLottery.prizes,
+    records: demoLottery.records.slice(0, 10)
+  };
 }
 
 // 演示签到：昨天签到后连续 3 天，今天还没签；签到后变成第 4 天
@@ -232,6 +265,26 @@ async function handleApiPost(url, req, res) {
 
   if (endpoint === 'user/activity/track') {
     res.end(JSON.stringify({ data: true }));
+    return;
+  }
+
+  if (endpoint === 'user/lottery/draw') {
+    const st = lotteryStatus();
+    if (st.chance.left <= 0) {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ status: 'fail', message: '没有抽奖机会了' }));
+      return;
+    }
+    demoLottery.used += 1;
+    // 演示：第一次中 8 折券，之后随机
+    const pool = [...demoLottery.prizes, null, null];
+    const prize = demoLottery.used === 1 ? demoLottery.prizes[2] : pool[Math.floor(Math.random() * pool.length)];
+    const detail = !prize ? null : prize.type === 'coupon' ? 'LT' + Math.random().toString(36).slice(2, 10).toUpperCase()
+      : prize.type === 'traffic' ? `已抵扣 ${prize.value} MB 已用流量` : prize.type === 'days' ? `到期时间已延长 ${prize.value} 天` : `余额 +¥${prize.value / 100}`;
+    const record = { id: Date.now(), prize_id: prize ? prize.id : null, name: prize ? prize.name : '谢谢参与', type: prize ? prize.type : 'none',
+      detail: prize && prize.type === 'coupon' ? '优惠码 ' + detail : detail, created_at: Math.floor(Date.now() / 1000) };
+    demoLottery.records.unshift(record);
+    res.end(JSON.stringify({ data: { record, message: prize ? `恭喜抽中 ${prize.name}` : '差一点点，下次好运', status: lotteryStatus() } }));
     return;
   }
 

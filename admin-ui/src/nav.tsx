@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Activity, BookOpen, Boxes, CreditCard, FileText, Gift, LayoutDashboard, Megaphone, Network, Palette, Plug, Receipt,
-  CalendarCheck, Route, Server, Settings, Shield, Sparkles, Tags, Ticket, Users, Waypoints, RotateCcw, Award, ChartColumnBig, ShieldAlert, HandCoins, ChartSpline, Inbox, BellRing, HardDrive,
+  CalendarCheck, Dices, Route, Server, Settings, Shield, Sparkles, Tags, Ticket, Users, Waypoints, RotateCcw, Award, ChartColumnBig, ShieldAlert, HandCoins, ChartSpline, Inbox, BellRing, HardDrive,
 } from 'lucide-react';
 import { getSettings } from './lib/api';
 
@@ -68,6 +68,7 @@ export function buildNav(): NavGroup[] {
       items: [
         { label: '活动管理', icon: <Sparkles size={18} />, to: '/activities' },
         { label: '每日签到', icon: <CalendarCheck size={18} />, to: '/checkin' },
+        { label: '幸运抽奖', icon: <Dices size={18} />, to: '/lottery' },
         { label: '公告管理', icon: <Megaphone size={18} />, to: '/notices' },
         { label: '知识库', icon: <BookOpen size={18} />, to: '/knowledge' },
       ],

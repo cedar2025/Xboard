@@ -3,6 +3,7 @@ namespace App\Http\Routes\V1;
 
 use App\Http\Controllers\V1\User\ActivityController;
 use App\Http\Controllers\V1\User\CheckinController;
+use App\Http\Controllers\V1\User\LotteryController;
 use App\Http\Controllers\V1\User\CommController;
 use App\Http\Controllers\V1\User\CouponController;
 use App\Http\Controllers\V1\User\GiftCardController;
@@ -66,6 +67,9 @@ class UserRoute
             $router->post('/activity/track', [ActivityController::class, 'track']);
             $router->get('/checkin/status', [CheckinController::class, 'status']);
             $router->post('/checkin', [CheckinController::class, 'checkin']);
+            $router->get('/lottery/status', [LotteryController::class, 'status']);
+            $router->post('/lottery/draw', [LotteryController::class, 'draw']);
+            $router->get('/lottery/records', [LotteryController::class, 'records']);
             // Ticket
             $router->post('/ticket/reply', [TicketController::class, 'reply']);
             $router->post('/ticket/close', [TicketController::class, 'close']);

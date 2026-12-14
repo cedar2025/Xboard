@@ -209,6 +209,9 @@ class CheckinService
             throw $e;
         }
 
+        // 抽奖进行中时，签到送抽奖机会
+        $lotteryChance = LotteryService::grantChance((int) $user->id, 'checkin', (int) $log->id);
+
         $user->refresh();
         $rewardMb = (int) round($log->reward_bytes / self::MB);
         $grantedMb = round($log->granted_bytes / self::MB, 1);
@@ -217,12 +220,16 @@ class CheckinService
             : ($log->granted_bytes > 0
                 ? "签到成功，本期已用流量不足 {$rewardMb} MB，已全部抵扣（{$grantedMb} MB）"
                 : '签到成功，本期还没有已用流量，这次奖励没有可抵扣的');
+        if ($lotteryChance > 0) {
+            $message .= "，另得 {$lotteryChance} 次抽奖机会";
+        }
 
         return [
             'message' => $message,
             'streak' => (int) $log->streak,
             'reward_mb' => $rewardMb,
             'granted_mb' => $grantedMb,
+            'lottery_chance' => $lotteryChance,
             'status' => $this->status($user),
         ];
     }

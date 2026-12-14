@@ -472,6 +472,26 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
       case '/checkin/config':
       case '/checkin/config/save':
         return json({ data: { enable: true, rewards: [100, 100, 200, 200, 300, 300, 1024], plan_ids: [] } });
+      case '/lottery/config':
+      case '/lottery/save':
+        return json({ data: {
+          settings: { enable: true, title: '幸运九宫格', start_at: 0, end_at: NOW + 9 * 86400, free_per_day: 1, daily_max: 10, chance_checkin: 1, chance_order: 3, chance_invite: 2 },
+          prizes: [
+            { id: 1, name: '10 GB流量', type: 'traffic', value: 10240, rate: 200, stock: 20, sent: 6, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
+            { id: 2, name: '7 天会员', type: 'days', value: 7, rate: 300, stock: null, sent: 12, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
+            { id: 3, name: '8折优惠券', type: 'coupon', value: 20, rate: 1500, stock: null, sent: 40, coupon_type: 2, coupon_days: 30, coupon_plan_ids: null, coupon_period: ['year_price'] },
+            { id: 4, name: '¥5余额', type: 'balance', value: 500, rate: 500, stock: 100, sent: 9, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
+            { id: 5, name: '1 GB流量', type: 'traffic', value: 1024, rate: 3000, stock: null, sent: 88, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
+            { id: 6, name: '30 天会员', type: 'days', value: 30, rate: 50, stock: 0, sent: 2, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
+          ],
+        } });
+      case '/lottery/stats':
+        return json({ data: { today_draws: 186, today_users: 97, today_wins: 74, total_draws: 2310, total_wins: 861, chances_left: 143 } });
+      case '/lottery/records':
+        return json({ data: [
+          { id: 9, user_id: 12, email: 'alice@example.com', prize_id: 3, name: '8折优惠券', type: 'coupon', detail: '优惠码 LTK2Q9XW7A', free: true, created_at: NOW - 120 },
+          { id: 8, user_id: 15, email: 'bob@example.com', prize_id: 5, name: '1 GB流量', type: 'traffic', detail: '已抵扣 1024 MB 已用流量', free: false, created_at: NOW - 600 },
+        ], total: 2 });
       case '/checkin/stats':
         return json({ data: { today: 38, today_granted_mb: 6420, week_users: 214, week_granted_mb: 40960, max_streak: 23,
           series: [21, 26, 30, 28, 35, 41, 38].map((users, i) => ({ date: `2026-12-${String(8 + i).padStart(2, '0')}`, users, granted_mb: users * 170 })) } });
@@ -1413,5 +1433,29 @@ test('每日签到：统计、改奖励档位后保存的字段 @mobile', async 
   await page.getByRole('button', { name: '保存规则' }).click();
   const save = captured.find((c) => c.path === '/checkin/config/save');
   expect(save?.body).toMatchObject({ enable: true, rewards: [150, 100, 200, 200, 300, 300], plan_ids: [] });
+  expect(errors).toEqual([]);
+});
+
+test('幸运抽奖：奖品编辑、概率校验、保存的字段 @mobile', async ({ page }) => {
+  const errors = collectErrors(page);
+  const captured = await mockApi(page);
+  await login(page);
+  await page.goto('/assets/admin-next/#/lottery');
+  await expect(page.getByRole('heading', { name: '幸运抽奖' })).toBeVisible();
+  await expect(page.getByText('LTK2Q9XW7A')).toBeVisible();
+  await expect(page.getByText('谢谢参与 44.5%')).toBeVisible();
+  await page.getByLabel('奖品 5 概率').fill('90');
+  await expect(page.getByText(/概率加起来不能超过 100%/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '保存设置' })).toBeDisabled();
+  await page.getByLabel('奖品 5 概率').fill('30');
+  await page.getByRole('button', { name: '加奖品' }).click();
+  await page.getByLabel('奖品 7 数值').fill('2');
+  await page.getByLabel('奖品 7 概率').fill('5');
+  await page.getByRole('button', { name: '保存设置' }).click();
+  const save = captured.find((c) => c.path === '/lottery/save');
+  const prizes = (save?.body as { prizes: Array<Record<string, unknown>> }).prizes;
+  expect(prizes).toHaveLength(7);
+  expect(prizes[2]).toMatchObject({ id: 3, type: 'coupon', value: 20, rate: 1500, coupon_type: 2, coupon_period: ['year_price'] });
+  expect(prizes[6]).toMatchObject({ name: '2 GB流量', type: 'traffic', value: 2048, rate: 500, stock: null });
   expect(errors).toEqual([]);
 });
