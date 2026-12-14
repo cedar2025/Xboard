@@ -923,7 +923,10 @@
         if (!res.ok) {
           var firstErr = json && json.errors && Object.values(json.errors)[0];
           var msg = (Array.isArray(firstErr) ? firstErr[0] : null) || (json && json.message) || ('请求失败 (' + res.status + ')');
-          throw new Error(msg);
+          var err = new Error(msg);
+          err.status = res.status;
+          err.data = json && json.data;
+          throw err;
         }
         return json;
       });
@@ -1466,24 +1469,104 @@
     return '<span class="sl-pay-icon-emoji">' + esc(raw) + '</span>';
   }
 
-  function openPlanCheckoutSheet(plan) {
-    var available = PERIODS.filter(function (p) {
+  function planPeriods(plan) {
+    return PERIODS.filter(function (p) {
       var v = plan[p[0]];
       return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0;
     });
+  }
+
+  // 优惠码券面：8 折 / 立减 ¥5
+  function couponFace(c) {
+    var v = Number(c && c.value) || 0;
+    if (Number(c && c.type) === 2) {
+      var zhe = (100 - v) / 10;
+      return { big: (Number.isInteger(zhe) ? String(zhe) : zhe.toFixed(1)) + '折', small: '折扣券' };
+    }
+    return { big: money(v), small: '立减券' };
+  }
+
+  // 按失败原因给一句「接下来怎么办」
+  function couponErrHint(msg) {
+    msg = String(msg || '');
+    if (/无效|Invalid/i.test(msg)) return '请核对大小写，以及字母 O 和数字 0、字母 I 和数字 1 有没有输反。';
+    if (/过期|expired/i.test(msg)) return '这个码的活动已经结束了，可以问问客服有没有新的码。';
+    if (/未到|not yet/i.test(msg)) return '活动还没开始，到了开始时间再来用。';
+    if (/无可用次数|no longer/i.test(msg)) return '这个码的名额已经被用完了。';
+    if (/每人|per person/i.test(msg)) return '你已经用过这个码了，每个码有每人使用次数限制。';
+    if (/自己/.test(msg)) return '你生成的邀请优惠码是给好友用的，自己下单不能用。';
+    return '';
+  }
+
+  function openPlanCheckoutSheet(plan) {
+    var available = planPeriods(plan);
     if (!available.length) { toast('该套餐暂无可用购买周期', true); return; }
     var selectedPeriod = available[0][0];
     if (state.checkoutPeriod && available.some(function (p) { return p[0] === state.checkoutPeriod; })) selectedPeriod = state.checkoutPeriod;
     state.checkoutPeriod = null;
     var couponInputVal = '';
     var couponInfo = null;
-    var couponErr = '';
+    // 验证失败：{ msg, alternatives（券有效但不适用当前套餐/周期时，后端给出的可用组合）, coupon }
+    var couponErr = null;
+    var couponBusy = false;
     var pendingOrders = null;
     // 服务端试算（user/order/preview）：含旧套餐折抵、会员折扣和余额抵扣；拿不到时退回本地只算优惠券
     var quote = null;
     var quoteErr = '';
     var quoteSeq = 0;
     var sheetRoot = null;
+
+    // 验证优惠码。silent：换周期/换套餐后的自动重验，成功不打扰
+    function verifyCoupon(code, silent) {
+      var root = sheetRoot;
+      couponInputVal = code;
+      if (!code) { couponErr = { msg: '请先输入优惠码' }; renderCheckout(root); return Promise.resolve(false); }
+      couponBusy = true;
+      couponErr = null;
+      renderCheckout(root);
+      return api('user/coupon/check', {
+        method: 'POST',
+        body: { code: code, plan_id: plan.id, period: selectedPeriod }
+      }).then(function (r) {
+        couponBusy = false;
+        couponInfo = r.data || {};
+        couponInfo._code = code;
+        couponErr = null;
+        fetchQuote();
+        renderCheckout(root);
+        if (!silent && navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* 不支持就算了 */ } }
+        return true;
+      }).catch(function (e) {
+        couponBusy = false;
+        couponInfo = null;
+        var d = e && e.data && typeof e.data === 'object' ? e.data : null;
+        couponErr = {
+          msg: (e && e.message) || '验证失败',
+          alternatives: d && d.reason === 'not_applicable' && Array.isArray(d.alternatives) ? d.alternatives : null,
+          coupon: d && d.coupon
+        };
+        fetchQuote();
+        renderCheckout(root);
+        var box = root.querySelector('.sl-coupon-err');
+        if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return false;
+      });
+    }
+
+    // 换到别的套餐/周期（来自「换这个」），带着优惠码重新验证
+    function switchTo(nextPlan, period) {
+      var code = couponInputVal;
+      if (nextPlan && Number(nextPlan.id) !== Number(plan.id)) {
+        plan = nextPlan;
+        available = planPeriods(plan);
+        var head = sheetRoot && sheetRoot.querySelector('.ios-sheet-body');
+        if (head) head.scrollTop = 0;
+      }
+      if (available.some(function (p) { return p[0] === period; })) selectedPeriod = period;
+      couponInfo = null;
+      fetchQuote();
+      return verifyCoupon(code, true);
+    }
 
     function fetchQuote() {
       var seq = ++quoteSeq;
@@ -1495,6 +1578,7 @@
       }).then(function (r) {
         if (seq !== quoteSeq) return;
         quote = r && r.data && typeof r.data === 'object' ? r.data : null;
+        if (quote) quote._code = couponInfo ? couponInfo._code : null;
         if (sheetRoot) renderCheckout(sheetRoot);
       }).catch(function (e) {
         if (seq !== quoteSeq) return;
@@ -1519,6 +1603,76 @@
       if (Number(couponInfo.type) === 1) return Math.max(0, baseCents - Number(couponInfo.value || 0));
       if (Number(couponInfo.type) === 2) return Math.max(0, Math.round(baseCents * (100 - Number(couponInfo.value || 0)) / 100));
       return baseCents;
+    }
+
+    function couponSaving() {
+      if (!couponInfo) return 0;
+      if (quote && Number(quote.coupon_amount) >= 0 && quote._code === couponInfo._code) return Number(quote.coupon_amount) || 0;
+      var base = Number(plan[selectedPeriod]) || 0;
+      return base - calcFinal(base);
+    }
+
+    function couponTicketHtml() {
+      var c = couponInfo;
+      var face = couponFace(c);
+      var meta = [];
+      if (c.ended_at) meta.push('有效期至 ' + fmtDate(c.ended_at));
+      if (c.limit_use_with_user) meta.push('每人限用 ' + Number(c.limit_use_with_user) + ' 次');
+      if (Array.isArray(c.limit_period) && c.limit_period.length) {
+        var names = c.limit_period.map(function (k) { var hit = PERIODS.find(function (p) { return p[0] === k; }); return hit ? hit[1] : null; }).filter(Boolean);
+        if (names.length) meta.push('仅限' + names.join('/'));
+      }
+      if (Array.isArray(c.limit_plan_ids) && c.limit_plan_ids.length) meta.push('限指定套餐');
+      var saving = couponSaving();
+      return '<div class="sl-ticket" role="status">' +
+          '<div class="sl-ticket-stub"><b class="sl-tabular">' + esc(face.big) + '</b><small>' + face.small + '</small></div>' +
+          '<div class="sl-ticket-main">' +
+            '<div class="sl-ticket-top"><div class="sl-ticket-name">' + esc(c.name || '优惠码') + '</div>' +
+              '<button type="button" id="sl-coupon-change" class="sl-ticket-change">更换</button></div>' +
+            '<span class="sl-ticket-code">' + esc(c._code) + '</span>' +
+            (saving > 0 ? '<div class="sl-ticket-save sl-tabular">本单立省 ' + money(saving) + '</div>' : '') +
+            (meta.length ? '<div class="sl-ticket-meta">' + esc(meta.join(' · ')) + '</div>' : '') +
+          '</div>' +
+        '</div>';
+    }
+
+    function couponErrHtml() {
+      var e = couponErr;
+      var alts = Array.isArray(e.alternatives) ? e.alternatives : null;
+      var title = e.msg;
+      var desc = '';
+      if (alts) {
+        var name = e.coupon && e.coupon.name ? '「' + e.coupon.name + '」' : '这个码';
+        title = name + '不能用于当前' + (alts.some(function (a) { return Number(a.plan_id) === Number(plan.id); }) ? '周期' : '套餐');
+        desc = alts.length ? '它可以用在下面这些套餐，点「换这个」直接切过去并带上优惠：' : '目前没有在售的套餐能用这个码。';
+      } else {
+        desc = couponErrHint(e.msg);
+      }
+      return '<div class="sl-coupon-err" role="alert">' +
+          '<div class="sl-coupon-err-t">' + ICONS.alert + '<span>' + esc(title) + '</span></div>' +
+          (desc ? '<div class="sl-coupon-err-d">' + esc(desc) + '</div>' : '') +
+          (alts && alts.length ? '<div class="sl-coupon-alts">' + alts.map(function (a, idx) {
+            var pname = (PERIODS.find(function (p) { return p[0] === a.period; }) || [a.period, a.period])[1];
+            var same = Number(a.plan_id) === Number(plan.id);
+            return '<div class="sl-coupon-alt">' +
+                '<div class="sl-coupon-alt-info"><b>' + esc(same ? pname : a.plan_name) + '</b><small>' + esc(same ? '当前套餐' : pname) + ' · 原价 ' + money(a.price) + '</small></div>' +
+                '<em class="sl-tabular">' + money(a.payable) + '</em>' +
+                '<button type="button" class="sl-coupon-alt-go" data-coupon-alt="' + idx + '">' + (same ? '换周期' : '换这个') + '</button>' +
+              '</div>';
+          }).join('') + '</div>' : '') +
+        '</div>';
+    }
+
+    function buildCouponHtml() {
+      if (couponInfo) return '<div style="margin-bottom:14px">' + couponTicketHtml() + '</div>';
+      return '<div style="margin-bottom:14px">' +
+          '<div class="sl-coupon-row">' +
+            '<input id="sl-coupon-input" class="ios-field-box sl-coupon-input' + (couponErr ? ' is-err' : '') + '" placeholder="有优惠码就填在这里" value="' + esc(couponInputVal) + '"' +
+              ' autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-invalid="' + (couponErr ? 'true' : 'false') + '" />' +
+            '<button type="button" id="sl-coupon-btn" class="ios-btn ios-btn-tinted"' + (couponBusy ? ' disabled' : '') + '>' + (couponBusy ? '验证中' : '验证') + '</button>' +
+          '</div>' +
+          (couponErr ? couponErrHtml() : '') +
+        '</div>';
     }
 
     function buildBodyHtml() {
@@ -1557,14 +1711,8 @@
             '<div class="sl-quote-text">' + (Number(quote.surplus_amount) > 0 ? '当前套餐还没用完的部分已折算抵扣（最多抵新套餐价的一半）。' : '当前套餐没有可折抵的剩余价值。') +
             '付款后立即换成新套餐，到期时间从付款当天起按所选周期计算。</div></div>' +
           '</div>' : '') +
-        '<div class="ios-section-title">优惠券（可选）</div>' +
-        '<div style="display:flex;gap:8px;margin-bottom:8px">' +
-          '<input id="sl-coupon-input" class="ios-field-box" placeholder="输入优惠码" value="' + esc(couponInputVal) + '" />' +
-          '<button type="button" id="sl-coupon-btn" class="ios-btn ios-btn-tinted">验证</button>' +
-          (couponInfo ? '<button type="button" id="sl-coupon-clear" class="ios-btn ios-btn-gray">清除</button>' : '') +
-        '</div>' +
-        (couponErr ? '<div style="font-size:12px;color:var(--ios-red);margin-bottom:10px;padding-left:4px">' + esc(couponErr) + '</div>' : '') +
-        (couponInfo ? '<div class="ios-pill ios-pill-green" style="margin-bottom:12px">✓ 已应用优惠：' + esc(couponInfo.name || couponInfo._code) + '</div>' : '') +
+        '<div class="ios-section-title">优惠码（可选）</div>' +
+        buildCouponHtml() +
         (userBal > 0 && !quote ? '<div class="sl-muted" style="font-size:12px;padding-left:4px">当前账户余额 ' + money(userBal) + '，下单时将自动抵扣</div>' : '') +
         (pendingOrders && pendingOrders.length ?
           '<div class="ios-card ios-card-pad" style="margin-top:12px;border:1px solid var(--ios-orange)">' +
@@ -1623,45 +1771,64 @@
           var inp = root.querySelector('#sl-coupon-input');
           if (inp) couponInputVal = inp.value;
           selectedPeriod = el.getAttribute('data-period');
+          var code = couponInfo ? couponInfo._code : (couponErr ? String(couponInputVal || '').trim() : '');
           couponInfo = null;
-          couponErr = '';
+          couponErr = null;
           fetchQuote();
-          renderCheckout(root);
+          if (code) verifyCoupon(code, true);
+          else renderCheckout(root);
         });
       });
-      var clearCoupon = root.querySelector('#sl-coupon-clear');
-      if (clearCoupon) {
-        clearCoupon.addEventListener('click', function () {
+      var changeCoupon = root.querySelector('#sl-coupon-change');
+      if (changeCoupon) {
+        changeCoupon.addEventListener('click', function () {
+          couponInputVal = couponInfo ? couponInfo._code : couponInputVal;
           couponInfo = null;
-          couponInputVal = '';
-          couponErr = '';
-          var ci = root.querySelector('#sl-coupon-input');
-          if (ci) ci.value = '';
+          couponErr = null;
           fetchQuote();
           renderCheckout(root);
+          var ci = root.querySelector('#sl-coupon-input');
+          if (ci) { ci.focus(); ci.select(); }
+        });
+      }
+      var couponInp = root.querySelector('#sl-coupon-input');
+      if (couponInp) {
+        couponInp.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); verifyCoupon(couponInp.value.trim()); }
+        });
+        // 改了码就把上一次的失败提示收起来，免得红框一直挂着
+        couponInp.addEventListener('input', function () {
+          if (!couponErr) return;
+          couponErr = null;
+          couponInp.classList.remove('is-err');
+          couponInp.setAttribute('aria-invalid', 'false');
+          var box = root.querySelector('.sl-coupon-err');
+          if (box) box.remove();
         });
       }
       var couponBtn = root.querySelector('#sl-coupon-btn');
-      couponBtn.addEventListener('click', function () {
-        var code = root.querySelector('#sl-coupon-input').value.trim();
-        couponInputVal = code;
-        if (!code) { couponErr = '请输入优惠码'; renderCheckout(root); return; }
-        couponErr = '';
-        runBusy(couponBtn, '验证中', function () { return api('user/coupon/check', {
-          method: 'POST',
-          body: { code: code, plan_id: plan.id, period: selectedPeriod }
-        }).then(function (r) {
-          couponInfo = r.data || {};
-          couponInfo._code = code;
-          couponErr = '';
-          toast('优惠码验证成功');
-          fetchQuote();
-          renderCheckout(root);
-        }).catch(function (e) {
-          couponInfo = null;
-          couponErr = e.message;
-          renderCheckout(root);
-        }); });
+      if (couponBtn) {
+        couponBtn.addEventListener('click', function () {
+          verifyCoupon(root.querySelector('#sl-coupon-input').value.trim());
+        });
+      }
+      root.querySelectorAll('[data-coupon-alt]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var alts = couponErr && couponErr.alternatives;
+          var a = alts && alts[Number(b.getAttribute('data-coupon-alt'))];
+          if (!a) return;
+          b.disabled = true;
+          var known = (state.plans || []).find(function (x) { return Number(x.id) === Number(a.plan_id); });
+          if (Number(a.plan_id) === Number(plan.id)) known = plan;
+          var getPlan = known ? Promise.resolve(known) : api('user/plan/fetch?id=' + encodeURIComponent(a.plan_id)).then(function (r) { return r.data; });
+          getPlan.then(function (np) {
+            if (!np) throw new Error('套餐不存在');
+            return switchTo(np, a.period);
+          }).catch(function (e) {
+            b.disabled = false;
+            toast(e.message || '切换失败', true);
+          });
+        });
       });
       var goPend = root.querySelector('#sl-go-pending');
       if (goPend && pendingOrders && pendingOrders[0]) {
@@ -1683,8 +1850,15 @@
       root.querySelector('#sl-order-submit').addEventListener('click', function () {
         var btn = root.querySelector('#sl-order-submit');
         var inp = root.querySelector('#sl-coupon-input');
-        var code = inp ? inp.value.trim() : '';
-        couponInputVal = code;
+        var typed = inp ? inp.value.trim() : '';
+        // 填了码却没点验证：先帮他验证，让他看清优惠后的金额再提交
+        if (!couponInfo && typed) {
+          verifyCoupon(typed).then(function (ok) {
+            if (ok) toast('优惠码已用上，确认金额后再提交');
+          });
+          return;
+        }
+        var code = couponInfo ? couponInfo._code : '';
         btn.disabled = true;
         btn.textContent = '创建订单中...';
         api('user/order/save', {

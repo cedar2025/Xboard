@@ -1589,3 +1589,40 @@ button.sl-inv-stat span { color: var(--ios-accent); }
 .sl-tk-kb-item:active { background: var(--ios-fill); }
 .sl-tk-back { display: grid; gap: 8px; margin-top: 22px; padding-top: 16px; border-top: 0.5px solid var(--ios-separator, rgba(60,60,67,.18)); text-align: center; }
 .sl-tk-tag { display: inline-block; vertical-align: 1px; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; color: var(--ios-accent); background: color-mix(in srgb, var(--ios-accent) 12%, transparent); }
+
+/* 下单弹窗：优惠码（票券卡 + 失败提示 + 可用套餐） */
+.sl-coupon-row { display: flex; gap: 8px; }
+.sl-coupon-row .ios-btn { flex: none; min-width: 72px; }
+.sl-coupon-input { letter-spacing: .04em; text-transform: uppercase; font-weight: 600; }
+.sl-coupon-input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.sl-coupon-input.is-err { border-color: var(--ios-red) !important; background: color-mix(in srgb, var(--ios-red) 5%, var(--ios-surface)); animation: sl-shake .32s ease; }
+@keyframes sl-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+.sl-coupon-err { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--ios-red-soft); animation: sl-pop-in .22s ease-out; }
+.sl-coupon-err-t { display: flex; gap: 7px; align-items: flex-start; font-size: 14px; font-weight: 700; color: var(--ios-red); line-height: 1.4; }
+.sl-coupon-err-t svg { width: 16px; height: 16px; stroke-width: 2.2; flex: none; margin-top: 2px; }
+.sl-coupon-err-d { font-size: 12.5px; color: var(--ios-muted); margin: 4px 0 0 23px; line-height: 1.5; }
+.sl-coupon-alts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.sl-coupon-alt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 13px; background: var(--ios-surface); box-shadow: var(--ios-shadow); }
+.sl-coupon-alt-info { flex: 1; min-width: 0; }
+.sl-coupon-alt-info b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-coupon-alt-info small { font-size: 12px; color: var(--ios-muted); }
+.sl-coupon-alt em { font-style: normal; font-size: 14px; font-weight: 700; color: #ff3b6b; white-space: nowrap; }
+.sl-coupon-alt-go { flex: none; height: 32px; padding: 0 13px; border: 0; border-radius: 999px; background: var(--ios-accent); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sl-coupon-alt-go:disabled { opacity: .55; }
+.sl-ticket { position: relative; display: flex; border-radius: 16px; overflow: hidden; background: var(--ios-surface); box-shadow: var(--ios-shadow); animation: sl-pop-in .28s cubic-bezier(.2, .9, .3, 1.2); }
+.sl-ticket-stub { position: relative; flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 6px; color: #fff; background: linear-gradient(150deg, #ff7a45, #ff3b6b); }
+.sl-ticket-stub b { font-size: 26px; line-height: 1; font-weight: 800; white-space: nowrap; }
+.sl-ticket-stub small { font-size: 11.5px; opacity: .9; margin-top: 6px; }
+.sl-ticket-stub::after { content: ""; position: absolute; right: -1px; top: 8px; bottom: 8px; border-right: 2px dashed rgba(255, 255, 255, .85); }
+.sl-ticket::before, .sl-ticket::after { content: ""; position: absolute; left: 83px; width: 18px; height: 18px; border-radius: 50%; background: var(--ios-bg); z-index: 1; }
+.sl-ticket::before { top: -9px; }
+.sl-ticket::after { bottom: -9px; }
+.sl-ticket-main { flex: 1; min-width: 0; padding: 12px 14px; }
+.sl-ticket-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.sl-ticket-name { font-size: 15px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.sl-ticket-change { flex: none; border: 0; background: none; padding: 2px 0 2px 8px; color: var(--ios-accent); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.sl-ticket-code { display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 6px; background: var(--ios-fill); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; }
+.sl-ticket-save { margin-top: 7px; font-size: 13.5px; font-weight: 700; color: #ff3b6b; }
+.sl-ticket-meta { margin-top: 3px; font-size: 11.5px; color: var(--ios-muted); line-height: 1.5; }
+@keyframes sl-pop-in { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sl-ticket, .sl-coupon-err, .sl-coupon-input.is-err { animation: none; } }

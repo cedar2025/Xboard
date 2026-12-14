@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\Plan;
 use Illuminate\Support\Facades\DB;
 
 class CouponService
@@ -131,5 +132,79 @@ class CouponService
                 ]));
             }
         }
+    }
+
+    /**
+     * 券本身可用、只是不适用于当前套餐/周期时，列出它能用的「在售套餐 + 周期」组合，
+     * 供前台提示用户换过去。券本身就不可用（不存在、过期、用完、超出每人次数）时返回 null。
+     *
+     * @return array<int, array{plan_id:int, plan_name:string, period:string, price:int, payable:int}>|null
+     */
+    public function usableAlternatives(int $limit = 6): ?array
+    {
+        if (!$this->coupon) {
+            return null;
+        }
+        $probe = clone $this;
+        $probe->planId = null;
+        $probe->period = null;
+        try {
+            $probe->check();
+        } catch (ApiException) {
+            return null;
+        }
+
+        $limitPlanIds = $this->coupon->limit_plan_ids
+            ? array_map('intval', (array) $this->coupon->limit_plan_ids)
+            : null;
+        $limitPeriods = $this->coupon->limit_period ?: null;
+
+        $items = [];
+        $plans = Plan::where('show', true)->where('sell', true)->orderBy('sort')->get();
+        foreach ($plans as $plan) {
+            if (!(new PlanService($plan))->hasCapacity($plan)) {
+                continue;
+            }
+            if ($limitPlanIds !== null && !in_array((int) $plan->id, $limitPlanIds, true)) {
+                continue;
+            }
+            foreach (array_keys(Plan::getAvailablePeriods()) as $period) {
+                if ($period === Plan::PERIOD_RESET_TRAFFIC) {
+                    continue;
+                }
+                $price = $plan->getPriceByPeriod($period);
+                if ($price === null || $price <= 0) {
+                    continue;
+                }
+                if ($limitPeriods !== null && !in_array($period, $limitPeriods, true)) {
+                    continue;
+                }
+                if ((int) $plan->id === (int) $this->planId && $period === $this->period) {
+                    continue;
+                }
+                $cents = (int) round($price * 100);
+                $items[] = [
+                    'plan_id' => (int) $plan->id,
+                    'plan_name' => (string) $plan->name,
+                    'period' => PlanService::convertToLegacyPeriod($period),
+                    'price' => $cents,
+                    'payable' => $cents - $this->discountFor($cents),
+                ];
+                if (count($items) >= $limit) {
+                    return $items;
+                }
+            }
+        }
+        return $items;
+    }
+
+    private function discountFor(int $amount): int
+    {
+        $discount = match ((int) $this->coupon->type) {
+            1 => (int) $this->coupon->value,
+            2 => (int) round($amount * ($this->coupon->value / 100)),
+            default => 0,
+        };
+        return min($discount, $amount);
     }
 }

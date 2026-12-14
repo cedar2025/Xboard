@@ -118,8 +118,11 @@ function readJsonBody(req) {
 
 function checkCoupon(code) {
   const c = String(code || '').trim().toUpperCase();
-  if (c === 'DEMO80') return { id: 1, name: '演示 8 折优惠', type: 2, value: 20 };
-  if (c === 'DEMO5') return { id: 2, name: '演示立减 ¥5', type: 1, value: 500 };
+  const end = Math.floor(Date.UTC(2026, 11, 31, 15, 59, 59) / 1000);
+  if (c === 'DEMO80') return { id: 1, name: '演示 8 折优惠', type: 2, value: 20, ended_at: end, limit_use_with_user: 1, limit_plan_ids: null, limit_period: null };
+  if (c === 'DEMO5') return { id: 2, name: '演示立减 ¥5', type: 1, value: 500, ended_at: end, limit_use_with_user: null, limit_plan_ids: null, limit_period: null };
+  // 只限 1 号季付、3 号月付：用来演示「不适用当前套餐时列出可用套餐」
+  if (c === 'SUMMER') return { id: 3, name: '夏日 7 折', type: 2, value: 30, ended_at: end, limit_use_with_user: 1, limit_plan_ids: ['1', '3'], limit_period: ['quarter_price', 'month_price'], _only: [[1, 'quarter_price'], [3, 'month_price']] };
   return null;
 }
 
@@ -197,10 +200,24 @@ async function handleApiPost(url, req, res) {
     const c = checkCoupon(body.code);
     if (!c) {
       res.statusCode = 400;
-      res.end(JSON.stringify({ status: 'fail', message: '优惠券无效（可输入 DEMO80 或 DEMO5 测试）' }));
+      res.end(JSON.stringify({ status: 'fail', message: '优惠券无效（可输入 DEMO80、DEMO5 或 SUMMER 测试）' }));
       return;
     }
-    res.end(JSON.stringify({ data: c }));
+    if (c._only && !c._only.some(([pid, per]) => pid === Number(body.plan_id) && per === body.period)) {
+      const alternatives = c._only
+        .filter(([pid, per]) => !(pid === Number(body.plan_id) && per === body.period))
+        .map(([pid, per]) => {
+          const p = examples.find(x => x.id === pid);
+          const price = Number(p[per]);
+          return { plan_id: pid, plan_name: p.name, period: per, price, payable: price - Math.round(price * c.value / 100) };
+        });
+      res.statusCode = 400;
+      res.end(JSON.stringify({ status: 'fail', message: c._only.some(([pid]) => pid === Number(body.plan_id)) ? '此优惠券无法用于该付款周期' : '该订阅无法使用此优惠码',
+        data: { reason: 'not_applicable', coupon: { name: c.name, type: c.type, value: c.value }, alternatives } }));
+      return;
+    }
+    const { _only, ...pub } = c;
+    res.end(JSON.stringify({ data: pub }));
     return;
   }
 
