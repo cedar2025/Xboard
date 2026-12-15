@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $value
  * @property string|null $detail
  * @property bool $free
+ * @property string|null $rate_group 抽奖时的概率分组：standard / trial，新手加 +newbie
+ * @property bool $is_test 测试账号抽的（不扣库存、不进中奖播报）
  * @property int $created_at
  * @property-read User|null $user
  */
@@ -29,6 +31,7 @@ class LotteryRecord extends Model
         'updated_at' => 'timestamp',
         'value' => 'integer',
         'free' => 'boolean',
+        'is_test' => 'boolean',
     ];
 
     public function user(): BelongsTo

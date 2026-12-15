@@ -41,6 +41,10 @@ class LotteryController extends Controller
             'settings.chance_order' => 'required|integer|min:0|max:100',
             'settings.chance_invite' => 'required|integer|min:0|max:100',
             'settings.chance_register' => 'sometimes|integer|min:0|max:100',
+            'settings.rate_newbie' => 'sometimes|numeric|min:0|max:10',
+            'settings.rate_trial_coupon' => 'sometimes|numeric|min:0|max:10',
+            'settings.rate_trial_balance' => 'sometimes|numeric|min:0|max:10',
+            'settings.test_user_ids' => ['sometimes', 'nullable', 'string', 'max:500', 'regex:/^[\d\s,，]*$/u'],
             'prizes' => 'present|array|max:' . LotteryService::MAX_PRIZES,
             'prizes.*.id' => 'nullable|integer',
             'prizes.*.name' => 'required|string|max:32',
@@ -55,6 +59,7 @@ class LotteryController extends Controller
             'prizes.*.coupon_period' => 'nullable|array',
             'prizes.*.coupon_period.*' => 'string|max:32',
         ], [
+            'settings.test_user_ids.regex' => '测试账号只能填用户 ID，用逗号隔开',
             'prizes.max' => '九宫格最多 ' . LotteryService::MAX_PRIZES . ' 个奖品',
         ]);
         $s = $data['settings'];
@@ -91,6 +96,20 @@ class LotteryController extends Controller
                 'lottery_chance_invite' => (int) $s['chance_invite'],
                 'lottery_chance_register' => (int) ($s['chance_register'] ?? 0),
             ]);
+            // 倍率和测试账号是后加的，旧版后台不提交这几个字段时保持原值
+            $extra = [];
+            foreach (['rate_newbie', 'rate_trial_coupon', 'rate_trial_balance'] as $k) {
+                if (array_key_exists($k, $s)) {
+                    $extra["lottery_{$k}"] = round((float) $s[$k], 2);
+                }
+            }
+            if (array_key_exists('test_user_ids', $s)) {
+                $ids = array_unique(array_filter(array_map('intval', preg_split('/[\s,，]+/u', (string) $s['test_user_ids']) ?: [])));
+                $extra['lottery_test_user_ids'] = implode(',', $ids);
+            }
+            if ($extra) {
+                admin_setting($extra);
+            }
             $keep = [];
             foreach ($prizes as $i => $p) {
                 $isCoupon = $p['type'] === 'coupon';
@@ -145,6 +164,8 @@ class LotteryController extends Controller
                 'user_id' => $r->user_id,
                 'email' => $r->user?->email,
                 'free' => $r->free,
+                'rate_group' => $r->rate_group,
+                'is_test' => $r->is_test,
             ]),
             'total' => $total,
         ]);

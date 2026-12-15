@@ -495,7 +495,8 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
       case '/lottery/config':
       case '/lottery/save':
         return json({ data: {
-          settings: { enable: true, title: '幸运九宫格', start_at: 0, end_at: NOW + 9 * 86400, free_per_day: 1, daily_max: 10, chance_checkin: 1, chance_order: 3, chance_invite: 2, chance_register: 0 },
+          settings: { enable: true, title: '幸运九宫格', start_at: 0, end_at: NOW + 9 * 86400, free_per_day: 1, daily_max: 10, chance_checkin: 1, chance_order: 3, chance_invite: 2, chance_register: 0,
+            rate_newbie: 2, rate_trial_coupon: 3, rate_trial_balance: 0.5, test_user_ids: '1' },
           prizes: [
             { id: 1, name: '10 GB流量', type: 'traffic', value: 10240, rate: 200, stock: 20, sent: 6, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
             { id: 2, name: '7 天会员', type: 'days', value: 7, rate: 300, stock: null, sent: 12, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
@@ -509,8 +510,8 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
         return json({ data: { today_draws: 186, today_users: 97, today_wins: 74, total_draws: 2310, total_wins: 861, chances_left: 143 } });
       case '/lottery/records':
         return json({ data: [
-          { id: 9, user_id: 12, email: 'alice@example.com', prize_id: 3, name: '8折优惠券', type: 'coupon', detail: '优惠码 LTK2Q9XW7A', free: true, created_at: NOW - 120 },
-          { id: 8, user_id: 15, email: 'bob@example.com', prize_id: 5, name: '1 GB流量', type: 'traffic', detail: '已抵扣 1024 MB 已用流量', free: false, created_at: NOW - 600 },
+          { id: 9, user_id: 12, email: 'alice@example.com', prize_id: 3, name: '8折优惠券', type: 'coupon', detail: '优惠码 LTK2Q9XW7A', free: true, created_at: NOW - 120, rate_group: 'trial+newbie', is_test: false },
+          { id: 8, user_id: 15, email: 'bob@example.com', prize_id: 5, name: '1 GB流量', type: 'traffic', detail: '已抵扣 1024 MB 已用流量', free: false, created_at: NOW - 600, rate_group: 'standard', is_test: true },
         ], total: 2 });
       case '/checkin/stats':
         return json({ data: { today: 38, today_granted_mb: 6420, week_users: 214, week_granted_mb: 40960, max_streak: 23,
@@ -1468,6 +1469,10 @@ test('幸运抽奖：奖品编辑、概率校验、保存的字段 @mobile', asy
   await expect(page.getByText(/概率加起来不能超过 100%/)).toBeVisible();
   await expect(page.getByRole('button', { name: '保存设置' })).toBeDisabled();
   await page.getByLabel('奖品 5 概率').fill('30');
+  // 分组概率：体验包新手的 8 折券 15% × 2 × 3 = 90%，合计超过 100% 时按比例缩放
+  await expect(page.getByText('体验包·新手').first()).toBeVisible();
+  await page.getByLabel('体验包余额倍率').fill('0.25');
+  await page.getByLabel('测试账号').fill('1, 25');
   await page.getByRole('button', { name: '加奖品' }).click();
   await page.getByLabel('奖品 7 数值').fill('2');
   await page.getByLabel('奖品 7 概率').fill('5');
@@ -1477,6 +1482,7 @@ test('幸运抽奖：奖品编辑、概率校验、保存的字段 @mobile', asy
   expect(prizes).toHaveLength(7);
   expect(prizes[2]).toMatchObject({ id: 3, type: 'coupon', value: 20, rate: 1500, coupon_type: 2, coupon_period: ['year_price'] });
   expect(prizes[6]).toMatchObject({ name: '2 GB抵扣流量', type: 'traffic', value: 2048, rate: 500, stock: null });
+  expect((save?.body as { settings: Record<string, unknown> }).settings).toMatchObject({ rate_newbie: 2, rate_trial_coupon: 3, rate_trial_balance: 0.25, test_user_ids: '1, 25' });
   expect(errors).toEqual([]);
 });
 

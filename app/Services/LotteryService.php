@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * 幸运抽奖（翻牌、九宫格两种玩法，共用次数和奖池）。结果只在服务端算；扣次数、扣库存、发奖、记记录在同一个事务里。
  * 概率按万分比配置，奖品概率之和不足 100% 的部分是「谢谢参与」，库存用完的奖品也算谢谢参与。
+ * 抽奖时按用户分组（新手 / 体验包）给每个奖品乘倍率，见 groupOf、multiplier、effectiveWeights；奖池配置本身不变。
  */
 class LotteryService
 {
@@ -38,7 +39,18 @@ class LotteryService
         'lottery_chance_invite' => 2,
         // 新用户注册送的次数，默认不送；注册时抽奖不在进行中则不发
         'lottery_chance_register' => 0,
+        // 分组概率倍率（见 groupOf / effectiveWeights）。填 0 或负数表示「不调整」，按 ×1 算
+        'lottery_rate_newbie' => 2.0,
+        'lottery_rate_trial_coupon' => 3.0,
+        'lottery_rate_trial_balance' => 0.5,
+        // 测试账号 ID（逗号分隔）。管理员账号自动算测试账号
+        'lottery_test_user_ids' => '',
     ];
+
+    /** 累计抽奖次数少于这个数的算新手 */
+    public const NEWBIE_DRAWS = 3;
+    /** 抽奖时把万分比再细分 100 倍，让 ×0.5 这类倍率不丢精度 */
+    private const ROLL_SCALE = 100;
 
     /** @return array<string, mixed> 不带 lottery_ 前缀的设置 */
     public static function settings(): array
@@ -46,7 +58,11 @@ class LotteryService
         $out = [];
         foreach (self::DEFAULTS as $key => $default) {
             $v = admin_setting($key, $default);
-            $out[substr($key, 8)] = is_int($default) ? (int) $v : (string) $v;
+            $out[substr($key, 8)] = match (true) {
+                is_int($default) => (int) $v,
+                is_float($default) => (float) $v,
+                default => (string) $v,
+            };
         }
         $out['enable'] = (bool) $out['enable'];
         return $out;
@@ -65,6 +81,89 @@ class LotteryService
     private static function hasActivePlan(User $user, int $now): bool
     {
         return !empty($user->plan_id) && (empty($user->expired_at) || $user->expired_at > $now);
+    }
+
+    /** 测试账号：管理员，或后台「测试账号 ID」里列出的用户。照常抽、照常发奖，但不扣库存、不计已发、不受每日上限 */
+    public static function isTestUser(User $user): bool
+    {
+        if ($user->is_admin) {
+            return true;
+        }
+        return in_array((int) $user->id, self::testUserIds(), true);
+    }
+
+    /** @return int[] */
+    public static function testUserIds(): array
+    {
+        $raw = (string) self::settings()['test_user_ids'];
+        $ids = array_filter(array_map('intval', preg_split('/[\s,，]+/u', $raw) ?: []), fn (int $id) => $id > 0);
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * 抽奖时用户所属分组（两个维度叠加）：
+     * - trial：当前套餐是体验包（trial_plan_id），或没有生效中的订阅（后者目前抽不了，只是规则写全）；否则 standard
+     * - newbie：这次抽之前累计抽奖次数 < NEWBIE_DRAWS
+     *
+     * @return array{trial: bool, newbie: bool, label: string}
+     */
+    public static function groupOf(User $user, int $now): array
+    {
+        $trialPlanId = InviteRewardService::trialPlanId();
+        $trial = !self::hasActivePlan($user, $now) || ($trialPlanId > 0 && (int) $user->plan_id === $trialPlanId);
+        $newbie = LotteryRecord::where('user_id', $user->id)->count() < self::NEWBIE_DRAWS;
+        $label = ($trial ? 'trial' : 'standard') . ($newbie ? '+newbie' : '');
+        return ['trial' => $trial, 'newbie' => $newbie, 'label' => $label];
+    }
+
+    /** 倍率：0 或负数 = 不调整 */
+    private static function factor(float $v): float
+    {
+        return $v > 0 ? $v : 1.0;
+    }
+
+    /** 某个奖品在某个分组下的倍率（叠乘） */
+    public static function multiplier(string $type, array $group): float
+    {
+        $s = self::settings();
+        $m = 1.0;
+        // 新手好运：非现金奖 ×N；现金（余额）不翻倍，防注册小号批量刷现金库存
+        if ($group['newbie'] && $type !== 'balance') {
+            $m *= self::factor($s['rate_newbie']);
+        }
+        if ($group['trial']) {
+            if ($type === 'coupon') {
+                $m *= self::factor($s['rate_trial_coupon']);
+            } elseif ($type === 'balance') {
+                $m *= self::factor($s['rate_trial_balance']);
+            }
+        }
+        return $m;
+    }
+
+    /**
+     * 每个奖品的有效权重（单位：万分之一 / ROLL_SCALE），抽奖范围固定是 RATE_BASE * ROLL_SCALE。
+     * 库存用完的奖品权重为 0（概率归谢谢参与）。
+     * 有效概率合计超过 100% 时按比例缩放到 100%（各奖品之间的相对比例不变，谢谢参与变成 0）。
+     *
+     * @param iterable<LotteryPrize> $prizes
+     * @return array<int, int> prize_id => 权重
+     */
+    public static function effectiveWeights(iterable $prizes, array $group): array
+    {
+        $weights = [];
+        foreach ($prizes as $p) {
+            $soldOut = $p->stock !== null && $p->stock <= 0;
+            $weights[$p->id] = $soldOut ? 0 : (int) round($p->rate * self::ROLL_SCALE * self::multiplier($p->type, $group));
+        }
+        $total = array_sum($weights);
+        $cap = self::RATE_BASE * self::ROLL_SCALE;
+        if ($total > $cap) {
+            foreach ($weights as $id => $w) {
+                $weights[$id] = intdiv($w * $cap, $total);
+            }
+        }
+        return $weights;
     }
 
     private static function todayStart(int $now): int
@@ -123,7 +222,7 @@ class LotteryService
         $freeUsed = (clone $today)->where('free', true)->count();
         $freeLeft = max(0, $s['free_per_day'] - $freeUsed);
         $extraLeft = (int) LotteryChance::where('user_id', $user->id)->whereColumn('used', '<', 'amount')->sum(DB::raw('amount - used'));
-        $capLeft = max(0, $s['daily_max'] - $todayUsed);
+        $capLeft = self::isTestUser($user) ? PHP_INT_MAX : max(0, $s['daily_max'] - $todayUsed);
         return ['free_left' => $freeLeft, 'extra_left' => $extraLeft, 'today_used' => $todayUsed, 'left' => min($capLeft, $freeLeft + $extraLeft)];
     }
 
@@ -181,6 +280,7 @@ class LotteryService
         return Cache::remember('lottery_recent_wins', 60, function () {
             $rows = LotteryRecord::query()
                 ->whereNotNull('prize_id')
+                ->where('is_test', false)
                 ->where('created_at', '>=', time() - 7 * 86400)
                 ->orderByDesc('id')->limit(8)
                 ->get(['id', 'user_id', 'prize_name', 'created_at']);
@@ -252,7 +352,8 @@ class LotteryService
             /** @var User $fresh */
             $fresh = User::lockForUpdate()->find($user->id);
             $today = LotteryRecord::where('user_id', $fresh->id)->where('created_at', '>=', self::todayStart($now));
-            if ((clone $today)->count() >= $s['daily_max']) {
+            $isTest = self::isTestUser($fresh);
+            if (!$isTest && (clone $today)->count() >= $s['daily_max']) {
                 throw new ApiException('今天的抽奖次数已达上限，明天再来');
             }
 
@@ -267,18 +368,22 @@ class LotteryService
                 $chance->increment('used');
             }
 
-            $prize = $this->roll();
+            $group = self::groupOf($fresh, $now);
+            $prize = $this->roll($group);
             $detail = null;
             if ($prize) {
                 if ($prize->type === 'traffic') {
                     $usedBefore = (int) $fresh->u + (int) $fresh->d;
                 }
                 $detail = $this->grant($fresh, $prize);
-                $prize->sent += 1;
-                if ($prize->stock !== null) {
-                    $prize->stock -= 1;
+                // 测试账号照常发奖，但不扣库存、不计已发，避免测试把现金库存抽空
+                if (!$isTest) {
+                    $prize->sent += 1;
+                    if ($prize->stock !== null) {
+                        $prize->stock -= 1;
+                    }
+                    $prize->save();
                 }
-                $prize->save();
             }
 
             return LotteryRecord::create([
@@ -289,6 +394,8 @@ class LotteryService
                 'value' => $prize ? $prize->value : 0,
                 'detail' => $detail,
                 'free' => $free,
+                'rate_group' => $group['label'],
+                'is_test' => $isTest,
             ]);
         });
 
@@ -308,17 +415,17 @@ class LotteryService
         ];
     }
 
-    /** 按概率选奖品（锁住选中的奖品行）；返回 null 表示谢谢参与 */
-    private function roll(): ?LotteryPrize
+    /** 按分组调整后的概率选奖品（锁住选中的奖品行）；返回 null 表示谢谢参与 */
+    private function roll(array $group): ?LotteryPrize
     {
-        $prizes = self::prizes();
-        $point = random_int(1, self::RATE_BASE);
+        $weights = self::effectiveWeights(self::prizes(), $group);
+        $point = random_int(1, self::RATE_BASE * self::ROLL_SCALE);
         $acc = 0;
-        foreach ($prizes as $p) {
-            $acc += $p->rate;
-            if ($point <= $acc) {
-                $locked = LotteryPrize::lockForUpdate()->find($p->id);
-                // 库存用完的奖品概率归到谢谢参与
+        foreach ($weights as $id => $w) {
+            $acc += $w;
+            if ($w > 0 && $point <= $acc) {
+                $locked = LotteryPrize::lockForUpdate()->find($id);
+                // 并发下锁住时刚好抽完的，归到谢谢参与（测试账号也一样，库存 0 就不发）
                 return $locked && ($locked->stock === null || $locked->stock > 0) ? $locked : null;
             }
         }

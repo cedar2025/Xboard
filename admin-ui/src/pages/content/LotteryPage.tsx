@@ -14,18 +14,25 @@ type PrizeType = 'traffic' | 'days' | 'balance' | 'coupon';
 interface Settings {
   enable: boolean; title: string; start_at: number; end_at: number; free_per_day: number; daily_max: number;
   chance_checkin: number; chance_order: number; chance_invite: number; chance_register: number;
+  /** 分组倍率；编辑时可能是输入框里的字符串（如「0.」），保存时转数字。0 表示不调整 */
+  rate_newbie: number | string; rate_trial_coupon: number | string; rate_trial_balance: number | string;
+  test_user_ids: string;
 }
 interface Prize {
   id?: number; name: string; type: PrizeType; value: number; rate: number; stock: number | null; sent?: number;
   coupon_type: 1 | 2 | null; coupon_days: number | null; coupon_plan_ids: number[] | null; coupon_period: string[] | null;
 }
 interface Stats { today_draws: number; today_users: number; today_wins: number; total_draws: number; total_wins: number; chances_left: number }
-interface RecordRow { id: number; user_id: number; email: string | null; prize_id: number | null; name: string; type: string; detail: string | null; free: boolean; created_at: number }
+interface RecordRow {
+  id: number; user_id: number; email: string | null; prize_id: number | null; name: string; type: string; detail: string | null; free: boolean; created_at: number;
+  rate_group: string | null; is_test: boolean;
+}
 
 /** 表单里的奖品：数值按管理员习惯的单位填（GB/MB、元、几折），保存时再换算 */
 interface DraftPrize extends Omit<Prize, 'value' | 'rate' | 'stock'> { amount: string; rate: string; stock: string; trafficUnit: 'MB' | 'GB' }
 
 const MAX_PRIZES = 8;
+const NEWBIE_DRAWS = 3;
 const TYPE_LABEL: Record<PrizeType, string> = { traffic: '流量（抵扣已用）', days: '会员天数', balance: '余额', coupon: '专属优惠码' };
 const RING = [0, 1, 2, 5, 8, 7, 6, 3];
 /** 稀有度按中奖概率自动分档（与后端 LotteryService::rarity 一致，rate 为百分比） */
@@ -38,6 +45,31 @@ function rarityOf(rate: string | number): Rarity {
   if (bp >= 100) return 'epic';
   return 'legendary';
 }
+/** 分组倍率（与后端 LotteryService::multiplier 一致）：0 或空 = 不调整 */
+interface Group { key: string; label: string; trial: boolean; newbie: boolean }
+const GROUPS: Group[] = [
+  { key: 'standard', label: '标准', trial: false, newbie: false },
+  { key: 'standard+newbie', label: '标准·新手', trial: false, newbie: true },
+  { key: 'trial', label: '体验包', trial: true, newbie: false },
+  { key: 'trial+newbie', label: '体验包·新手', trial: true, newbie: true },
+];
+const GROUP_LABEL: Record<string, string> = Object.fromEntries(GROUPS.map((g) => [g.key, g.label]));
+const factor = (v: number | string) => { const n = Number(v); return n > 0 ? n : 1; };
+function multiplier(type: PrizeType, g: Group, s: Settings): number {
+  let m = 1;
+  if (g.newbie && type !== 'balance') m *= factor(s.rate_newbie);
+  if (g.trial && type === 'coupon') m *= factor(s.rate_trial_coupon);
+  if (g.trial && type === 'balance') m *= factor(s.rate_trial_balance);
+  return m;
+}
+/** 各分组下每个奖品的实际概率（%）；合计超过 100% 时按比例缩放，库存为 0 的算 0 */
+function effectiveRates(prizes: DraftPrize[], g: Group, s: Settings): number[] {
+  const raw = prizes.map((p) => (p.stock !== '' && Number(p.stock) <= 0 ? 0 : (Number(p.rate) || 0) * multiplier(p.type, g, s)));
+  const total = raw.reduce((a, b) => a + b, 0);
+  return total > 100 ? raw.map((r) => (r * 100) / total) : raw;
+}
+const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
+
 const BUY_PERIODS = PERIODS.filter((p) => p.legacy !== 'reset_price');
 
 function toDraft(p: Prize): DraftPrize {
@@ -211,12 +243,17 @@ function ConfigCard({ onSaved }: { onSaved: () => void }) {
   const dirty = JSON.stringify([s, prizes]) !== baseline;
   const sumOk = sum <= 100.0001 && !(prizes.length === MAX_PRIZES && sum < 99.9999);
   const num = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: Math.max(0, Math.floor(Number(e.target.value) || 0)) });
+  const dec = (k: 'rate_newbie' | 'rate_trial_coupon' | 'rate_trial_balance') => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: e.target.value });
 
   const save = async () => {
     setSaving(true);
     try {
       const body = {
-        settings: s,
+        settings: {
+          ...s,
+          rate_newbie: Number(s.rate_newbie) || 0, rate_trial_coupon: Number(s.rate_trial_coupon) || 0, rate_trial_balance: Number(s.rate_trial_balance) || 0,
+          test_user_ids: (s.test_user_ids ?? '').trim(),
+        },
         prizes: prizes.map((p) => ({
           id: p.id, name: p.name.trim() || autoName(p), type: p.type, value: prizeValue(p), rate: Math.round((Number(p.rate) || 0) * 100),
           stock: p.stock === '' ? null : Math.max(0, Math.floor(Number(p.stock) || 0)),
@@ -267,6 +304,42 @@ function ConfigCard({ onSaved }: { onSaved: () => void }) {
             <Field label="邀请好友首单送"><Input type="number" min={0} value={String(s.chance_invite)} onChange={num('chance_invite')} aria-label="邀请好友首单送" suffix="次" /></Field>
             <Field label="新用户注册送" hint="开通订阅后才能抽，机会不过期"><Input type="number" min={0} value={String(s.chance_register ?? 0)} onChange={num('chance_register')} aria-label="新用户注册送" suffix="次" /></Field>
           </div>
+        </Card>
+        <Card title="分组概率" extra={<span className="muted small">用户端不显示分组和倍率</span>}>
+          <div className="form-grid lt-grid-3">
+            <Field label="新手好运" hint={`累计抽奖不满 ${NEWBIE_DRAWS} 次；余额奖不翻倍`}>
+              <Input type="number" min={0} step="0.1" value={String(s.rate_newbie ?? '')} onChange={dec('rate_newbie')} aria-label="新手好运倍率" suffix="倍" />
+            </Field>
+            <Field label="体验包 · 优惠码奖" hint="当前套餐是体验包的用户">
+              <Input type="number" min={0} step="0.1" value={String(s.rate_trial_coupon ?? '')} onChange={dec('rate_trial_coupon')} aria-label="体验包优惠码倍率" suffix="倍" />
+            </Field>
+            <Field label="体验包 · 余额奖" hint="小于 1 即降低现金概率">
+              <Input type="number" min={0} step="0.1" value={String(s.rate_trial_balance ?? '')} onChange={dec('rate_trial_balance')} aria-label="体验包余额倍率" suffix="倍" />
+            </Field>
+            <Field label="测试账号" hint="填用户 ID，逗号隔开；管理员自动算。照常发奖，但不扣库存、不受每日上限、不进中奖播报" full>
+              <Input value={s.test_user_ids ?? ''} onChange={(e) => setS({ ...s, test_user_ids: e.target.value })} placeholder="例如 1, 25" aria-label="测试账号" />
+            </Field>
+          </div>
+          {prizes.length > 0 && (
+            <div className="table-scroll lt-eff">
+              <table className="lt-eff-table">
+                <thead><tr><th>奖品</th>{GROUPS.map((g) => <th key={g.key}>{g.label}</th>)}</tr></thead>
+                <tbody>
+                  {prizes.map((p, i) => (
+                    <tr key={p.id ?? `n${i}`}>
+                      <td>{p.name.trim() || autoName(p)}</td>
+                      {GROUPS.map((g) => <td key={g.key}>{pct(effectiveRates(prizes, g, s)[i])}</td>)}
+                    </tr>
+                  ))}
+                  <tr className="is-sum">
+                    <td>谢谢参与</td>
+                    {GROUPS.map((g) => <td key={g.key}>{pct(Math.max(0, 100 - effectiveRates(prizes, g, s).reduce((a, b) => a + b, 0)))}</td>)}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="lt-note">倍率叠乘：体验包新手的优惠码 = 新手 × 体验包倍率，余额只吃体验包倍率。填 0 表示不调整（按 1 倍算）。某个分组的奖品合计超过 100% 时按比例缩到 100%，这时该分组没有「谢谢参与」。</div>
         </Card>
         <Card
           title={`奖品（${prizes.length}/${MAX_PRIZES}）`}
@@ -320,6 +393,15 @@ export default function LotteryPage() {
     { key: 'user', title: '用户', primary: true, render: (r) => <Link to={`/users?q=${encodeURIComponent(r.email ?? String(r.user_id))}`} className="ellipsis" style={{ maxWidth: 240 }}>{r.email ?? `#${r.user_id}`}</Link> },
     { key: 'prize', title: '奖品', render: (r) => (r.prize_id ? <b>{r.name}</b> : <span className="muted">谢谢参与</span>) },
     { key: 'detail', title: '发放结果', render: (r) => <span className="cell-sub" style={{ wordBreak: 'break-all' }}>{r.detail ?? '—'}</span> },
+    {
+      key: 'group', title: '分组', hideOnMobile: true,
+      render: (r) => (
+        <span className="nowrap">
+          {r.rate_group ? <Badge tone={r.rate_group.startsWith('trial') ? 'accent' : 'neutral'}>{GROUP_LABEL[r.rate_group] ?? r.rate_group}</Badge> : <span className="muted">—</span>}
+          {r.is_test && <> <Badge tone="warning">测试</Badge></>}
+        </span>
+      ),
+    },
     { key: 'free', title: '次数来源', hideOnMobile: true, render: (r) => <Badge tone={r.free ? 'neutral' : 'accent'}>{r.free ? '每日免费' : '额外机会'}</Badge> },
     { key: 'time', title: '时间', render: (r) => <span className="nowrap" title={formatDate(r.created_at)}>{formatRelative(r.created_at)}</span> },
   ];
