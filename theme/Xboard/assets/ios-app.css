@@ -506,9 +506,13 @@ body.sl-ios-body > div[style*="text-align:center"] {
 .sl-dock-fade { display: none; }
 .sl-dock-wrap { display: none; }
 
-@media (max-width: 900px) {
-  .sl-bento { grid-template-columns: 1fr 1fr; }
+/* 首页三栏要内容区接近满宽（1120px）才放得下，窗口不到 1366 时太挤：7 天流量的日期叠在一起、邀请码被截成「DE…」，改成订阅卡独占一行、下面两栏 */
+@media (max-width: 1365px) {
+  .sl-bento { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .sl-bento > :first-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
   .sl-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1462,7 +1466,7 @@ button.sl-inv-stat span { color: var(--ios-accent); }
 .sl-cmp-bar .ios-btn { min-width: 120px; min-height: 44px; }
 
 /* ---------- 新用户首页：三步上手引导 ---------- */
-.sl-onb { max-width: 760px; }
+.sl-onb { width: 100%; max-width: 760px; margin-inline: auto; }
 .sl-onb-hero { border-radius: 24px; padding: 22px 22px 20px; color: #fff; background: radial-gradient(120% 120% at 100% 0%, rgba(175, 82, 222, 0.75) 0%, transparent 55%), linear-gradient(135deg, var(--ios-accent), var(--ios-indigo)); box-shadow: 0 18px 40px var(--ios-accent-glow); }
 .sl-onb-hero h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
 .sl-onb-hero p { margin: 6px 0 0; font-size: 13.5px; opacity: 0.88; }
@@ -1652,6 +1656,11 @@ button.sl-inv-stat span { color: var(--ios-accent); }
 .sl-act-scroll::-webkit-scrollbar { display: none; }
 .sl-act-scroll.is-single { overflow: visible; }
 .sl-act-scroll > .sl-act-ticket { scroll-snap-align: start; }
+/* 电脑端没有 16px 页边距可借，横滑条不外扩（否则末张票券露出半截、比下面的卡片宽），右侧还有更多时淡出提示可滑动 */
+@media (min-width: 901px) {
+  .sl-act-scroll { margin: 0; padding: 2px 0 8px; scroll-padding: 0; }
+  .sl-act-scroll.has-more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+}
 .sl-act-list { display: flex; flex-direction: column; gap: 12px; }
 
 /* 票券：左侧渐变大字，右侧信息，中间两个缺口用 mask 挖出来 */

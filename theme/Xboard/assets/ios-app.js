@@ -6017,6 +6017,12 @@
         if (p) { state.checkoutPeriod = state.planPeriod || null; openPlanCheckoutSheet(p); }
       });
     });
+    // 首页活动横滑条：右边还有没露出来的票券时加 has-more（电脑端淡出提示）
+    document.querySelectorAll('.sl-act-scroll').forEach(function (el) {
+      var sync = function () { el.classList.toggle('has-more', el.scrollLeft + el.clientWidth < el.scrollWidth - 2); };
+      sync();
+      el.addEventListener('scroll', sync, { passive: true });
+    });
     var onbCmp = document.getElementById('sl-onb-compare');
     if (onbCmp) onbCmp.addEventListener('click', openPlanCompareSheet);
     var cmpBtn = document.getElementById('sl-plan-compare');
