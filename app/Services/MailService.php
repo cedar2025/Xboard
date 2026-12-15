@@ -169,6 +169,14 @@ class MailService
             return;
         if (!$this->remindTrafficIsWarnValue($user->u, $user->d, $user->transfer_enable))
             return;
+        // 体验包用户：升级码可用时发带码的升级邮件（独立去重），码不可用才退回下面的普通提醒
+        if (TrialUpgradeMailService::isTrialUser($user)) {
+            $offer = TrialUpgradeMailService::offer();
+            if ($offer !== null) {
+                $this->remindTrialUpgrade($user, $offer);
+                return;
+            }
+        }
         $flag = CacheKey::get('LAST_SEND_EMAIL_REMIND_TRAFFIC', $user->id);
         if (Cache::get($flag))
             return;
@@ -185,7 +193,7 @@ class MailService
         if (!Cache::put($flag, 1, 3650 * 24 * 3600))
             return;
 
-        // 流量提醒一律不带优惠码（2026-12-13 用户定：体验包也不再送码）。
+        // 普通流量提醒不带优惠码。体验包用户的带码版本见 remindTrialUpgrade（2026-12-15 需求 v2 改回体验包带升级码）。
         SendEmailJob::dispatch([
             'email' => $user->email,
             'subject' => __('The traffic usage in :app_name has reached 80%', [
@@ -225,6 +233,18 @@ class MailService
             return;
         }
 
+        // 体验包用户到期前还没升级：升级码可用时发带码版本。模板名以 remindExpire 开头，和普通版共用上面的周期去重
+        $offer = TrialUpgradeMailService::isTrialUser($user) ? TrialUpgradeMailService::offer() : null;
+        if ($offer !== null) {
+            SendEmailJob::dispatch([
+                'email' => $user->email,
+                'subject' => "体验包明天到期，升级月付{$offer['coupon_desc']}",
+                'template_name' => TrialUpgradeMailService::TEMPLATE_EXPIRE,
+                'template_value' => $this->trialUpgradeVars($offer),
+            ]);
+            return;
+        }
+
         SendEmailJob::dispatch([
             'email' => $user->email,
             'subject' => __('The service in :app_name is about to expire', [
@@ -236,6 +256,43 @@ class MailService
                 'url' => admin_setting('app_url')
             ]
         ]);
+    }
+
+    /**
+     * 体验包流量用到 80% 的升级邮件（带升级优惠码）。
+     * 去重和普通流量提醒分开：收到过普通版的体验包用户，码可用后仍能收到一次带码版；每人一生一次。
+     */
+    private function remindTrialUpgrade(User $user, array $offer): void
+    {
+        $flag = CacheKey::get('LAST_SEND_EMAIL_TRIAL_UPGRADE', $user->id);
+        if (Cache::get($flag)) {
+            return;
+        }
+        if (MailLog::where('email', $user->email)
+            ->where('template_name', 'like', '%' . TrialUpgradeMailService::TEMPLATE_TRAFFIC . '%')
+            ->whereNull('error')
+            ->exists()) {
+            Cache::put($flag, 1, 3650 * 24 * 3600);
+            return;
+        }
+        if (!Cache::put($flag, 1, 3650 * 24 * 3600)) {
+            return;
+        }
+        SendEmailJob::dispatch([
+            'email' => $user->email,
+            'subject' => "体验包流量快用完了？升级月付{$offer['coupon_desc']}",
+            'template_name' => TrialUpgradeMailService::TEMPLATE_TRAFFIC,
+            'template_value' => $this->trialUpgradeVars($offer),
+        ]);
+    }
+
+    /** @param array{coupon_code: string, coupon_desc: string, coupon_expire: string, price_text: string} $offer */
+    private function trialUpgradeVars(array $offer): array
+    {
+        return [
+            'name' => admin_setting('app_name', 'XBoard'),
+            'url' => admin_setting('app_url'),
+        ] + $offer;
     }
 
     private function remindTrafficIsWarnValue($u, $d, $transfer_enable)

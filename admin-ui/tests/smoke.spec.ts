@@ -472,7 +472,9 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
       case '/theme/getThemeConfig':
         return json({ data: { theme_color: 'default', background_url: '' } });
       case '/mail/template/list':
-        return json({ data: [{ name: 'verify', label: '邮箱验证码', customized: false, subject: null, updated_at: null }, { name: 'notify', label: '站点通知', customized: true, subject: '通知', updated_at: NOW }] });
+        return json({ data: [{ name: 'verify', label: '邮箱验证码', customized: false, subject: null, updated_at: null }, { name: 'notify', label: '站点通知', customized: true, subject: '通知', updated_at: NOW }, { name: 'trialUpgrade', label: '体验包升级（流量 80%）', customized: false, subject: null, updated_at: null }] });
+      case '/mail/template/trial-upgrade':
+        return json({ data: { coupon: 'TRIALUP8', plan_id: 0, trial_plan_id: 1, valid: false, problem: '优惠码已过期', coupon_expire: NOW - 60, coupon_desc: '8 折', price_text: '' } });
       case '/mail/template/get':
         return json({ data: { name: url.searchParams.get('name'), label: '邮箱验证码', required_vars: ['code'], optional_vars: ['name', 'url'], customized: false, subject: 'Xboard - 邮箱验证码', content: '<p>您的验证码是：{{code}}</p>' } });
       case '/system/getSystemStatus':
@@ -1141,6 +1143,13 @@ test('插件、主题、邮件模板：请求格式', async ({ page }) => {
   await page.getByRole('button', { name: /\{\{code\}\}/ }).click();
   await page.getByRole('button', { name: '保存' }).click();
   await expect.poll(() => captured.find((c) => c.path === '/mail/template/save')?.body).toEqual({ name: 'verify', subject: 'Xboard - 邮箱验证码', content: '<p>验证码</p>{{code}}' });
+
+  // 体验包升级邮件：显示码状态，可改升级码
+  await page.getByRole('button', { name: /体验包升级/ }).click();
+  await expect(page.getByText('优惠码已过期，体验包用户收到的是不带码的普通版')).toBeVisible();
+  await page.getByLabel('升级优惠码').fill('UPGRADE30');
+  await page.getByRole('button', { name: '保存设置' }).click();
+  await expect.poll(() => captured.find((c) => c.path === '/mail/template/trial-upgrade' && c.body)?.body).toEqual({ coupon: 'UPGRADE30', plan_id: 0 });
   expect(errors).toEqual([]);
 });
 

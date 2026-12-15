@@ -1759,6 +1759,9 @@ button.vps-kpi:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .lt-prize-limits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
 .lt-unit { border: 0; background: none; font: inherit; color: var(--text-2); cursor: pointer; padding: 0 2px; }
 .lt-prize-tip { margin: 2px 0 10px; font-size: 12px; line-height: 1.5; color: var(--warning); }
+.mail-trial { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); padding: 14px 16px; margin-bottom: 18px; display: grid; gap: 12px; }
+.mail-trial-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mail-trial-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .lt-eff { margin-top: 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .lt-eff-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .lt-eff-table th, .lt-eff-table td { padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }

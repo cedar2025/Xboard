@@ -63,6 +63,8 @@ class AdminRoute
                 $router->post('/save', [MailTemplateController::class, 'save']);
                 $router->post('/reset', [MailTemplateController::class, 'reset']);
                 $router->post('/test', [MailTemplateController::class, 'test']);
+                $router->get('/trial-upgrade', [MailTemplateController::class, 'trialUpgradeConfig']);
+                $router->post('/trial-upgrade', [MailTemplateController::class, 'saveTrialUpgradeConfig']);
             });
 
             // Plan

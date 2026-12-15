@@ -4,7 +4,8 @@ import { api, getSettings } from '../../lib/api';
 import { useAsync } from '../../lib/hooks';
 import { formatDate } from '../../lib/format';
 import type { MailTemplateDetail, MailTemplateSummary } from '../../lib/types';
-import { Button, Card, Empty, Field, Input, PageHeader, Segmented, Spinner } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, Input, PageHeader, Segmented, Select, Spinner } from '../../components/ui';
+import { usePlans } from '../../lib/catalog';
 import { Modal, useFeedback } from '../../components/feedback';
 
 const VAR_DESC: Record<string, [string, string]> = {
@@ -15,7 +16,74 @@ const VAR_DESC: Record<string, [string, string]> = {
   link: ['登录链接', 'https://example.com/login?token=test-token'],
   plan_name: ['套餐名称', '月付50G'],
   transfer: ['套餐流量', '50G'],
+  coupon_code: ['升级优惠码', 'TRIALUP8'],
+  coupon_desc: ['优惠力度', '8 折'],
+  coupon_expire: ['优惠码有效期', '2027-01-31'],
+  price_text: ['升级价格说明', '月付50G ¥18.88/月，用码后首月 ¥15.10'],
 };
+
+/** 体验包升级邮件（两个模板）共用的设置 */
+const TRIAL_TEMPLATES = ['trialUpgrade', 'remindExpireTrial'];
+interface TrialUpgradeStatus {
+  coupon: string; plan_id: number; trial_plan_id: number; valid: boolean; problem: string | null;
+  coupon_expire: number | null; coupon_desc: string | null; price_text: string;
+}
+
+function TrialUpgradeSettings() {
+  const fb = useFeedback();
+  const plans = usePlans();
+  const { data, reload } = useAsync((signal) => api.get<{ data: TrialUpgradeStatus }>('/mail/template/trial-upgrade', { signal }).then((r) => r.data), []);
+  const [coupon, setCoupon] = useState('');
+  const [planId, setPlanId] = useState('0');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!data) return;
+    setCoupon(data.coupon);
+    setPlanId(String(data.plan_id));
+  }, [data]);
+  if (!data) return <Spinner />;
+  const dirty = coupon.trim().toUpperCase() !== data.coupon || planId !== String(data.plan_id);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.post('/mail/template/trial-upgrade', { coupon: coupon.trim(), plan_id: Number(planId) });
+      fb.success('已保存');
+      reload();
+    } catch (e) {
+      fb.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mail-trial">
+      <div className="mail-trial-head">
+        <b>体验包升级设置</b>
+        {data.valid
+          ? <Badge tone="success">码可用{data.coupon_expire ? ` · 到期 ${formatDate(data.coupon_expire, false)}` : ' · 长期有效'}</Badge>
+          : <Badge tone="warning">{data.problem}，体验包用户收到的是不带码的普通版</Badge>}
+      </div>
+      <div className="form-grid">
+        <Field label="升级优惠码" hint="发信时校验：存在、启用、未过期、有剩余次数才带码；留空则不带码">
+          <Input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="TRIALUP8" aria-label="升级优惠码" />
+        </Field>
+        <Field label="升级目标套餐" hint="邮件里写这个套餐的月付原价和用码后价格；不选就不写价格">
+          <Select value={planId} onChange={(e) => setPlanId(e.target.value)} aria-label="升级目标套餐">
+            <option value="0">不写价格</option>
+            {plans.map((p) => <option key={p.id} value={p.id}>{p.name}（#{p.id}）</option>)}
+          </Select>
+        </Field>
+      </div>
+      <div className="mail-trial-foot">
+        <span className="small muted">
+          {data.trial_plan_id ? '只发给当前套餐是体验包的用户；月付用户仍收普通版。' : '还没在「邀请奖励 → 奖励规则设置」里选体验包套餐，这两封邮件不会发。'}
+          {data.valid && data.price_text ? ` 当前价格说明：${data.price_text}` : ''}
+        </span>
+        <Button size="sm" variant="primary" loading={busy} disabled={!dirty} onClick={save}>保存设置</Button>
+      </div>
+    </div>
+  );
+}
 
 function sample(v: string): string {
   if (v === 'name') return getSettings().title || 'Xboard';
@@ -208,6 +276,7 @@ export default function MailTemplatesPage() {
           )}
         </Card>
         <Card>
+          {TRIAL_TEMPLATES.includes(active) && <TrialUpgradeSettings />}
           <TemplateEditor key={active} name={active} onChanged={reload} onDirty={setDirty} />
         </Card>
       </div>

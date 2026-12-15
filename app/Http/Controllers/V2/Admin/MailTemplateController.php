@@ -5,6 +5,7 @@ namespace App\Http\Controllers\V2\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MailTemplate;
 use App\Services\MailService;
+use App\Services\TrialUpgradeMailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -49,6 +50,25 @@ class MailTemplateController extends Controller
             'subject' => $db?->subject ?? $this->getDefaultSubject($name),
             'content' => $db?->content ?? $this->getDefaultContent($name),
         ]);
+    }
+
+    /** 体验包升级邮件的设置（升级优惠码、升级目标套餐）和码当前是否可用 */
+    public function trialUpgradeConfig()
+    {
+        return $this->success(TrialUpgradeMailService::status());
+    }
+
+    public function saveTrialUpgradeConfig(Request $request)
+    {
+        $data = $request->validate([
+            'coupon' => 'nullable|string|max:64',
+            'plan_id' => 'required|integer|min:0',
+        ]);
+        admin_setting([
+            TrialUpgradeMailService::SETTING_COUPON => strtoupper(trim((string) ($data['coupon'] ?? ''))),
+            TrialUpgradeMailService::SETTING_PLAN_ID => (int) $data['plan_id'],
+        ]);
+        return $this->success(TrialUpgradeMailService::status());
     }
 
     public function save(Request $request)
@@ -158,6 +178,14 @@ class MailTemplateController extends Controller
                 'name' => $appName,
                 'url' => $appUrl,
             ],
+            'trialUpgrade', 'remindExpireTrial' => [
+                'name' => $appName,
+                'url' => $appUrl,
+                'coupon_code' => 'TRIALUP8',
+                'coupon_desc' => '8 折',
+                'coupon_expire' => date('Y-m-d', time() + 30 * 86400),
+                'price_text' => '月付50G ¥18.88/月，用码后首月 ¥15.10',
+            ],
             'mailLogin' => [
                 'name' => $appName,
                 'link' => $appUrl . '/login?token=test-token',
@@ -181,6 +209,8 @@ class MailTemplateController extends Controller
             'notify' => "{$appName} - 站点通知",
             'remindExpire' => "{$appName} - 服务即将到期",
             'remindTraffic' => "{$appName} - 流量使用提醒",
+            'trialUpgrade' => '体验包流量快用完了？升级月付{{coupon_desc}}',
+            'remindExpireTrial' => '体验包明天到期，升级月付{{coupon_desc}}',
             'mailLogin' => "{$appName} - 邮件登录",
             'welcomeFirstOrder' => "{$appName} - 订阅成功，欢迎使用",
             default => "{$appName}",

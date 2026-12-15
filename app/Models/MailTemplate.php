@@ -34,6 +34,16 @@ class MailTemplate extends Model
             'required_vars' => [],
             'optional_vars' => ['name', 'url'],
         ],
+        'trialUpgrade' => [
+            'label' => '体验包升级（流量 80%）',
+            'required_vars' => ['coupon_code'],
+            'optional_vars' => ['name', 'url', 'coupon_desc', 'coupon_expire', 'price_text'],
+        ],
+        'remindExpireTrial' => [
+            'label' => '体验包到期升级',
+            'required_vars' => ['coupon_code'],
+            'optional_vars' => ['name', 'url', 'coupon_desc', 'coupon_expire', 'price_text'],
+        ],
         'mailLogin' => [
             'label' => '邮件登录',
             'required_vars' => ['link'],
