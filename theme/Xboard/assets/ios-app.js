@@ -904,6 +904,15 @@
   }
 
   /* -------------------- API Client -------------------- */
+  // 后端 User 中间件对无效/已注销的令牌返回 403「未登录或登陆已过期」（不是 401），两种都按登录失效处理；
+  // 其它 403（如业务拒绝）带的是别的提示，不受影响
+  function isAuthExpired(status, json) {
+    if (status === 401) return true;
+    if (status !== 403) return false;
+    var msg = (json && json.message) || '';
+    return /未登录|登[陆录]已过期/.test(msg);
+  }
+
   function api(path, opts) {
     opts = opts || {};
     var base = (window.routerBase || '/').replace(/\/?$/, '/');
@@ -917,10 +926,22 @@
     }
     return fetch(base + 'api/v1/' + path, fetchOpts).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (json) {
-        if (res.status === 401) {
+        if (isAuthExpired(res.status, json) && !opts.noAuth) {
+          // 登录态失效（被其它设备「登出其他设备」、会话被后台删除、令牌过期等）：清掉本地令牌并回到登录页，
+          // 否则令牌一直留在本地，每个页面都报「未登录或登陆已过期」，连「退出登录」所在的个人页都打不开
           clearToken();
-          navigate('login');
-          throw new Error((json && json.message) || '登录已过期，请重新登录');
+          state.sub = null; state.info = null;
+          if (!isAuthRoute(state.route)) {
+            if (!state.authExpiredToastAt || Date.now() - state.authExpiredToastAt > 3000) {
+              state.authExpiredToastAt = Date.now();
+              toast('登录已失效，请重新登录', true);
+            }
+            navigate('login');
+          }
+          var authErr = new Error((json && json.message) || '登录已过期，请重新登录');
+          authErr.status = res.status;
+          authErr.authExpired = true;
+          throw authErr;
         }
         if (!res.ok) {
           var firstErr = json && json.errors && Object.values(json.errors)[0];
@@ -5669,6 +5690,8 @@
           '<div style="font-size:15px;font-weight:600;margin-top:8px">页面加载失败</div>' +
           '<div class="sl-muted" style="font-size:12.5px;margin-top:4px">' + esc(state.routeError) + '</div>' +
           '<button type="button" id="sl-route-retry" class="ios-btn ios-btn-primary ios-btn-sm" style="margin-top:14px">重新加载</button>' +
+          // 兜底：任何原因卡在加载失败时都能退出重新登录，不必先打开个人页
+          '<div style="margin-top:12px"><button type="button" id="sl-route-relogin" class="sl-link-btn" style="background:none;border:0;padding:4px 8px;font-size:12.5px;color:var(--ios-muted);text-decoration:underline;cursor:pointer">退出并重新登录</button></div>' +
         '</div>';
     } else if (state.route === 'dashboard') bodyHtml = renderDashboard();
     else if (state.route === 'plan') bodyHtml = renderPlans();
@@ -5936,6 +5959,12 @@
 
     var retryBtn = document.getElementById('sl-route-retry');
     if (retryBtn) retryBtn.addEventListener('click', onRouteChange);
+    var reloginBtn = document.getElementById('sl-route-relogin');
+    if (reloginBtn) reloginBtn.addEventListener('click', function () {
+      clearToken();
+      state.sub = null; state.info = null;
+      navigate('login');
+    });
 
     var topTheme = document.getElementById('sl-top-theme');
     if (topTheme) topTheme.addEventListener('click', toggleDarkMode);
