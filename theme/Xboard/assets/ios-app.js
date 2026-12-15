@@ -4460,6 +4460,22 @@
     );
   }
 
+  // 抽奖格子的线性图标（流量、会员时长、优惠券、余额、谢谢参与）
+  var LOTTERY_ICONS = {
+    traffic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v14M3.5 14.5 7 18l3.5-3.5M17 20V6M13.5 9.5 17 6l3.5 3.5"/></svg>',
+    days: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
+    coupon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>',
+    balance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg>',
+    none: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5c1 1.2 2.1 1.8 3.5 1.8s2.5-.6 3.5-1.8M9 9.5h.01M15 9.5h.01"/></svg>'
+  };
+  var LOTTERY_LABELS = { traffic: '抵扣流量', days: '会员时长', coupon: '优惠券', balance: '余额' };
+
+  // 格子主文字：「10 GB」「7 天」「8 折」「¥5」
+  function lotteryValueText(p) {
+    var big = lotteryPrizeBig(p);
+    return big[0] + (big[1] ? ' ' + big[1] : '');
+  }
+
   function lotteryPrizeBig(p) {
     if (!p) return ['谢谢', '', '参与'];
     var v = Number(p.value) || 0;
@@ -4509,21 +4525,22 @@
     var grid = '';
     for (var pos = 0; pos < 9; pos++) {
       if (pos === 4) {
-        var btnSub = l.reason ? (l.reason.length > 8 ? '暂不可抽' : l.reason) : (left > 0 ? '剩 ' + left + ' 次' : '今天没机会了');
+        var btnSub = l.reason ? (l.reason.length > 8 ? '暂不可抽' : l.reason) : (left > 0 ? '剩余 ' + left + ' 次' : '明天再来');
         grid += '<button type="button" class="sl-lt-go' + (canDraw ? '' : ' is-off') + '" data-action="lottery-draw"' + (canDraw ? '' : ' aria-disabled="true"') + '><b>抽奖</b><span>' + esc(btnSub) + '</span></button>';
         continue;
       }
       var p = cells[byPos[pos]];
-      var big = lotteryPrizeBig(p);
-      grid += '<div class="sl-lt-cell' + (p ? '' : ' is-none') + (p && p.sold_out ? ' is-out' : '') + '" data-ring="' + byPos[pos] + '"' + (p ? ' title="' + esc(p.name) + '"' : '') + '>' +
-        '<b>' + esc(big[0]) + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '') + '</b>' +
-        '<span>' + esc(p && p.sold_out ? '已抽完' : big[2]) + '</span></div>';
+      var ty = p ? p.type : 'none';
+      grid += '<div class="sl-lt-cell is-' + ty + (p && p.sold_out ? ' is-out' : '') + '" data-ring="' + byPos[pos] + '"' + (p ? ' title="' + esc(p.name) + '"' : '') + '>' +
+        '<i aria-hidden="true">' + (LOTTERY_ICONS[ty] || LOTTERY_ICONS.none) + '</i>' +
+        (p ? '<b>' + esc(lotteryValueText(p)) + '</b><span>' + esc(p.sold_out ? '已抽完' : (LOTTERY_LABELS[ty] || '')) + '</span>' : '<b>谢谢参与</b>') +
+      '</div>';
     }
     var src = l.sources || {};
-    var more = [];
-    if (src.checkin > 0) more.push('每日签到 +' + src.checkin);
-    if (src.order > 0) more.push('下单任意套餐 +' + src.order);
-    if (src.invite > 0) more.push('邀请好友首单 +' + src.invite);
+    var tasks = [];
+    if (src.checkin > 0) tasks.push(['每日签到', src.checkin, 'activity']);
+    if (src.order > 0) tasks.push(['下单任意套餐', src.order, 'plan']);
+    if (src.invite > 0) tasks.push(['邀请好友首单', src.invite, 'invite']);
     var pill = l.reason ? l.reason : (left > 0 ? '今日剩余 ' + left + ' 次机会' : '今天的机会用完了，明天再来');
     var records = (l.records || []);
     var recHtml = records.length ? records.map(function (r) {
@@ -4532,18 +4549,20 @@
         '<div class="sl-lt-rec-main"><b>' + esc(r.name) + '</b>' + (r.detail ? '<span>' + esc(r.detail) + '</span>' : '') + '</div>' +
         (code ? '<button type="button" class="ios-btn ios-btn-sm sl-act-copy" data-action="lottery-copy" data-code="' + esc(code) + '">' + ICONS.copy + '复制</button>' : '<time>' + esc(formatRelTime(r.created_at)) + '</time>') +
       '</div>';
-    }).join('') : '<div class="sl-muted" style="text-align:center;padding:18px 0;font-size:13.5px">还没有抽过，试试手气吧</div>';
+    }).join('') : '<div class="sl-lt-empty">还没有抽过，试试手气吧</div>';
     return (
-      '<div class="sl-stack-col">' +
+      '<div class="sl-stack-col sl-lt-stage">' +
         '<section class="sl-lt-hero" aria-label="' + esc(l.title) + '">' +
-          '<div class="sl-lt-title">' + esc(l.title) + '</div>' +
-          '<div class="sl-lt-sub">' + esc(lotteryTimeText(l)) + (l.free_per_day ? ' · 每天 ' + esc(l.free_per_day) + ' 次免费' : '') + '</div>' +
-          '<div class="sl-lt-pill">' + esc(pill) + '</div>' +
+          '<h2 class="sl-lt-title">' + esc(l.title) + '</h2>' +
+          '<div class="sl-lt-sub">' + (l.free_per_day ? '每天免费 ' + esc(l.free_per_day) + ' 次 · ' : '') + esc(lotteryTimeText(l)) + '</div>' +
+          '<div class="sl-lt-status' + (canDraw ? '' : ' is-off') + '">' + esc(pill) + '</div>' +
           '<div class="sl-lt-grid" id="sl-lt-grid">' + grid + '</div>' +
-          (more.length ? '<div class="sl-lt-more">获得更多机会：' + esc(more.join(' · ')) + '</div>' : '') +
         '</section>' +
+        (tasks.length ? '<div><div class="sl-lt-sec">获得更多机会</div><div class="sl-lt-list">' + tasks.map(function (t) {
+          return '<button type="button" class="sl-lt-task" data-nav="' + t[2] + '"><span>' + esc(t[0]) + '</span><b>+' + esc(t[1]) + ' 次</b><i aria-hidden="true">›</i></button>';
+        }).join('') + '</div></div>' : '') +
         renderLotteryRules(l) +
-        '<section class="ios-card sl-lt-records"><div class="sl-lt-rec-h"><b>我的抽奖记录</b><span class="sl-muted">最近 10 次</span></div>' + recHtml + '</section>' +
+        '<div><div class="sl-lt-sec">我的抽奖记录<small>最近 10 次</small></div><section class="sl-lt-list sl-lt-records">' + recHtml + '</section></div>' +
       '</div>'
     );
   }
@@ -4559,8 +4578,8 @@
     if (types.balance) items.push('余额奖品直接到账，可用于购买或续费。');
     if (types.coupon) items.push('优惠券奖品会生成一个只能用 1 次的专属优惠码，见下方记录。');
     items.push('奖品库存抽完后，该格子会变成「谢谢参与」。');
-    return '<section class="ios-card sl-lt-rules"><div class="sl-lt-rec-h"><b>活动规则</b></div><ul>' +
-      items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></section>';
+    return '<div><div class="sl-lt-sec">活动规则</div><ul class="sl-lt-rules">' +
+      items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
   }
 
   function formatRelTime(ts) {
@@ -4672,15 +4691,16 @@
     var left = state.lottery && state.lottery.chance ? state.lottery.chance.left : 0;
     openSheet(none ? '差一点点' : '恭喜中奖', (
       '<div class="sl-lt-result' + (none ? ' is-none' : '') + '">' +
-        '<div class="sl-lt-result-big">' + (none ? '🍀' : esc(big[0]) + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '')) + '</div>' +
+        '<div class="sl-lt-result-big is-' + esc(rec.type) + '"><i aria-hidden="true">' + (LOTTERY_ICONS[rec.type] || LOTTERY_ICONS.none) + '</i>' +
+          (none ? '' : '<b>' + esc(big[0]) + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '') + '</b>') + '</div>' +
         '<div class="sl-lt-result-name">' + esc(none ? '谢谢参与，下次好运' : rec.name) + '</div>' +
         (rec.detail && !code ? '<div class="sl-lt-result-detail">' + esc(rec.detail) + '</div>' : '') +
         (rec.type === 'traffic' ? lotteryTrafficBox(traffic) : '') +
-        (code ? '<div class="sl-act-code" style="border-color:#8b2cff;color:#8b2cff"><div><small>你的专属优惠码，下单时填写</small><b>' + esc(code) + '</b></div>' +
+        (code ? '<div class="sl-act-code sl-lt-code"><div><small>你的专属优惠码，下单时填写</small><b>' + esc(code) + '</b></div>' +
           '<button type="button" class="ios-btn ios-btn-sm sl-act-copy" data-action="lottery-copy" data-code="' + esc(code) + '">' + ICONS.copy + '复制</button></div>' : '') +
         '<div class="sl-lt-result-actions">' +
-          (code ? '<button type="button" class="sl-act-cta" style="background:' + ACTIVITY_COLORS.violet[0] + '" data-action="lottery-use-coupon" data-code="' + esc(code) + '">用这个码去下单</button>' :
-            (left > 0 ? '<button type="button" class="sl-act-cta" style="background:' + ACTIVITY_COLORS.violet[0] + '" data-action="lottery-again">再抽一次（剩 ' + esc(left) + ' 次）</button>' : '')) +
+          (code ? '<button type="button" class="sl-act-cta sl-lt-cta" data-action="lottery-use-coupon" data-code="' + esc(code) + '">用这个码去下单</button>' :
+            (left > 0 ? '<button type="button" class="sl-act-cta sl-lt-cta" data-action="lottery-again">再抽一次（剩 ' + esc(left) + ' 次）</button>' : '')) +
           '<button type="button" class="ios-btn ios-btn-gray sl-act-later" data-action="close-sheet">' + (code || left > 0 ? '稍后再说' : '好的') + '</button>' +
         '</div>' +
       '</div>'
