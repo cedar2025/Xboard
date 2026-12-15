@@ -40,6 +40,7 @@ class LotteryController extends Controller
             'settings.chance_checkin' => 'required|integer|min:0|max:100',
             'settings.chance_order' => 'required|integer|min:0|max:100',
             'settings.chance_invite' => 'required|integer|min:0|max:100',
+            'settings.chance_register' => 'sometimes|integer|min:0|max:100',
             'prizes' => 'present|array|max:' . LotteryService::MAX_PRIZES,
             'prizes.*.id' => 'nullable|integer',
             'prizes.*.name' => 'required|string|max:32',
@@ -88,6 +89,7 @@ class LotteryController extends Controller
                 'lottery_chance_checkin' => (int) $s['chance_checkin'],
                 'lottery_chance_order' => (int) $s['chance_order'],
                 'lottery_chance_invite' => (int) $s['chance_invite'],
+                'lottery_chance_register' => (int) ($s['chance_register'] ?? 0),
             ]);
             $keep = [];
             foreach ($prizes as $i => $p) {

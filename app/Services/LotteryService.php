@@ -36,6 +36,8 @@ class LotteryService
         'lottery_chance_checkin' => 1,
         'lottery_chance_order' => 3,
         'lottery_chance_invite' => 2,
+        // 新用户注册送的次数，默认不送；注册时抽奖不在进行中则不发
+        'lottery_chance_register' => 0,
     ];
 
     /** @return array<string, mixed> 不带 lottery_ 前缀的设置 */
@@ -143,7 +145,7 @@ class LotteryService
             'free_per_day' => $s['free_per_day'],
             'daily_max' => $s['daily_max'],
             'chance' => $this->chances($user, $now),
-            'sources' => ['checkin' => $s['chance_checkin'], 'order' => $s['chance_order'], 'invite' => $s['chance_invite']],
+            'sources' => ['checkin' => $s['chance_checkin'], 'order' => $s['chance_order'], 'invite' => $s['chance_invite'], 'register' => $s['chance_register']],
             'prizes' => self::prizes()->map(fn (LotteryPrize $p) => self::prizePublic($p))->values(),
             'records' => $records,
         ];
@@ -321,6 +323,19 @@ class LotteryService
             LotteryChance::create(['user_id' => $userId, 'source' => $source, 'ref_id' => $refId, 'amount' => $amount, 'used' => 0]);
             return $amount;
         } catch (QueryException $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * 新用户注册成功后送抽奖机会（ref_id 用用户 ID，每人只发一次）。fail-safe，不影响注册。
+     */
+    public static function grantForRegister(User $user): int
+    {
+        try {
+            return self::grantChance((int) $user->id, 'register', (int) $user->id);
+        } catch (\Throwable $e) {
+            Log::error('注册抽奖机会发放失败', ['user_id' => $user->id, 'error' => $e->getMessage()]);
             return 0;
         }
     }

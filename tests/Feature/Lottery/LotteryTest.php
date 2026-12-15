@@ -144,11 +144,36 @@ class LotteryTest extends TestCase
         $this->assertSame(0, app(CheckinService::class)->checkin($inviter)['lottery_chance']);
     }
 
+    public function test_register_grants_chance_once_when_configured(): void
+    {
+        admin_setting(['email_verify' => 0, 'email_whitelist_enable' => 0, 'email_gmail_limit_enable' => 0, 'stop_register' => 0,
+            'invite_force' => 0, 'captcha_enable' => 0, 'register_limit_by_ip_enable' => 0, 'lottery_chance_register' => 2]);
+        $register = function (string $email) {
+            return app(\App\Services\Auth\RegisterService::class)->register(
+                Request::create('/api/v1/passport/auth/register', 'POST', ['email' => $email, 'password' => 'password123']));
+        };
+        [$ok, $user] = $register('new-lottery@example.com');
+        $this->assertTrue($ok);
+        $this->assertSame(2, (int) LotteryChance::where('user_id', $user->id)->where('source', 'register')->sum('amount'));
+        // 重复调用不会多发
+        $this->assertSame(0, LotteryService::grantForRegister($user));
+        // 注册送的机会要开通订阅后才能用
+        $this->assertSame('开通订阅后即可抽奖', LotteryService::blockReason($user->fresh(), time()));
+
+        // 默认 0 不送；活动没开也不送
+        admin_setting(['lottery_chance_register' => 0]);
+        [, $u2] = $register('new-lottery2@example.com');
+        $this->assertSame(0, LotteryChance::where('user_id', $u2->id)->count());
+        admin_setting(['lottery_chance_register' => 2, 'lottery_enable' => 0]);
+        [, $u3] = $register('new-lottery3@example.com');
+        $this->assertSame(0, LotteryChance::where('user_id', $u3->id)->count());
+    }
+
     public function test_admin_save_validates_and_replaces_prizes(): void
     {
         $ctl = app(AdminLotteryController::class);
         $settings = ['enable' => true, 'title' => '幸运九宫格', 'start_at' => 0, 'end_at' => 0, 'free_per_day' => 1, 'daily_max' => 5,
-            'chance_checkin' => 1, 'chance_order' => 3, 'chance_invite' => 2];
+            'chance_checkin' => 1, 'chance_order' => 3, 'chance_invite' => 2, 'chance_register' => 1];
         $old = $this->prize(['name' => '旧奖品']);
 
         $res = $ctl->save($this->req(['settings' => $settings, 'prizes' => [
@@ -158,6 +183,7 @@ class LotteryTest extends TestCase
         $this->assertSame(['1GB 流量', '¥5'], array_column($res['prizes'], 'name'));
         $this->assertSame($old->id, $res['prizes'][1]['id']);
         $this->assertSame(5, $res['settings']['daily_max']);
+        $this->assertSame(1, $res['settings']['chance_register']);
 
         $this->assertSaveFails($ctl, ['settings' => $settings, 'prizes' => [
             ['name' => 'a', 'type' => 'balance', 'value' => 1, 'rate' => 6000], ['name' => 'b', 'type' => 'balance', 'value' => 1, 'rate' => 6000],

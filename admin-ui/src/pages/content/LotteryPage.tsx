@@ -13,7 +13,7 @@ import { DataTable, Pagination, type Column } from '../../components/DataTable';
 type PrizeType = 'traffic' | 'days' | 'balance' | 'coupon';
 interface Settings {
   enable: boolean; title: string; start_at: number; end_at: number; free_per_day: number; daily_max: number;
-  chance_checkin: number; chance_order: number; chance_invite: number;
+  chance_checkin: number; chance_order: number; chance_invite: number; chance_register: number;
 }
 interface Prize {
   id?: number; name: string; type: PrizeType; value: number; rate: number; stock: number | null; sent?: number;
@@ -253,6 +253,7 @@ function ConfigCard({ onSaved }: { onSaved: () => void }) {
             <Field label="每日签到送"><Input type="number" min={0} value={String(s.chance_checkin)} onChange={num('chance_checkin')} aria-label="每日签到送" suffix="次" /></Field>
             <Field label="下单（付费订单）送"><Input type="number" min={0} value={String(s.chance_order)} onChange={num('chance_order')} aria-label="下单送" suffix="次" /></Field>
             <Field label="邀请好友首单送"><Input type="number" min={0} value={String(s.chance_invite)} onChange={num('chance_invite')} aria-label="邀请好友首单送" suffix="次" /></Field>
+            <Field label="新用户注册送" hint="开通订阅后才能抽，机会不过期"><Input type="number" min={0} value={String(s.chance_register ?? 0)} onChange={num('chance_register')} aria-label="新用户注册送" suffix="次" /></Field>
           </div>
         </Card>
         <Card

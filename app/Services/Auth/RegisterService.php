@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\CaptchaService;
 use App\Services\Plugin\HookManager;
+use App\Services\LotteryService;
 use App\Services\UserService;
 use App\Utils\CacheKey;
 use App\Utils\Dict;
@@ -187,6 +188,9 @@ class RegisterService
         }
 
         HookManager::call('user.register.after', $user);
+
+        // 抽奖进行中且设置了「注册送」时，给新用户发抽奖机会
+        LotteryService::grantForRegister($user);
 
         // 清除邮箱验证码
         if ((int) admin_setting('email_verify', 0)) {

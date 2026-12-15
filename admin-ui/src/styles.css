@@ -1741,7 +1741,7 @@ button.vps-kpi:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .lt-config { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; margin-bottom: 16px; align-items: start; }
 .lt-config-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .lt-config-side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 8px; }
-.lt-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lt-grid-3 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .lt-sum { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 13px; color: var(--text-2); }
 .lt-sum b { color: var(--text); }
 .lt-sum.is-bad, .lt-sum.is-bad b { color: var(--danger); }

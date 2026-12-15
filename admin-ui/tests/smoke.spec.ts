@@ -495,7 +495,7 @@ async function mockApi(page: Page): Promise<Captured[] & { gets: Array<{ path: s
       case '/lottery/config':
       case '/lottery/save':
         return json({ data: {
-          settings: { enable: true, title: '幸运九宫格', start_at: 0, end_at: NOW + 9 * 86400, free_per_day: 1, daily_max: 10, chance_checkin: 1, chance_order: 3, chance_invite: 2 },
+          settings: { enable: true, title: '幸运九宫格', start_at: 0, end_at: NOW + 9 * 86400, free_per_day: 1, daily_max: 10, chance_checkin: 1, chance_order: 3, chance_invite: 2, chance_register: 0 },
           prizes: [
             { id: 1, name: '10 GB流量', type: 'traffic', value: 10240, rate: 200, stock: 20, sent: 6, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
             { id: 2, name: '7 天会员', type: 'days', value: 7, rate: 300, stock: null, sent: 12, coupon_type: null, coupon_days: null, coupon_plan_ids: null, coupon_period: null },
