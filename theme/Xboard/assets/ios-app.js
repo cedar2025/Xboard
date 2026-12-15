@@ -5649,6 +5649,8 @@
     state.noticeTickerRestart = null;
     state.noticeTickerShow = null;
     document.body.classList.add('sl-ios-body');
+    // 登录/注册页没有侧栏：后台「自定义 HTML」页脚要居中并叠在光斑背景上（样式见 ios-app.css 登录段）
+    document.body.classList.toggle('sl-auth-mode', isAuthRoute(state.route));
 
     if (isAuthRoute(state.route)) {
       hideLiquidDock();

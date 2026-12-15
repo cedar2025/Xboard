@@ -998,6 +998,23 @@ html[data-sl-theme="dark"] .sl-auth-card { box-shadow: 0 30px 80px rgba(0, 0, 0,
   .sl-otp-cells { gap: 7px; }
   .sl-otp-cell { height: 52px; }
 }
+
+/* 登录/注册页上的后台「自定义 HTML」页脚（body 末尾 text-align:center 的 div）：
+   控制台里它要让出 248px 侧栏，登录页没有侧栏，所以取消左边距；并叠到 .sl-auth 底部，
+   让光斑背景铺满整屏，不再在卡片下方露出一条纯色底。 */
+body.sl-ios-body.sl-auth-mode { position: relative; }
+body.sl-ios-body.sl-auth-mode > div[style*="text-align:center"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 !important;
+  padding: 0 16px max(18px, env(safe-area-inset-bottom));
+}
+body.sl-ios-body.sl-auth-mode:has(> div[style*="text-align:center"]) .sl-auth {
+  padding-bottom: max(104px, calc(env(safe-area-inset-bottom) + 88px));
+}
 @media (prefers-reduced-motion: reduce) { .sl-auth-form, .sl-mail-badge i, .sl-captcha-box { animation: none; } }
 
 /* Knowledge Article Prose */
