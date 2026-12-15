@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * 幸运抽奖（九宫格）。结果只在服务端算；扣次数、扣库存、发奖、记记录在同一个事务里。
+ * 幸运抽奖（翻牌、九宫格两种玩法，共用次数和奖池）。结果只在服务端算；扣次数、扣库存、发奖、记记录在同一个事务里。
  * 概率按万分比配置，奖品概率之和不足 100% 的部分是「谢谢参与」，库存用完的奖品也算谢谢参与。
  */
 class LotteryService
@@ -28,7 +28,7 @@ class LotteryService
     /** 设置键 => 默认值 */
     public const DEFAULTS = [
         'lottery_enable' => 0,
-        'lottery_title' => '幸运九宫格',
+        'lottery_title' => '幸运抽奖',
         'lottery_start_at' => 0,
         'lottery_end_at' => 0,
         'lottery_free_per_day' => 1,
@@ -73,7 +73,25 @@ class LotteryService
     }
 
     /**
-     * 九宫格奖品（按排序，最多 8 个）
+     * 稀有度按中奖概率自动分档（万分比）：≥20% 普通，≥5% 稀有，≥1% 史诗，其余传说。
+     * 后台不单独配，避免「标着传说、概率却很高」这种对不上的情况。
+     */
+    public static function rarity(int $rate): string
+    {
+        if ($rate >= 2000) {
+            return 'common';
+        }
+        if ($rate >= 500) {
+            return 'rare';
+        }
+        if ($rate >= 100) {
+            return 'epic';
+        }
+        return 'legendary';
+    }
+
+    /**
+     * 奖池里的奖品（按排序，最多 8 个）
      *
      * @return \Illuminate\Database\Eloquent\Collection<int, LotteryPrize>
      */
@@ -90,6 +108,7 @@ class LotteryService
             'type' => $p->type,
             'value' => $p->value,
             'coupon_type' => $p->coupon_type,
+            'rarity' => self::rarity((int) $p->rate),
             'sold_out' => $p->stock !== null && $p->stock <= 0,
         ];
     }
@@ -148,7 +167,62 @@ class LotteryService
             'sources' => ['checkin' => $s['chance_checkin'], 'order' => $s['chance_order'], 'invite' => $s['chance_invite'], 'register' => $s['chance_register']],
             'prizes' => self::prizes()->map(fn (LotteryPrize $p) => self::prizePublic($p))->values(),
             'records' => $records,
+            'recent_wins' => self::recentWins(),
         ];
+    }
+
+    /**
+     * 最近中奖播报：最近 7 天的 8 条中奖记录，邮箱打码（j***@gmail.com），缓存 1 分钟。
+     *
+     * @return array<int, array{user: string, name: string, created_at: int}>
+     */
+    public static function recentWins(): array
+    {
+        return Cache::remember('lottery_recent_wins', 60, function () {
+            $rows = LotteryRecord::query()
+                ->whereNotNull('prize_id')
+                ->where('created_at', '>=', time() - 7 * 86400)
+                ->orderByDesc('id')->limit(8)
+                ->get(['id', 'user_id', 'prize_name', 'created_at']);
+            $emails = User::whereIn('id', $rows->pluck('user_id')->unique()->all())->pluck('email', 'id');
+            return $rows->map(fn (LotteryRecord $r) => [
+                'user' => self::maskEmail((string) ($emails[$r->user_id] ?? '')),
+                'name' => $r->prize_name,
+                'created_at' => (int) $r->getRawOriginal('created_at'),
+            ])->values()->all();
+        });
+    }
+
+    public static function maskEmail(string $email): string
+    {
+        $at = strrpos($email, '@');
+        if ($at === false || $at === 0) {
+            return '用户***';
+        }
+        return mb_substr($email, 0, 1) . '***' . substr($email, $at);
+    }
+
+    /**
+     * 揭晓时另外两张牌的内容：从奖池里（排除抽中的、已抽完的）随机挑，不够用谢谢参与补。只用来展示。
+     *
+     * @return array<int, array<string, mixed>|null>
+     */
+    private static function otherCards(?int $wonId): array
+    {
+        $pool = self::prizes()
+            ->filter(fn (LotteryPrize $p) => $p->id !== $wonId && ($p->stock === null || $p->stock > 0))
+            ->map(fn (LotteryPrize $p) => self::prizePublic($p))
+            ->values()->all();
+        // 抽中的是谢谢参与时，另外两张至少一张是奖品；抽中奖品时也可能露出一张谢谢参与
+        if ($wonId !== null) {
+            $pool[] = null;
+        }
+        shuffle($pool);
+        $out = array_slice($pool, 0, 2);
+        while (count($out) < 2) {
+            $out[] = null;
+        }
+        return $out;
     }
 
     public static function recordPublic(LotteryRecord $r): array
@@ -228,6 +302,7 @@ class LotteryService
         return [
             'record' => self::recordPublic($record),
             'traffic' => $traffic,
+            'others' => self::otherCards($record->prize_id),
             'message' => $record->prize_id ? "恭喜抽中 {$record->prize_name}" : '差一点点，下次好运',
             'status' => $this->status($user),
         ];

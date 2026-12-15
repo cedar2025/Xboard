@@ -169,6 +169,42 @@ class LotteryTest extends TestCase
         $this->assertSame(0, LotteryChance::where('user_id', $u3->id)->count());
     }
 
+    public function test_rarity_follows_rate(): void
+    {
+        $this->assertSame('common', LotteryService::rarity(2000));
+        $this->assertSame('rare', LotteryService::rarity(1999));
+        $this->assertSame('rare', LotteryService::rarity(500));
+        $this->assertSame('epic', LotteryService::rarity(100));
+        $this->assertSame('legendary', LotteryService::rarity(99));
+        $p = $this->prize(['rate' => 300]);
+        $this->assertSame('epic', LotteryService::prizePublic($p)['rarity']);
+    }
+
+    public function test_draw_reveals_two_other_cards_without_won_or_sold_out_prize(): void
+    {
+        $won = $this->prize(['name' => '必中', 'rate' => 10000, 'sort' => 0]);
+        $this->prize(['name' => '已抽完', 'rate' => 0, 'stock' => 0, 'sort' => 1]);
+        $other = $this->prize(['name' => '其他', 'rate' => 0, 'sort' => 2]);
+        $res = $this->service->draw($this->user());
+        $this->assertSame($won->id, $res['record']['prize_id']);
+        $this->assertCount(2, $res['others']);
+        $ids = array_map(fn ($c) => $c['id'] ?? null, $res['others']);
+        $this->assertNotContains($won->id, $ids);
+        $this->assertContains($other->id, $ids);
+        $this->assertContains(null, $ids);
+    }
+
+    public function test_recent_wins_masks_email(): void
+    {
+        $this->prize(['name' => '7 天会员', 'type' => 'days', 'value' => 7, 'rate' => 10000]);
+        $this->service->draw($this->user(['email' => 'jason@gmail.com']));
+        Cache::forget('lottery_recent_wins');
+        $wins = $this->service->status($this->user())['recent_wins'];
+        $this->assertSame('j***@gmail.com', $wins[0]['user']);
+        $this->assertSame('7 天会员', $wins[0]['name']);
+        $this->assertSame('用户***', LotteryService::maskEmail('no-at-sign'));
+    }
+
     public function test_admin_save_validates_and_replaces_prizes(): void
     {
         $ctl = app(AdminLotteryController::class);

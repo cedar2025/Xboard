@@ -28,6 +28,16 @@ interface DraftPrize extends Omit<Prize, 'value' | 'rate' | 'stock'> { amount: s
 const MAX_PRIZES = 8;
 const TYPE_LABEL: Record<PrizeType, string> = { traffic: '流量（抵扣已用）', days: '会员天数', balance: '余额', coupon: '专属优惠码' };
 const RING = [0, 1, 2, 5, 8, 7, 6, 3];
+/** 稀有度按中奖概率自动分档（与后端 LotteryService::rarity 一致，rate 为百分比） */
+type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+const RARITY_LABEL: Record<Rarity, string> = { common: '普通', rare: '稀有', epic: '史诗', legendary: '传说' };
+function rarityOf(rate: string | number): Rarity {
+  const bp = Math.round((Number(rate) || 0) * 100);
+  if (bp >= 2000) return 'common';
+  if (bp >= 500) return 'rare';
+  if (bp >= 100) return 'epic';
+  return 'legendary';
+}
 const BUY_PERIODS = PERIODS.filter((p) => p.legacy !== 'reset_price');
 
 function toDraft(p: Prize): DraftPrize {
@@ -47,7 +57,7 @@ function prizeValue(d: DraftPrize): number {
   return Math.round(n);
 }
 
-/** 九宫格格子上的大字和小字（与用户端一致） */
+/** 牌面 / 九宫格格子上的大字和小字（与用户端一致） */
 function cellText(d: DraftPrize | null): [string, string, string] {
   if (!d) return ['谢谢', '', '参与'];
   const n = Number(d.amount) || 0;
@@ -121,7 +131,7 @@ function PrizeRow({ d, index, count, onChange, onMove, onRemove }: {
               </Select>
             )} />
         </Field>
-        <Field label="中奖概率">
+        <Field label="中奖概率" hint={<>稀有度：<span className={`lt-rarity r-${rarityOf(d.rate)}`}>{RARITY_LABEL[rarityOf(d.rate)]}</span></>}>
           <Input type="number" min={0} max={100} step="0.01" value={d.rate} onChange={(e) => onChange({ ...d, rate: e.target.value })} aria-label={`奖品 ${index + 1} 概率`} suffix="%" />
         </Field>
         <Field label="剩余库存" hint={d.sent ? `已发出 ${d.sent} 个` : '留空表示不限'}>
@@ -159,8 +169,9 @@ function GridPreview({ title, prizes, settings }: { title: string; prizes: Draft
   RING.forEach((pos, idx) => { byPos[pos] = idx; });
   return (
     <div className="lt-preview">
-      <div className="lt-preview-title">{title || '幸运九宫格'}</div>
+      <div className="lt-preview-title">{title || '幸运抽奖'}</div>
       <div className="lt-preview-sub">每天 {settings.free_per_day} 次免费 · 每天最多 {settings.daily_max} 次</div>
+      <div className="lt-preview-seg"><span>翻牌</span><span className="is-on">九宫格</span></div>
       <div className="lt-preview-grid">
         {Array.from({ length: 9 }, (_, pos) => {
           if (pos === 4) return <div key={pos} className="lt-preview-go"><b>抽奖</b><span>剩 {settings.free_per_day} 次</span></div>;
@@ -168,12 +179,13 @@ function GridPreview({ title, prizes, settings }: { title: string; prizes: Draft
           const [big, unit, label] = cellText(d);
           const out = d && d.stock !== '' && Number(d.stock) <= 0;
           return (
-            <div key={pos} className={`lt-preview-cell${d ? '' : ' is-none'}${out ? ' is-out' : ''}`}>
-              <b>{big}{unit && <small>{unit}</small>}</b><span>{out ? '已抽完' : label}</span>
+            <div key={pos} className={`lt-preview-cell${d ? ` r-${rarityOf(d.rate)}` : ' is-none'}${out ? ' is-out' : ''}`}>
+              <b>{big}{unit && <small>{unit}</small>}</b><span>{out ? '已抽完' : d ? <><em>{RARITY_LABEL[rarityOf(d.rate)]}</em> · {label}</> : label}</span>
             </div>
           );
         })}
       </div>
+      <div className="lt-preview-note">用户端可切换「翻牌」和「九宫格」两种玩法，共用次数和奖池；稀有度按概率自动划分：≥20% 普通，≥5% 稀有，≥1% 史诗，其余传说。</div>
     </div>
   );
 }
@@ -314,7 +326,7 @@ export default function LotteryPage() {
 
   return (
     <>
-      <PageHeader title="幸运抽奖" description="九宫格抽奖：结果在服务器算，扣次数、扣库存、发奖在同一个事务里。只有订阅生效中的用户能抽。用户在「活动中心」看到入口。" />
+      <PageHeader title="幸运抽奖" description="翻牌和九宫格两种玩法，共用次数和奖池：结果在服务器算，扣次数、扣库存、发奖在同一个事务里。只有订阅生效中的用户能抽。用户在「活动中心」看到入口。" />
       <div className="kpi-strip kpi-strip-4">
         <div className="kpi-mini"><span><Dices size={14} />今天抽奖</span><b>{st?.today_draws ?? '…'}</b><small className="kpi-mini-sub">累计 {st?.total_draws ?? '…'} 次</small></div>
         <div className="kpi-mini"><span><Users size={14} />今天参与人数</span><b>{st?.today_users ?? '…'}</b><small className="kpi-mini-sub">去重后的用户数</small></div>

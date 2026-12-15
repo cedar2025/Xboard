@@ -219,13 +219,13 @@ function demoGet(url) {
 const demoLottery = {
   used: 0,
   prizes: [
-    { id: 1, name: '10 GB 流量', type: 'traffic', value: 10240, coupon_type: null, sold_out: false },
-    { id: 2, name: '7 天会员', type: 'days', value: 7, coupon_type: null, sold_out: false },
-    { id: 3, name: '8 折年付券', type: 'coupon', value: 20, coupon_type: 2, sold_out: false },
-    { id: 4, name: '¥5 余额', type: 'balance', value: 500, coupon_type: null, sold_out: false },
-    { id: 5, name: '1 GB 流量', type: 'traffic', value: 1024, coupon_type: null, sold_out: false },
-    { id: 6, name: '30 天会员', type: 'days', value: 30, coupon_type: null, sold_out: true },
-    { id: 7, name: '500 MB 流量', type: 'traffic', value: 500, coupon_type: null, sold_out: false }
+    { id: 1, name: '10 GB 抵扣流量', type: 'traffic', value: 10240, coupon_type: null, rarity: 'legendary', sold_out: false },
+    { id: 2, name: '7 天会员', type: 'days', value: 7, coupon_type: null, rarity: 'epic', sold_out: false },
+    { id: 3, name: '8 折年付券', type: 'coupon', value: 20, coupon_type: 2, rarity: 'rare', sold_out: false },
+    { id: 4, name: '¥5 余额', type: 'balance', value: 500, coupon_type: null, rarity: 'rare', sold_out: false },
+    { id: 5, name: '1 GB 抵扣流量', type: 'traffic', value: 1024, coupon_type: null, rarity: 'common', sold_out: false },
+    { id: 6, name: '30 天会员', type: 'days', value: 30, coupon_type: null, rarity: 'legendary', sold_out: true },
+    { id: 7, name: '500 MB 抵扣流量', type: 'traffic', value: 500, coupon_type: null, rarity: 'common', sold_out: false }
   ],
   records: [
     { id: 2, prize_id: 5, name: '1 GB 流量', type: 'traffic', detail: '已抵扣 1024 MB 已用流量（流量上限不变）', created_at: Math.floor(Date.now() / 1000) - 86400 },
@@ -235,12 +235,17 @@ const demoLottery = {
 function lotteryStatus() {
   const left = Math.max(0, 3 - demoLottery.used);
   return {
-    enable: true, title: '幸运九宫格', start_at: null, end_at: Math.floor(Date.now() / 1000) + 9 * 86400 + 3600, running: true, reason: null,
+    enable: true, title: '幸运抽奖', start_at: null, end_at: Math.floor(Date.now() / 1000) + 9 * 86400 + 3600, running: true, reason: null,
     free_per_day: 1, daily_max: 10,
     chance: { free_left: demoLottery.used ? 0 : 1, extra_left: Math.max(0, 2 - Math.max(0, demoLottery.used - 1)), today_used: demoLottery.used, left },
     sources: { checkin: 1, order: 3, invite: 2 },
     prizes: demoLottery.prizes,
-    records: demoLottery.records.slice(0, 10)
+    records: demoLottery.records.slice(0, 10),
+    recent_wins: [
+      { user: 'j***@gmail.com', name: '7 天会员', created_at: Math.floor(Date.now() / 1000) - 120 },
+      { user: 'l***@qq.com', name: '8 折年付券', created_at: Math.floor(Date.now() / 1000) - 600 },
+      { user: 'm***@outlook.com', name: '1 GB 抵扣流量', created_at: Math.floor(Date.now() / 1000) - 1800 }
+    ]
   };
 }
 
@@ -278,14 +283,15 @@ async function handleApiPost(url, req, res) {
     demoLottery.used += 1;
     // 演示：第一次中 8 折券，第二次中 1 GB 流量，之后随机
     const pool = [...demoLottery.prizes, null, null];
-    const prize = demoLottery.used === 1 ? demoLottery.prizes[2] : demoLottery.used === 2 ? demoLottery.prizes[4] : pool[Math.floor(Math.random() * pool.length)];
+    const prize = demoLottery.used === 1 ? demoLottery.prizes[1] : demoLottery.used === 2 ? demoLottery.prizes[4] : pool[Math.floor(Math.random() * pool.length)];
     const detail = !prize ? null : prize.type === 'coupon' ? 'LT' + Math.random().toString(36).slice(2, 10).toUpperCase()
       : prize.type === 'traffic' ? `已抵扣 ${prize.value} MB 已用流量（流量上限不变）` : prize.type === 'days' ? `到期时间已延长 ${prize.value} 天` : `余额 +¥${prize.value / 100}`;
     const record = { id: Date.now(), prize_id: prize ? prize.id : null, name: prize ? prize.name : '谢谢参与', type: prize ? prize.type : 'none',
       detail: prize && prize.type === 'coupon' ? '优惠码 ' + detail : detail, created_at: Math.floor(Date.now() / 1000) };
     demoLottery.records.unshift(record);
     const traffic = prize && prize.type === 'traffic' ? { used_before_mb: 41 * 1024, used_after_mb: 41 * 1024 - prize.value, limit_mb: 100 * 1024 } : null;
-    res.end(JSON.stringify({ data: { record, traffic, message: prize ? `恭喜抽中 ${prize.name}` : '差一点点，下次好运', status: lotteryStatus() } }));
+    const others = [...demoLottery.prizes.filter(p => !p.sold_out && (!prize || p.id !== prize.id)), ...(prize ? [null] : [])].sort(() => Math.random() - 0.5).slice(0, 2);
+    res.end(JSON.stringify({ data: { record, traffic, others, message: prize ? `恭喜抽中 ${prize.name}` : '差一点点，下次好运', status: lotteryStatus() } }));
     return;
   }
 
