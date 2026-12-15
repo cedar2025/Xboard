@@ -316,19 +316,51 @@
             <div class="sl-client-app" style="background:linear-gradient(135deg,#007aff,#5856d6)">🚀</div>
             <div><h3>Shadowrocket</h3><p>iOS / iPadOS · App Store</p></div>
           </a>
-          <a class="sl-client" href="https://github.com/clash-verge-rev/clash-verge-rev/releases" target="_blank" rel="noopener">
+          <a class="sl-client" href="https://apps.apple.com/us/app/nextin/id6754002454" target="_blank" rel="noopener">
+            <div class="sl-client-app" style="background:linear-gradient(135deg,#5856d6,#af52de)">✨</div>
+            <div><h3>Nextin</h3><p>iOS · 免费 · App Store</p></div>
+          </a>
+          <a class="sl-client" href="https://apps.apple.com/us/app/clash-mi/id6744321968" target="_blank" rel="noopener">
+            <div class="sl-client-app" style="background:linear-gradient(135deg,#00c7be,#007aff)">🐱</div>
+            <div><h3>Clash Mi</h3><p>iOS · 免费 · App Store</p></div>
+          </a>
+          <a class="sl-client" href="https://github.com/clash-verge-rev/clash-verge-rev/releases" data-dl="clash-verge-rev/clash-verge-rev" rel="noopener">
             <div class="sl-client-app" style="background:linear-gradient(135deg,#34c759,#0099b8)">💻</div>
-            <div><h3>Clash Verge</h3><p>Windows / macOS 桌面端</p></div>
+            <div><h3>Clash Verge</h3><p>Windows / macOS · 点击直接下载</p></div>
           </a>
-          <a class="sl-client" href="https://github.com/chen08209/FlClash/releases" target="_blank" rel="noopener">
+          <a class="sl-client" href="https://github.com/chen08209/FlClash/releases" data-dl="chen08209/FlClash" rel="noopener">
             <div class="sl-client-app" style="background:linear-gradient(135deg,#ff9500,#ff3b30)">📱</div>
-            <div><h3>FlClash</h3><p>Android / 桌面全平台</p></div>
+            <div><h3>FlClash</h3><p>Android / 桌面 · 点击直接下载</p></div>
           </a>
-          <a class="sl-client" href="https://github.com/2dust/v2rayNG/releases" target="_blank" rel="noopener">
+          <a class="sl-client" href="https://github.com/2dust/v2rayNG/releases" data-dl="2dust/v2rayNG" rel="noopener">
             <div class="sl-client-app" style="background:linear-gradient(135deg,#af52de,#5856d6)">⚡</div>
-            <div><h3>v2rayNG</h3><p>Android 轻量稳定</p></div>
+            <div><h3>v2rayNG</h3><p>Android · 点击直接下载</p></div>
           </a>
         </div>
+        <script>
+        document.querySelectorAll('[data-dl]').forEach(function(a){
+          a.addEventListener('click',function(e){
+            e.preventDefault();
+            var repo=a.getAttribute('data-dl'),ua=navigator.userAgent;
+            var isWin=/Windows/i.test(ua),isMac=/Macintosh|Mac OS/i.test(ua),isAndroid=/Android/i.test(ua);
+            a.querySelector('p').textContent='正在获取最新版…';
+            fetch('https://api.github.com/repos/'+repo+'/releases?per_page=5').then(function(r){return r.json()}).then(function(list){
+              var rel=(list||[]).find(function(x){return x.assets&&x.assets.length});
+              if(!rel)throw 0;
+              var assets=rel.assets.filter(function(x){return !/\.sig$|\.asc$|latest\.json/i.test(x.name)});
+              function pick(re){return assets.find(function(x){return re.test(x.name)})}
+              var asset=null;
+              if(repo.indexOf('v2rayNG')>-1)asset=pick(/arm64-v8a\.apk$/i)||pick(/universal\.apk$/i);
+              else if(isAndroid)asset=pick(/android.*arm64.*\.apk$/i)||pick(/arm64.*\.apk$/i)||pick(/\.apk$/i);
+              else if(isWin)asset=pick(/x64-setup\.exe$/i)||pick(/windows.*x64.*\.exe$/i)||pick(/\.exe$/i);
+              else if(isMac)asset=pick(/aarch64\.dmg$/i)||pick(/\.dmg$/i);
+              if(!asset)asset=assets[0];
+              if(!asset)throw 0;
+              location.href=asset.browser_download_url;
+            }).catch(function(){window.open(a.href,'_blank')});
+          });
+        });
+        </script>
       </div>
     </section>
 
