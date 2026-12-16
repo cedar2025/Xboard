@@ -689,3 +689,9 @@ The plugin command system provides powerful extension capabilities for XBoard:
 - 🛠️ **Debug Support**: Convenient problem troubleshooting tools
 
 By properly using plugin commands, you can greatly improve system maintainability and user experience! 🎉
+
+## Third-party plugin example
+
+[Litsail Partner 0.1.0](https://github.com/capblockinfo/Litsail/blob/5d6bc7fbd4a70280a484cdec60fe5a69c45d2979/XBoard.md) shows how a feature plugin can use an existing XBoard login to request consent, check subscription validity and revoke access. The [plugin ZIP](https://github.com/capblockinfo/Litsail/raw/5d6bc7fbd4a70280a484cdec60fe5a69c45d2979/LitsailPartner.zip) includes the PHP routes, a database migration and a sample consent page component.
+
+This independently maintained preview is for staging only. It requires theme integration and client registration. Public Litsail releases do not yet accept these grants.
