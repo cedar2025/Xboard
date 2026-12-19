@@ -18,6 +18,8 @@ plugins/
     └── README.md            # Documentation
 ```
 
+For a working payment example, see [Stapleport Collect](examples/Stapleport/README.md). It covers packaging, fixed-rate quotes, server-side payment verification and callback retries.
+
 ## 🚀 Quick Start
 
 ### 1. Create Configuration File `config.json`
