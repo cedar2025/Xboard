@@ -41,3 +41,5 @@ APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array CACH
 ```
 
 The tests install an archive through Xboard's plugin manager, simulate gateway HTTP responses and intercept the provisioning job. They verify fee rounding, retry handling, malformed notifications, local order changes, mismatched gateway data, checkout URL validation and test network isolation.
+
+Need help with setup or a test payment? Use `/ask` in [Collect support on Discord](https://discord.gg/R2mCNM9GgT). Keep keys, checkout links and customer details private.
