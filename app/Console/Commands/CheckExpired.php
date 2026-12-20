@@ -82,26 +82,32 @@ class CheckExpired extends Command
                 continue;
             }
 
-            $payloadUsers = $pending
-                ->pluck('id')
-                ->map(fn ($id): array => ['id' => (int) $id])
-                ->values()
-                ->all();
+            $notifiedNodes += $onlineServers->count();
+            foreach ($pending->chunk(self::BATCH_SIZE) as $batch) {
+                $chunk = $batch->map(fn (object $user): array => ['id' => (int) $user->id])
+                    ->values()
+                    ->all();
+                $published = true;
 
-            foreach ($onlineServers as $server) {
-                foreach (array_chunk($payloadUsers, self::BATCH_SIZE) as $chunk) {
-                    NodeSyncService::push($server->id, 'sync.user.delta', [
+                foreach ($onlineServers as $server) {
+                    if (!NodeSyncService::tryPush($server->id, 'sync.user.delta', [
                         'action' => 'remove',
                         'users' => $chunk,
-                    ]);
+                    ])) {
+                        $published = false;
+                        $this->warn("group {$groupId}: Redis publish failed or had no subscribers for node {$server->id}; retry later.");
+                    }
                 }
-                $notifiedNodes++;
-            }
 
-            foreach ($pending as $user) {
-                Cache::put($this->notifiedKey($user), 1, self::NOTIFIED_TTL);
+                if (!$published) {
+                    continue;
+                }
+
+                foreach ($batch as $user) {
+                    Cache::put($this->notifiedKey($user), 1, self::NOTIFIED_TTL);
+                }
+                $notifiedUsers += $batch->count();
             }
-            $notifiedUsers += $pending->count();
         }
 
         if ($notifiedUsers > 0 || $skippedUsers > 0) {

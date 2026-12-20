@@ -149,17 +149,27 @@ class NodeSyncService
      */
     public static function push(int $nodeId, string $event, array $data): void
     {
+        self::tryPush($nodeId, $event, $data);
+    }
+
+    /**
+     * Check for a Redis subscriber on publication, not a node acknowledgment.
+     */
+    public static function tryPush(int $nodeId, string $event, array $data): bool
+    {
         try {
-            Redis::publish('node:push', json_encode([
+            return Redis::publish('node:push', json_encode([
                 'node_id' => $nodeId,
                 'event' => $event,
                 'data' => $data,
-            ]));
+            ])) > 0;
         } catch (\Throwable $e) {
             Log::warning("[NodePush] Redis publish failed: {$e->getMessage()}", [
                 'node_id' => $nodeId,
                 'event' => $event,
             ]);
+
+            return false;
         }
     }
 
