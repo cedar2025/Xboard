@@ -2,7 +2,7 @@
     "name": "Stapleport Collect",
     "code": "stapleport",
     "type": "payment",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "USDT on BNB Smart Chain via a merchant-operated Collect EPay gateway",
     "author": "Stapleport"
 }
