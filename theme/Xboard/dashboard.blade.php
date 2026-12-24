@@ -5,6 +5,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no" />
   <title>{{$title}}</title>
+  <style>
+    /* Ticket messages use the same light background for both sides of the conversation. */
+    html.dark .n-card :is(.text-left, .text-right) > .rounded-md.bg-gray-50 {
+      background-color: var(--n-action-color);
+    }
+  </style>
   <script type="module" crossorigin src="/theme/{{$theme}}/assets/umi.js"></script>
 </head>
 
