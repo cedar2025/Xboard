@@ -87,6 +87,14 @@ class NanoPayment
      */
     public static function parseHistory(array $response): array
     {
+        if (isset($response['error'])) {
+            // An account that has never received a block: some nodes answer "Account not found"
+            // (others "history": ""). Any other error is a real failure.
+            if ($response['error'] === 'Account not found') {
+                return [];
+            }
+            throw new \RuntimeException('RPC account_history failed: ' . $response['error']);
+        }
         $history = $response['history'] ?? [];
         if (!is_array($history)) {
             // a new account answers "history": ""

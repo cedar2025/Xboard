@@ -145,12 +145,14 @@ class Plugin extends AbstractPlugin implements PaymentInterface
         }
 
         $rpc = trim((string) ($config['rpc_url'] ?? '')) ?: self::DEFAULT_RPC;
+        // parseHistory reads the node's error itself: an account that has never received
+        // anything is "Account not found" on some nodes, and its first payment is still receivable.
         $found = NanoPayment::parseHistory($this->rpc($rpc, [
             'action' => 'account_history',
             'account' => $address,
             'count' => '100',
             'raw' => 'true',
-        ]));
+        ], false));
         $receivable = $this->rpc($rpc, [
             'action' => 'receivable',
             'account' => $address,
@@ -180,14 +182,14 @@ class Plugin extends AbstractPlugin implements PaymentInterface
         }
     }
 
-    private function rpc(string $url, array $body): array
+    private function rpc(string $url, array $body, bool $failOnError = true): array
     {
         $response = Http::timeout(15)->acceptJson()->post($url, $body);
         if (!$response->successful()) {
             throw new \RuntimeException('RPC ' . $body['action'] . ' answered HTTP ' . $response->status());
         }
         $data = $response->json();
-        if (!is_array($data) || isset($data['error'])) {
+        if (!is_array($data) || ($failOnError && isset($data['error']))) {
             throw new \RuntimeException('RPC ' . $body['action'] . ' failed: ' . (is_array($data) ? $data['error'] : 'not JSON'));
         }
         return $data;

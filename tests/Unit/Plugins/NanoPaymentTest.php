@@ -78,6 +78,15 @@ class NanoPaymentTest extends TestCase
         $this->assertSame([], NanoPayment::parseHistory(['history' => '']));
     }
 
+    public function test_parse_history_of_an_account_that_was_never_opened(): void
+    {
+        // rainstorm.city answers this for an account with no blocks (node.somenano.com: "history": "")
+        $this->assertSame([], NanoPayment::parseHistory(['error' => 'Account not found']));
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Bad account number');
+        NanoPayment::parseHistory(['error' => 'Bad account number']);
+    }
+
     public function test_parse_receivable_with_times(): void
     {
         $a = str_repeat('1', 64);
