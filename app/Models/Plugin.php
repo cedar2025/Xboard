@@ -36,6 +36,7 @@ class Plugin extends Model
         'coinbase',       // Coinbase
         'coin_payments',  // CoinPayments
         'mgate',          // MGate
+        'nano',           // Nano (XNO)
         'telegram',       // Telegram
     ];
 
