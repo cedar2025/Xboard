@@ -34,6 +34,34 @@
       transition: none !important;
     }
 
+    /* Compact drawer header, form spacing, and horizontal 1-row footer so more fields stay visible with keyboard open */
+    [data-vaul-drawer] > div.border-b {
+      padding: 12px 16px 10px !important;
+    }
+
+    [data-vaul-drawer] > div.overflow-y-auto > div {
+      padding: 12px 16px !important;
+    }
+
+    [data-vaul-drawer] > div.border-t {
+      padding: 10px 16px !important;
+    }
+
+    [data-vaul-drawer] > div.border-t > div.flex.flex-col {
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      gap: 8px !important;
+    }
+
+    [data-vaul-drawer] > div.border-t > div.flex.flex-col > div {
+      flex: 1 0 100% !important;
+    }
+
+    [data-vaul-drawer] > div.border-t > div.flex.flex-col > button {
+      flex: 1 1 0% !important;
+      height: 38px !important;
+    }
+
     /* Ensure the scrollable form body inside the drawer scrolls smoothly */
     [data-vaul-drawer] .overflow-y-auto {
       -webkit-overflow-scrolling: touch;
@@ -57,6 +85,10 @@
       transform: none !important;
     }
 
+    [data-vaul-drawer] form .flex.items-center.gap-0 input {
+      padding-inline: 8px !important;
+    }
+
     [data-vaul-drawer] .grid > *,
     [role="dialog"] .grid > * {
       min-width: 0;
@@ -71,7 +103,7 @@
     [data-vaul-drawer] form button.text-left,
     [data-vaul-drawer] form button[role="combobox"],
     [data-vaul-drawer] form button[aria-haspopup] {
-      justify-content: flex-start !important;
+      justify-content: space-between !important;
       max-width: 100% !important;
       overflow: hidden !important;
     }
@@ -89,10 +121,22 @@
       flex-shrink: 0 !important;
     }
 
-    /* 3. Keep Radix Select / DatePicker popovers cleanly above the drawer */
+    /* 3. Keep Radix Select / DatePicker popovers cleanly above the drawer, and center calendar popovers */
     [data-radix-popper-content-wrapper] {
       z-index: 60 !important;
       max-width: calc(100vw - 16px) !important;
+    }
+
+    [data-radix-popper-content-wrapper]:has(table) {
+      position: fixed !important;
+      top: 50% !important;
+      left: 50% !important;
+      transform: translate(-50%, -50%) !important;
+      max-width: calc(100vw - 24px) !important;
+      max-height: calc(100dvh - 32px) !important;
+      overflow: auto !important;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
     }
   }
 </style>
@@ -188,7 +232,7 @@
       // WebKit, rawKb tracks the keyboard height; ignore small URL-bar shifts.
       const rawKb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
       const kb = rawKb >= 60 ? rawKb : 0;
-      const maxH = Math.max(240, Math.floor(vv.height * 0.92));
+      const maxH = Math.max(240, Math.floor(vv.height * (kb > 0 ? 0.96 : 0.92)));
 
       root.style.setProperty('--xboard-mobile-kb', `${kb}px`);
       root.style.setProperty('--xboard-mobile-drawer-max-h', `${maxH}px`);
