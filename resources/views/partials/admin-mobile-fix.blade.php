@@ -62,6 +62,33 @@
       min-width: 0;
     }
 
+    /* Stack multi-column form grids on narrow mobile screens and keep button text inside bounds */
+    [data-vaul-drawer] form .grid.grid-cols-2,
+    [data-vaul-drawer] form .grid.grid-cols-3 {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    [data-vaul-drawer] form button.text-left,
+    [data-vaul-drawer] form button[role="combobox"],
+    [data-vaul-drawer] form button[aria-haspopup] {
+      justify-content: flex-start !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
+    }
+
+    [data-vaul-drawer] form button.text-left > span,
+    [data-vaul-drawer] form button[role="combobox"] > span,
+    [data-vaul-drawer] form button[aria-haspopup] > span {
+      min-width: 0 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+    }
+
+    [data-vaul-drawer] form button > svg {
+      flex-shrink: 0 !important;
+    }
+
     /* 3. Keep Radix Select / DatePicker popovers cleanly above the drawer */
     [data-radix-popper-content-wrapper] {
       z-index: 60 !important;
