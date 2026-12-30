@@ -152,6 +152,11 @@ class MailService
      */
     private function shouldSendTrafficRemind(User $user): bool
     {
+        //已过期套餐不再发送流量提醒
+        if ($user->expired_at !== null && $user->expired_at <= time()) {
+            return false;
+        }
+        
         if ($user->transfer_enable <= 0) {
             return false;
         }
