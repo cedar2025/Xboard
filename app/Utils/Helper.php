@@ -51,7 +51,10 @@ class Helper
 
     public static function exchange($from, $to)
     {
-        $result = file_get_contents('https://api.exchangerate.host/latest?symbols=' . $to . '&base=' . $from);
+        if ($from === $to) {
+            return 1;
+        }
+        $result = file_get_contents('https://allratestoday.com/api/compat/exchangerate-host/latest?symbols=' . $to . '&base=' . $from);
         $result = json_decode($result, true);
         return $result['rates'][$to];
     }
