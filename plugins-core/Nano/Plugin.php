@@ -27,7 +27,7 @@ class Plugin extends AbstractPlugin implements PaymentInterface
 {
     public const METHOD = 'Nano';
 
-    private const DEFAULT_RPC = 'https://node.somenano.com/proxy';
+    private const DEFAULT_RPC = 'https://rainstorm.city/api';
 
     /** Pending orders are cancelled after 2 hours (OrderHandleJob); keep the quote a bit longer. */
     private const QUOTE_TTL = 3 * 3600;

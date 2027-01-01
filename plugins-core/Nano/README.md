@@ -15,8 +15,8 @@
 |------|------|
 | 收款地址 | 你自己的 `nano_` 地址 |
 | XNO 价格 | 1 XNO 等于多少站点货币；留空则每 5 分钟从 CoinGecko 获取（按站点货币设置） |
-| 节点 RPC 地址 | 留空使用公共节点 `https://node.somenano.com/proxy`，也可以填自己的节点 |
+| 节点 RPC 地址 | 留空使用公共节点 `https://rainstorm.city/api`，也可以填自己的节点 |
 
 ## English
 
-Customers pay in Nano (XNO) straight to the admin's own account. Each order asks for its own exact amount (the XNO price rounded up to 0.001 XNO plus a per-order tag in the last three micro-XNO digits), shown as a `nano:<address>?amount=<raw>` QR code. A scheduled job reads the account every minute from a node (`account_history` + `receivable`, default the public keyless `https://node.somenano.com/proxy`) and marks the order paid with the sender's send-block hash as `callback_no`. There is no webhook. Leave the price empty to use CoinGecko's `nano` price in the site currency.
+Customers pay in Nano (XNO) straight to the admin's own account. Each order asks for its own exact amount (the XNO price rounded up to 0.001 XNO plus a per-order tag in the last three micro-XNO digits), shown as a `nano:<address>?amount=<raw>` QR code. A scheduled job reads the account every minute from a node (`account_history` + `receivable`, default the public keyless `https://rainstorm.city/api`) and marks the order paid with the sender's send-block hash as `callback_no`. There is no webhook. Leave the price empty to use CoinGecko's `nano` price in the site currency.
