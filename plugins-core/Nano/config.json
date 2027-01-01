@@ -1,0 +1,8 @@
+{
+    "name": "Nano (XNO)",
+    "code": "nano",
+    "type": "payment",
+    "version": "1.0.0",
+    "description": "Nano (XNO) payments straight to your own account, checked on a public node",
+    "author": "XBoard Team"
+}
